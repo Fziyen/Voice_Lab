@@ -15,6 +15,10 @@ import 'package:voice_trainer/core/dsp/analysis_worker.dart';
 import 'package:voice_trainer/core/models/analysis_frame.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_trainer/app/voice_lab_theme.dart';
+import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
+import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
+import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
 import 'package:voice_trainer/features/practice_sessions/session_models.dart';
 import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
 import 'package:voice_trainer/main.dart';
@@ -245,6 +249,88 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(controller.shutdown);
       controller.dispose();
+    }
+  });
+
+  testWidgets('render practice recording with full-screen pitch', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final output = Directory('build/redesign-preview')
+      ..createSync(recursive: true);
+    final speech = (await tester.runAsync(_syntheticSpeech))!;
+    final text = await tester.runAsync(PracticePreferences.defaultText);
+    for (final (prefix, size, dark) in [
+      ('phone-dark', const Size(390, 844), true),
+      ('phone-light', const Size(390, 844), false),
+    ]) {
+      tester.view.physicalSize = size;
+      final root = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('voice-practice-preview-'),
+      ))!;
+      final capture = FakeCapture(), key = GlobalKey();
+      final c = PracticeSessionController(
+        capture,
+        SessionRepository(root),
+        processorFactory: (_) async => _ReplayProcessor(speech),
+      );
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+            theme: dark ? VoiceLabTheme.dark : VoiceLabTheme.light,
+            debugShowCheckedModeBanner: false,
+            home: PracticeSessionScreen(
+              controller: c,
+              preferences: const VoicePreferences(
+                lower: 165,
+                upper: 220,
+              ).withAudioConsent(DateTime.utc(2026, 10, 19)),
+              practicePreferences: PracticePreferences(
+                write: (_) async {},
+                liveDisplay: SessionDisplay.pitch,
+              ),
+              defaultText: text!,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Recording starts on the real clock (it writes files), so its
+      // analysis timer is real too: feed the synthetic voice in real time.
+      await tester.runAsync(() async {
+        await c.start();
+        for (var i = 0; i < speech.length; i++) {
+          capture.stream.add(Uint8List(4800));
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(tester.takeException(), isNull);
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 1);
+        try {
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          await File(
+            '${output.path}/$prefix-practice-recording.png',
+          ).writeAsBytes(bytes!.buffer.asUint8List());
+        } finally {
+          image.dispose();
+        }
+      });
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async {
+        await c.shutdown();
+        await root.delete(recursive: true);
+      });
+      c.dispose();
     }
   });
 }

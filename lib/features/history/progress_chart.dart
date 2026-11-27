@@ -147,7 +147,7 @@ class _ProgressOverviewState extends State<ProgressOverview> {
                     selected: selected,
                     line: scheme.primary,
                     range: scheme.primary.withValues(alpha: .28),
-                    band: scheme.secondary.withValues(alpha: .12),
+                    band: scheme.primary.withValues(alpha: .1),
                     grid: scheme.outlineVariant,
                     label: scheme.onSurfaceVariant,
                     surface: scheme.surface,
