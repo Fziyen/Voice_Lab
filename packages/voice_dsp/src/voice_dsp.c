@@ -1,0 +1,391 @@
+#include "voice_dsp.h"
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#define PI 3.14159265358979323846
+#define MAX_FRAME 800
+#define FFT 1024
+#define TAPS 96
+#define HISTORY 256
+#define RAW_WINDOW 9600
+#define ORDER 18
+struct vd_state {
+  int rate, arate, frame, hop, fill, since, stable, order, lpc_frame, diagnostic_ready;
+  vd_diagnostics diagnostics;
+  vd_phonation phonation;
+  double hann[MAX_FRAME];
+  int64_t input_count;
+  double next_output;
+  float ceiling, previous_pitch;
+  float history[HISTORY], window[MAX_FRAME], raw[RAW_WINDOW];
+  double raw_energy; int raw_fill, raw_clipped;
+  double re[FFT], im[FFT], yin[MAX_FRAME], envelope[801];
+};
+vd_state *vd_create(int32_t rate, float ceiling) {
+  return vd_create_config(rate, ceiling, 0, 50);
+}
+vd_state *vd_create_config(int32_t rate, float ceiling, int32_t order, float window_ms) {
+  if (rate < 8000 || rate > 192000 || !isfinite(ceiling) ||
+      ceiling < 4000 || ceiling > 8000 || ceiling > rate / 2.0 ||
+      (order != 0 && (order < 6 || order > ORDER || order % 2)) ||
+      !isfinite(window_ms) || window_ms < 20 || window_ms > 50) return NULL;
+  vd_state *s = calloc(1, sizeof(*s));
+  if (!s) return NULL;
+  s->rate = rate; s->ceiling = ceiling;
+  s->arate = (int)lround(2 * ceiling);
+  s->frame = s->arate / 20; s->hop = s->arate / 50;
+  s->order = order ? order : 2+s->arate/1000;
+  s->lpc_frame = (int)floor(s->arate*(double)window_ms/1000);
+  for (int i=0;i<s->frame;++i) s->hann[i]=0.5-0.5*cos(2*PI*i/(s->frame-1));
+  vd_reset(s); return s;
+}
+void vd_reset(vd_state *s) {
+  if (!s) return;
+  s->fill = s->since = s->stable = s->diagnostic_ready = 0; s->input_count = 0;
+  memset(&s->diagnostics, 0, sizeof(s->diagnostics));
+  memset(&s->phonation, 0, sizeof(s->phonation));
+  s->next_output = TAPS / 2; s->previous_pitch = 0;
+  s->raw_energy=0; s->raw_fill=s->raw_clipped=0;
+  memset(s->raw,0,sizeof(s->raw));
+  memset(s->history, 0, sizeof(s->history));
+  memset(s->window, 0, sizeof(s->window));
+}
+void vd_destroy(vd_state *s) { if (s) { memset(s, 0, sizeof(*s)); free(s); } }
+int32_t vd_copy_diagnostics(vd_state *s, vd_diagnostics *result) {
+  if (!s || !result) return -1;
+  memcpy(result, &s->diagnostics, sizeof(*result));
+  return s->diagnostic_ready;
+}
+int32_t vd_copy_phonation(vd_state *s, vd_phonation *result) {
+  if (!s || !result) return -1;
+  memcpy(result, &s->phonation, sizeof(*result));
+  return s->diagnostic_ready;
+}
+const char *vd_error(int32_t code) {
+  switch (code) {
+    case -1: return "Invalid pointer or input count";
+    case -2: return "Non-finite or out-of-range PCM";
+    case -3: return "Invalid timestamp";
+    default: return "OK";
+  }
+}
+static void fft(vd_state *s) {
+  for (int i=1,j=0; i<FFT; ++i) {
+    int bit=FFT>>1;
+    for (; j&bit; bit>>=1) j^=bit;
+    j^=bit;
+    if (i<j) { double t=s->re[i]; s->re[i]=s->re[j]; s->re[j]=t; }
+  }
+  for (int len=2; len<=FFT; len*=2) {
+    double angle=-2*PI/len;
+    for (int i=0; i<FFT; i+=len) {
+      for (int j=0; j<len/2; ++j) {
+        double wr=cos(angle*j), wi=sin(angle*j);
+        int a=i+j,b=a+len/2;
+        double tr=wr*s->re[b]-wi*s->im[b], ti=wr*s->im[b]+wi*s->re[b];
+        s->re[b]=s->re[a]-tr; s->im[b]=s->im[a]-ti;
+        s->re[a]+=tr; s->im[a]+=ti;
+      }
+    }
+  }
+}
+/* Interpolated trough depth avoids treating high-frequency integer-lag
+ * quantization as evidence for a longer acoustic period. */
+static double yin_depth(vd_state *s,int lag) {
+  double a=s->yin[lag-1],b=s->yin[lag],c=s->yin[lag+1],denom=a-2*b+c;
+  return denom>1e-12?fmax(0,b-(a-c)*(a-c)/(8*denom)):b;
+}
+static float pitch(vd_state *s, float *periodicity) {
+  /* Include both neighbours of the lowest-frequency trough. The previous
+   * truncated search extrapolated a descending edge into out-of-range pitch. */
+  int maxlag=(int)ceil(s->arate/65.0), minlag=s->arate/600;
+  int last=maxlag+1, n=s->frame-last;
+  double sum=0;
+  s->yin[0]=1;
+  for (int lag=1; lag<=last; ++lag) {
+    double d=0;
+    for (int i=0; i<n; ++i) { double v=s->window[i]-s->window[i+lag]; d+=v*v; }
+    sum+=d; s->yin[lag]=sum>1e-15 ? d*lag/sum : 1;
+  }
+  for (int lag=minlag; lag<=maxlag; ++lag) {
+    if (s->yin[lag]<0.15) {
+      while (lag<maxlag && s->yin[lag+1]<s->yin[lag]) ++lag;
+      // Do not interpolate an unfinished trough or an out-of-search edge.
+      if (s->yin[lag]>s->yin[lag+1]) break;
+      /* A shallow half-period dip from a dominant second harmonic can pass
+       * YIN's first threshold. Prefer the full-period trough only with strong
+       * measured evidence: >=0.01 absolute and >=5-fold CMND improvement,
+       * within two samples of 2x lag. Pure second-only tones have no such
+       * evidence and must retain their actual period. No previous-F0 coercion.
+       * This is an engineering rule validated on fixtures, not human speech. */
+      double depth=yin_depth(s,lag);
+      if (depth>0.01 && 2*lag-2>=minlag && 2*lag-2<=maxlag) {
+        int upper=2*lag+2<maxlag?2*lag+2:maxlag;
+        int best=upper;
+        for(int k=2*lag-2;k<=upper;++k)if(s->yin[k]<s->yin[best])best=k;
+        if(yin_depth(s,best)<depth*0.2 &&
+           depth-yin_depth(s,best)>0.01 &&
+           s->yin[best]<=s->yin[best-1] && s->yin[best]<=s->yin[best+1])lag=best;
+      }
+      /* Above-ceiling alias rejection. A fundamental above 600 Hz has a period
+       * shorter than minlag, so the first in-range trough is a whole multiple of
+       * the real period (e.g. 996 Hz -> ~499 Hz). If an equally deep trough
+       * exists below minlag and the chosen lag is an integer multiple of it, the
+       * real pitch is out of range: report unavailable rather than a false
+       * sub-octave. A dominant-H2 voice keeps its full period because H1/H3
+       * invert at the half period, leaving that trough measurably shallower. */
+      {
+        double chosen=yin_depth(s,lag);
+        for (int k=2; k<minlag; ++k) {
+          if (s->yin[k]>=0.15 || s->yin[k]>s->yin[k-1] || s->yin[k]>s->yin[k+1])
+            continue;
+          double sub=yin_depth(s,k);
+          int multiple=(int)lround((double)lag/k);
+          if (multiple>=2 && fabs(lag-(double)multiple*k)<=1.5 &&
+              sub<0.05 && sub<=fmax(chosen*2,chosen+0.02)) {
+            *periodicity=0; return 0;
+          }
+        }
+      }
+      double a=s->yin[lag-1], b=s->yin[lag], c=s->yin[lag+1];
+      double denom=a-2*b+c, offset=fabs(denom)>1e-12 ? 0.5*(a-c)/denom : 0;
+      if (!isfinite(offset) || fabs(offset)>1) break;
+      double frequency=s->arate/(lag+offset);
+      /* Nominal 65..600 Hz search; allow <=1Hz edge interpolation error,
+       * without clamping a measured value into the range. */
+      if (!isfinite(frequency) || frequency<64.5 || frequency>601) break;
+      *periodicity=(float)(1-b);
+      return (float)frequency;
+    }
+  }
+  *periodicity=0; return 0;
+}
+/* Autocorrelation LPC + spectral envelope peaks, rather than raw FFT peaks.
+ * Experimental: order depends on analysis rate; 50Hz pre-emphasis; Hamming.
+ * Reject low prediction residual, weak/broad peaks, implausible triples.
+ * Grid bandwidth is an envelope estimate, not a fitted pole bandwidth. */
+static int formants(vd_state *s, vd_result *r) {
+  int order=s->order, n=s->lpc_frame, start=(s->frame-n)/2;
+  vd_diagnostics *d=&s->diagnostics;
+  d->status=VD_LPC_LOW_ENERGY;
+  double x[MAX_FRAME], ac[ORDER+1]={0}, a[ORDER+1]={1}, tmp[ORDER+1];
+  double pre=exp(-2*PI*50/s->arate), mean=0;
+  for (int i=0;i<n;++i) mean+=s->window[start+i];
+  mean/=n;
+  for (int i=0;i<n;++i) {
+    double current=s->window[start+i]-mean, previous=i ? s->window[start+i-1]-mean : current;
+    x[i]=(current-pre*previous)*(0.54-0.46*cos(2*PI*i/(n-1)));
+  }
+  for (int k=0;k<=order;++k) for (int i=k;i<n;++i) ac[k]+=x[i]*x[i-k];
+  if (ac[0]<1e-10) return 0;
+  double energy=ac[0]*1.000001;
+  for (int k=1;k<=order;++k) {
+    double v=ac[k];
+    for (int j=1;j<k;++j) v+=a[j]*ac[k-j];
+    double reflection=-v/energy;
+    if (!isfinite(reflection) || fabs(reflection)>=0.9999) { d->status=VD_LPC_UNSTABLE; return 0; }
+    memcpy(tmp,a,sizeof(a));
+    for (int j=1;j<k;++j) a[j]=tmp[j]+reflection*tmp[k-j];
+    a[k]=reflection; energy*=1-reflection*reflection;
+  }
+  d->residual_ratio=energy/ac[0];
+  d->coefficient_count=order+1;
+  memcpy(d->coefficients,a,(order+1)*sizeof(double));
+  d->status=VD_LPC_RESIDUAL;
+  /* Diagnostics retain the fitted envelope even when residual/peak gates fail. */
+  int bins=(int)(s->ceiling/10);
+  for (int i=0;i<=bins;++i) {
+    double real=1,imag=0,w=2*PI*(i*10)/s->arate;
+    for (int k=1;k<=order;++k) { real+=a[k]*cos(w*k); imag-=a[k]*sin(w*k); }
+    s->envelope[i]=-10*log10(fmax(real*real+imag*imag,1e-20));
+    d->envelope_db[i]=(float)s->envelope[i];
+  }
+  d->envelope_count=bins+1;
+  if (d->residual_ratio<0.0001 || d->residual_ratio>0.8) return 0;
+  d->status=VD_LPC_NO_TRIPLE;
+  float found[3]; int count=0;
+  for (int i=15;i<bins-10;++i) {
+    double peak=s->envelope[i];
+    if (peak<=s->envelope[i-1] || peak<=s->envelope[i+1]) continue;
+    int left=i,right=i;
+    while (left>0 && s->envelope[left]>peak-3) --left;
+    while (right<bins && s->envelope[right]>peak-3) ++right;
+    double width=(right-left)*10;
+    int eligible=width>=30 && width<=700 && left>0 && right<bins;
+    if (d->peak_count<ORDER) {
+      int k=d->peak_count++;
+      d->peak_hz[k]=(float)(i*10); d->peak_width_hz[k]=(float)width;
+      d->peak_eligible[k]=eligible;
+    }
+    if (!eligible || count==3) continue;
+    if (count && i*10-found[count-1]<150) continue;
+    found[count++]=(float)(i*10);
+  }
+  if (count!=3 || found[0]>1200 || found[1]>3500 || found[2]>5000) return 0;
+  r->f1_hz=found[0]; r->f2_hz=found[1]; r->f3_hz=found[2]; d->status=VD_LPC_READY; return 1;
+}
+/* Exact-frequency Hann DFT, recurrence avoids per-sample trig/allocation. */
+static double harmonic_amplitude(vd_state *s, double frequency, double mean) {
+  double w=2*PI*frequency/s->arate, cw=cos(w), sw=sin(w);
+  double c=1,q=0,re=0,im=0,gain=0;
+  for(int i=0;i<s->frame;++i) {
+    double value=(s->window[i]-mean)*s->hann[i];
+    re+=value*c; im-=value*q; gain+=s->hann[i];
+    double next=c*cw-q*sw; q=q*cw+c*sw; c=next;
+  }
+  return 2*hypot(re,im)/gain;
+}
+static void phonation(vd_state *s, const vd_result *r) {
+  vd_phonation *p=&s->phonation;
+  if(r->f0_hz<=0 || r->periodicity<0.95 || s->stable<4 ||
+     r->flags&(VD_SILENCE|VD_UNVOICED|VD_CLIPPED)) return;
+  p->status=VD_PHONATION_WEAK_HARMONICS;
+  double mean=0; for(int i=0;i<s->frame;++i)mean+=s->window[i]; mean/=s->frame;
+  double h[12],noise[12],strongest=0;
+  int count=(int)floor(3000/r->f0_hz); if(count>12)count=12;
+  for(int i=0;i<count;++i) {
+    h[i]=harmonic_amplitude(s,(i+1)*r->f0_hz,mean);
+    noise[i]=harmonic_amplitude(s,(i+1.5)*r->f0_hz,mean);
+    if(h[i]>strongest)strongest=h[i];
+  }
+  if(count<2 || strongest<1e-5) return;
+  /* Local inter-harmonic contrast is a heuristic, NOT HNR/confidence.
+   * Missing H1/H2 withheld rather than reporting an infinite difference. */
+  double floor_level=fmax(1e-6,strongest*1e-4);
+  double contrast=20*log10(fmax(fmin(h[0],h[1]),1e-12)/fmax(noise[0],floor_level));
+  p->harmonic_contrast_db=(float)contrast;
+  if(contrast<10) return;
+  p->h1_h2_db=(float)(20*log10(h[0]/h[1]));
+  p->valid_mask|=VD_PHONATION_H1_H2;
+  double sx=0,sy=0,sxx=0,sxy=0; int used=0;
+  for(int i=0;i<count;++i) {
+    if(h[i]<floor_level || 20*log10(h[i]/fmax(noise[i],floor_level))<10)continue;
+    double x=log(i+1)/log(2),y=20*log10(h[i]);
+    sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;++used;
+  }
+  p->harmonic_count=used;
+  if(used>=4 && used*sxx-sx*sx>1e-6) {
+    p->tilt_db_octave=(float)((used*sxy-sx*sy)/(used*sxx-sx*sx));
+    p->valid_mask|=VD_PHONATION_TILT;
+  }
+  /* Real cepstrum from the existing Hann log-power spectrum. Real forward FFT
+   * of symmetric log power equals real inverse /N. Reuse buffers only after
+   * spectrum output is copied. Power-cepstrum dB OLS background: 1ms..1/65s.
+   * Peak +/-10% F0 period; no smoothing, robust fit or formant correction. */
+  double peak_power=0;
+  for(int i=0;i<=FFT/2;++i) {
+    double power=s->re[i]*s->re[i]+s->im[i]*s->im[i];
+    if(power>peak_power)peak_power=power;
+  }
+  for(int i=0;i<=FFT/2;++i) {
+    double value=10*log10(fmax(s->re[i]*s->re[i]+s->im[i]*s->im[i],peak_power*1e-8));
+    s->re[i]=value;s->im[i]=0;
+    if(i>0 && i<FFT/2){s->re[FFT-i]=value;s->im[FFT-i]=0;}
+  }
+  fft(s);
+  int first=(int)ceil(s->arate*0.001),last=(int)floor(s->arate/65.0);
+  sx=sy=sxx=sxy=0;
+  for(int i=first;i<=last;++i) {
+    double x=(double)i/s->arate,y=20*log10(fmax(fabs(s->re[i]/FFT),1e-12));
+    sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;
+  }
+  int n=last-first+1; double den=n*sxx-sx*sx;
+  if(n<3 || den<1e-12)return;
+  double slope=(n*sxy-sx*sy)/den,intercept=(sy-slope*sx)/n;
+  int lo=(int)ceil(0.9*s->arate/r->f0_hz),hi=(int)floor(1.1*s->arate/r->f0_hz);
+  if(lo<first)lo=first;
+  if(hi>last)hi=last;
+  double peak=-1e9;
+  for(int i=lo;i<=hi;++i) {
+    double y=20*log10(fmax(fabs(s->re[i]/FFT),1e-12));
+    double prominence=y-intercept-slope*i/s->arate;
+    if(prominence>peak)peak=prominence;
+  }
+  if(isfinite(peak) && peak>=0 && peak<200){p->cpp_db=(float)peak;p->valid_mask|=VD_PHONATION_CPP;}
+  p->status=VD_PHONATION_READY;
+}
+static void analyse(vd_state *s, vd_result *r, int64_t centre) {
+  memset(r,0,sizeof(*r));
+  memset(&s->diagnostics,0,sizeof(s->diagnostics));
+  vd_diagnostics *d=&s->diagnostics;
+  d->timestamp_us=centre+(int64_t)llround(((s->frame-s->lpc_frame)/2+
+      (s->lpc_frame-1)/2.0-(s->frame-1)/2.0)*1e6/s->arate);
+  d->analysis_rate=s->arate; d->lpc_order=s->order;
+  d->window_samples=s->lpc_frame; d->status=VD_LPC_SIGNAL_GATE;
+  s->diagnostic_ready=1;
+  memset(&s->phonation,0,sizeof(s->phonation));
+  s->phonation.timestamp_us=centre;s->phonation.status=VD_PHONATION_SIGNAL_GATE;
+  r->timestamp_us=centre; r->sample_rate=s->rate; r->analysis_rate=s->arate;
+  r->frame_size=s->frame; r->hop_size=s->hop; r->fft_size=FFT;
+  double mean=0,window_sum=0,filtered_energy=0;
+  for (int i=0;i<s->frame;++i) { mean+=s->window[i]; filtered_energy+=(double)s->window[i]*s->window[i]; }
+  mean/=s->frame;
+  r->rms_db=(float)(20*log10(fmax(sqrt(fmax(0,s->raw_energy)/s->raw_fill),1e-5)));
+  memset(s->re,0,sizeof(s->re)); memset(s->im,0,sizeof(s->im));
+  for (int i=0;i<s->frame;++i) {
+    double window=0.5-0.5*cos(2*PI*i/(s->frame-1)); window_sum+=window;
+    s->re[i]=(s->window[i]-mean)*window;
+  }
+  fft(s);
+  for (int i=0;i<VD_BINS;++i) {
+    double amplitude=hypot(s->re[i],s->im[i])*(i==0 || i==FFT/2 ? 1 : 2)/window_sum;
+    r->spectrum_db[i]=(float)fmax(-100,20*log10(fmax(amplitude,1e-10)));
+  }
+  r->flags=VD_FORMANTS_UNAVAILABLE;
+  if (r->rms_db<-55) { r->flags|=VD_SILENCE; s->stable=0; s->previous_pitch=0; return; }
+  if (s->raw_clipped>s->raw_fill/100) { r->flags|=VD_CLIPPED; s->stable=0; s->previous_pitch=0; return; }
+  if(filtered_energy/s->frame<3.16227766e-6) { r->flags|=VD_UNVOICED; s->stable=0; s->previous_pitch=0; return; }
+  float f=pitch(s,&r->periodicity);
+  if (!f) { r->flags|=VD_UNVOICED; s->stable=0; s->previous_pitch=0; return; }
+  /* Two stable frames to acquire/reacquire; no stale smoothing over gaps. */
+  if (s->previous_pitch>0 && fabs(f-s->previous_pitch)/f<0.12) ++s->stable;
+  else s->stable=1;
+  s->previous_pitch=f;
+  if (s->stable<2) { r->flags|=VD_UNVOICED; return; }
+  r->f0_hz=f;
+  if (s->stable>=4 && r->periodicity>0.9 && formants(s,r)) r->flags&=~VD_FORMANTS_UNAVAILABLE;
+  phonation(s,r);
+}
+/* Streaming windowed-sinc resampler. 96 input taps, Blackman window,
+ * cutoff 0.45*min(input,analysis rate). Normalised DC gain, fractional phase.
+ * 48 input samples lookahead; ring only holds the last 256 input samples. */
+int32_t vd_process(vd_state *s,const float *mono,int32_t count,int64_t end,vd_result *r) {
+  if (!s || !mono || !r || count<1 || count>8192) return -1;
+  if (end<0) return -3;
+  for (int i=0;i<count;++i) if (!isfinite(mono[i]) || fabs(mono[i])>1.001) return -2;
+  memset(r,0,sizeof(*r)); r->flags=VD_WARMING|VD_FORMANTS_UNAVAILABLE;
+  int ready=0;
+  double ratio=(double)s->rate/s->arate, cutoff=0.45*fmin(1,(double)s->arate/s->rate);
+  int64_t chunk_start=s->input_count;
+  for (int i=0;i<count;++i) {
+    int64_t index=s->input_count++;
+    s->history[index%HISTORY]=mono[i];
+    int raw_index=(int)(index%(s->rate/20));
+    float old=s->raw[raw_index];
+    s->raw_energy+=(double)mono[i]*mono[i]-(double)old*old;
+    s->raw_clipped+=(fabs(mono[i])>=0.98)-(fabs(old)>=0.98);
+    s->raw[raw_index]=mono[i];
+    if(s->raw_fill<s->rate/20) ++s->raw_fill;
+    while (s->next_output+TAPS/2<=index) {
+      double sample=0,gain=0; int64_t base=(int64_t)floor(s->next_output);
+      for (int k=-TAPS/2+1;k<=TAPS/2;++k) {
+        int64_t pos=base+k; double distance=pos-s->next_output;
+        double phase=2*cutoff*distance;
+        double sinc=fabs(phase)<1e-12 ? 1 : sin(PI*phase)/(PI*phase);
+        double window=0.42+0.5*cos(2*PI*distance/TAPS)+0.08*cos(4*PI*distance/TAPS);
+        double weight=2*cutoff*sinc*window;
+        if (pos>=0 && pos<s->input_count) sample+=s->history[pos%HISTORY]*weight;
+        gain+=weight;
+      }
+      if (s->fill==s->frame) { memmove(s->window,s->window+1,(s->frame-1)*sizeof(float)); --s->fill; }
+      s->window[s->fill++]=(float)(sample/gain); ++s->since;
+      if (s->fill==s->frame && s->since>=s->hop) {
+        double input_centre=s->next_output-(s->frame-1)*ratio/2;
+        int64_t centre=end-(int64_t)llround((chunk_start+count-input_centre)*1e6/s->rate);
+        analyse(s,r,centre); s->since=0; ready=1;
+      }
+      s->next_output+=ratio;
+    }
+  }
+  return ready;
+}

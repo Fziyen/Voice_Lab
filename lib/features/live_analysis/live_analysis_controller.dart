@@ -1,0 +1,356 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import '../../core/audio/audio_capture_service.dart';
+import '../../core/audio/pcm16_buffer.dart';
+import '../../core/audio/audio_operation_trace.dart';
+import '../../core/dsp/analysis_worker.dart';
+import '../../core/models/analysis_frame.dart';
+import 'pitch_trace.dart';
+import 'analysis_view_source.dart';
+
+enum CaptureState { stopped, starting, active, stopping, denied, error }
+
+typedef ProcessorFactory =
+    Future<AnalysisProcessor> Function(CaptureFormat format);
+
+class LiveAnalysisController extends ChangeNotifier
+    implements AnalysisViewSource {
+  LiveAnalysisController(
+    this.capture, {
+    ProcessorFactory? processorFactory,
+    int Function()? clockUs,
+  }) : _factory = processorFactory ?? AnalysisWorker.create,
+       _clockUs = clockUs;
+  final AudioCaptureService capture;
+  final ProcessorFactory _factory;
+  // Production uses Stopwatch. Injection permits deterministic timeout tests;
+  // callers must supply monotonic microseconds, never a hardware-latency claim.
+  final int Function()? _clockUs;
+  CaptureState state = CaptureState.stopped;
+  String message = 'Microphone off';
+  CaptureFormat? format;
+  @override
+  AnalysisFrame? current;
+  @override
+  final List<AnalysisFrame> history = [];
+  final _pitchTrace = PitchTrace();
+  @override
+  List<PitchTracePoint> get pitchTrace => _pitchTrace.points;
+  AnalysisProcessor? _processor;
+  StreamSubscription<Uint8List>? _audio;
+  Timer? _timer;
+  Future<void>? _starting, _stopping, _shutdownFuture;
+  Pcm16Buffer? _buffer;
+  int _epoch = 0, droppedBatches = 0;
+  int? _processingEpoch;
+  bool _disposed = false, _lossUiDirty = false;
+  final Stopwatch _clock = Stopwatch()..start();
+  int get _nowUs => _clockUs?.call() ?? _clock.elapsedMicroseconds;
+  static const _gapMessage =
+      'Microphone active • audio gap; acquiring analysis';
+  int _lastArrivalUs = 0;
+
+  /// Eight seconds of 20 ms hops plus slack.
+  static const maxHistory = 450;
+
+  /// Monotonic clock reading when the newest frame was published. Lets the
+  /// graph scroll smoothly between batches instead of jumping per batch.
+  int frameArrivalUs = 0;
+  int get clockUs => _nowUs;
+  double publicationAgeMs = 0;
+  double processingMs = 0;
+  @override
+  int? get timelineUs => null;
+  @override
+  double get historySeconds => 8;
+  @override
+  bool get active => state == CaptureState.active;
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> start() {
+    if (_disposed ||
+        _shutdownFuture != null ||
+        _starting != null ||
+        _stopping != null ||
+        active) {
+      return Future.value();
+    }
+    final epoch = ++_epoch;
+    final completion = Completer<void>();
+    // Register ownership BEFORE synchronous listeners can request Start/Stop.
+    _starting = completion.future;
+    state = CaptureState.starting;
+    message = 'Requesting microphone permission';
+    _notify();
+    unawaited(() async {
+      try {
+        await _start(epoch);
+        completion.complete();
+      } catch (error, stack) {
+        completion.completeError(error, stack);
+      } finally {
+        _starting = null;
+      }
+    }());
+    return completion.future;
+  }
+
+  Future<void> _start(int epoch) async {
+    if (epoch != _epoch || _disposed) return;
+    try {
+      traceAudioOperation('live.capture.start');
+      final session = await capture.start();
+      traceAudioOperation('live.capture.ready');
+      if (epoch != _epoch || _disposed) return;
+      format = session.format;
+      traceAudioOperation('live.worker.create');
+      _processor = await _factory(session.format);
+      traceAudioOperation('live.worker.ready');
+      if (epoch != _epoch || _disposed) return;
+      final ingress = Pcm16Buffer(session.format);
+      _buffer = ingress;
+      droppedBatches = 0;
+      processingMs = publicationAgeMs = 0;
+      _lastArrivalUs = _nowUs;
+      _lossUiDirty = false;
+      state = CaptureState.active;
+      message = 'Microphone active • local processing';
+      _audio = session.pcm.listen(
+        (bytes) {
+          if (epoch != _epoch || !active || bytes.isEmpty) return;
+          _lastArrivalUs = _nowUs;
+          if (ingress.add(bytes)) {
+            droppedBatches++;
+            final invalidate = current != null || message != _gapMessage;
+            _clearAnalysis();
+            message = _gapMessage;
+            // Blank measurements immediately once; repeated loss counters are
+            // coalesced to the normal display cadence, not every audio chunk.
+            _lossUiDirty = !invalidate;
+            if (invalidate) _notify();
+          }
+        },
+        onError: (Object error) {
+          unawaited(stop(error: 'Microphone stream failed: $error'));
+        },
+        onDone: () {
+          if (epoch == _epoch && active) {
+            unawaited(stop(error: 'Microphone stream ended'));
+          }
+        },
+      );
+      _timer = Timer.periodic(
+        const Duration(milliseconds: 50),
+        (_) => unawaited(_tick(epoch)),
+      );
+      _notify();
+    } on MicrophoneDenied {
+      if (epoch == _epoch) {
+        await _release();
+        state = CaptureState.denied;
+        message =
+            'Microphone permission denied. Enable it in system settings, then retry.';
+        _notify();
+      }
+    } catch (e) {
+      if (epoch == _epoch) {
+        await _release();
+        state = CaptureState.error;
+        message = 'Unable to start: $e';
+        _notify();
+      }
+    }
+  }
+
+  Future<void> _tick(int epoch) async {
+    if (epoch != _epoch || !active) return;
+    if (_nowUs - _lastArrivalUs > 2000000) {
+      await stop(
+        error: 'No audio from device. Check the microphone and retry.',
+      );
+      return;
+    }
+    if (_lossUiDirty) {
+      _lossUiDirty = false;
+      _notify();
+      if (epoch != _epoch || !active) return;
+    }
+    if (_processingEpoch == epoch) return;
+    final ingress = _buffer!;
+    final batch = ingress.take();
+    if (batch == null) return;
+    _processingEpoch = epoch;
+    final arrivalUs = _lastArrivalUs;
+    final watch = Stopwatch()..start();
+    try {
+      final frames = await _processor!.processAll(
+        batch.bytes,
+        batch.endTimeUs,
+        discontinuity: batch.discontinuity,
+      );
+      // A dropped region invalidates even a result already being computed.
+      // Session guards alone cannot prevent pre-gap values reappearing.
+      if (epoch != _epoch ||
+          !active ||
+          batch.generation != ingress.generation) {
+        return;
+      }
+      processingMs = watch.elapsedMicroseconds / 1000;
+      if (frames.isNotEmpty) {
+        final frame = frames.last;
+        // From the received PCM time reference to result publication, including
+        // window-centre age; excludes unknown hardware/OS input latency.
+        publicationAgeMs =
+            (_nowUs - arrivalUs + batch.endTimeUs - frame.timestampUs) / 1000;
+        current = frame;
+        message = 'Microphone active • local processing';
+        for (final f in frames) {
+          _pitchTrace.add(
+            f.timestampUs,
+            f.silent || f.clipped ? null : f.f0,
+            discontinuity: f.clipped,
+          );
+          history.add(f);
+        }
+        history.removeWhere((f) => frame.timestampUs - f.timestampUs > 8000000);
+        if (history.length > maxHistory) {
+          history.removeRange(0, history.length - maxHistory);
+        }
+        frameArrivalUs = _nowUs;
+      }
+      _lossUiDirty = false;
+      _notify();
+    } catch (e) {
+      if (epoch == _epoch) unawaited(stop(error: 'Analysis failed: $e'));
+    } finally {
+      if (_processingEpoch == epoch) _processingEpoch = null;
+    }
+  }
+
+  void _clearAnalysis() {
+    current = null;
+    history.clear();
+    _pitchTrace.reset();
+  }
+
+  Future<void> stop({String? error}) {
+    if (_stopping != null) return _stopping!;
+    final completion = Completer<void>();
+    _stopping = completion.future;
+    if (_starting == null && _processor == null && _audio == null && !active) {
+      current = null;
+      history.clear();
+      _pitchTrace.reset();
+      _buffer?.clear();
+      format = null;
+      state = error == null ? CaptureState.stopped : CaptureState.error;
+      message = error ?? 'Microphone off • analysis cleared';
+      _notify();
+      _stopping = null;
+      completion.complete();
+      return completion.future;
+    }
+    ++_epoch;
+    state = CaptureState.stopping;
+    message = 'Stopping microphone';
+    _timer?.cancel();
+    _timer = null;
+    current = null;
+    history.clear();
+    _pitchTrace.reset();
+    _buffer?.clear();
+    _notify();
+    unawaited(() async {
+      try {
+        await _stop(error);
+        completion.complete();
+      } catch (failure, stack) {
+        completion.completeError(failure, stack);
+      } finally {
+        _stopping = null;
+      }
+    }());
+    return completion.future;
+  }
+
+  Future<void> _stop(String? error) async {
+    traceAudioOperation('live.stop.await_start');
+    await _starting; // Serialize Stop with an OS permission/start request.
+    final cleanupError = await _release();
+    current = null;
+    history.clear();
+    _pitchTrace.reset();
+    _buffer?.clear();
+    format = null;
+    final failure = error ?? cleanupError;
+    state = failure == null ? CaptureState.stopped : CaptureState.error;
+    message = failure ?? 'Microphone off • analysis cleared';
+    _notify();
+  }
+
+  Future<String?> _release() async {
+    String? failure;
+    try {
+      traceAudioOperation('live.release.capture');
+      await capture.stop();
+      traceAudioOperation('live.release.capture_done');
+    } catch (e) {
+      failure = 'Microphone stop failed: $e';
+    }
+    try {
+      await _audio?.cancel();
+    } catch (e) {
+      failure ??= 'Audio subscription cleanup failed: $e';
+    }
+    _audio = null;
+    try {
+      await _processor?.close();
+      traceAudioOperation('live.release.worker_done');
+    } catch (e) {
+      failure ??= 'Worker cleanup failed: $e';
+    }
+    _processor = null;
+    _buffer?.clear();
+    _buffer = null;
+    current = null;
+    history.clear();
+    _pitchTrace.reset();
+    return failure;
+  }
+
+  Future<void> shutdown() {
+    if (_shutdownFuture != null) return _shutdownFuture!;
+    final completion = Completer<void>();
+    _shutdownFuture = completion.future;
+    unawaited(() async {
+      try {
+        await _shutdown();
+        completion.complete();
+      } catch (error, stack) {
+        completion.completeError(error, stack);
+      }
+    }());
+    return completion.future;
+  }
+
+  Future<void> _shutdown() async {
+    await stop();
+    try {
+      await capture.dispose();
+    } catch (e) {
+      state = CaptureState.error;
+      message = 'Microphone disposal failed: $e';
+      _notify();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    unawaited(shutdown());
+    _disposed = true;
+    super.dispose();
+  }
+}

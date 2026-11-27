@@ -1,0 +1,4 @@
+# Optional developer plotting tools; observed working with Python 3.12.8.
+# Not Flutter/application dependencies. Install in a local virtual environment.
+numpy==2.1.3
+matplotlib==3.10.0

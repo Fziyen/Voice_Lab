@@ -1,0 +1,551 @@
+import 'package:flutter/material.dart';
+import '../../app/design_tokens.dart';
+
+import '../../app/analysis_widgets.dart';
+import '../live_analysis/pitch_bands.dart';
+import 'session_models.dart';
+
+/// Static, recorded measurements. These cards never infer a voice or gender score.
+class PitchResultCard extends StatelessWidget {
+  const PitchResultCard({
+    super.key,
+    required this.session,
+    this.onReview,
+    this.goal,
+  });
+  final PracticeSession session;
+  final VoidCallback? onReview;
+
+  /// The personal target range from Settings, if one is set.
+  final RangeValues? goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = session.summary ?? const <String, dynamic>{};
+    final colors = Theme.of(context).colorScheme;
+    final percentages = _percentages(summary['percentages']);
+    final voicedUs = _duration(summary['voiced_us']);
+    final excludedUs = _duration(summary['excluded_us']);
+    final coverage = voicedUs == null
+        ? null
+        : session.durationUs == 0
+        ? 0.0
+        : voicedUs <= session.durationUs
+        ? voicedUs / session.durationUs
+        : null;
+    String hz(String key) {
+      final value = summary[key];
+      return value is num && value.isFinite && value >= 65 && value <= 600
+          ? value.toStringAsFixed(1)
+          : '—';
+    }
+
+    return LabCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PanelHeading(title: 'Pitch', icon: Icons.graphic_eq_rounded),
+          const SizedBox(height: 6),
+          const Text('A snapshot of your voiced sound.'),
+          const SizedBox(height: 20),
+          ResultMetricGrid(
+            children: [
+              ResultMetric(label: 'Average', value: hz('mean_hz'), unit: 'Hz'),
+              ResultMetric(label: 'Median', value: hz('median_hz'), unit: 'Hz'),
+              ResultMetric(
+                label: 'Lowest',
+                value: hz('minimum_hz'),
+                unit: 'Hz',
+              ),
+              ResultMetric(
+                label: 'Highest',
+                value: hz('maximum_hz'),
+                unit: 'Hz',
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          TargetRangeShare(session: session, goal: goal),
+          const SizedBox(height: 20),
+          Text(
+            'Pitch range distribution',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 10),
+          if (percentages == null)
+            const InfoNote(
+              text: 'Not enough voiced audio for pitch distribution.',
+            )
+          else ...[
+            Semantics(
+              label: 'Pitch distribution in valid voiced time',
+              value: List.generate(
+                3,
+                (i) => '${_categoryNames[i]}: ${percentages[i]} percent',
+              ).join(', '),
+              child: ExcludeSemantics(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(LabRadius.control),
+                  child: SizedBox(
+                    height: 12,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < 3; i++)
+                          if (percentages[i] > 0)
+                            Expanded(
+                              flex: percentages[i],
+                              child: ColoredBox(
+                                color: PitchBand.values[i].tone(colors),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (var i = 0; i < 3; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: PitchBand.values[i].tone(colors),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const SizedBox(width: 9, height: 9),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(child: Text(_categoryNames[i])),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${percentages[i]}%',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          const SizedBox(height: 12),
+          const InfoNote(
+            text: 'Pitch ranges describe frequency, not your gender.',
+          ),
+          const SizedBox(height: 16),
+          ResultCoverage(label: 'Voice measured', fraction: coverage),
+          const SizedBox(height: 8),
+          ResultDetails(
+            title: 'How pitch is measured',
+            children: [
+              ResultDetailRow(label: 'Voiced time', value: _seconds(voicedUs)),
+              ResultDetailRow(
+                label: 'Excluded time',
+                value: _seconds(excludedUs),
+              ),
+              ResultDetailRow(
+                label: 'Pitch boundaries',
+                value:
+                    '${session.categories.lower} / ${session.categories.upper} Hz',
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Percentages count accepted voiced time only. Silence, clipping and uncertain pitch are excluded. Below the lower boundary is male-associated pitch; between boundaries is androgynous-associated pitch; at or above the upper boundary is female-associated pitch. These editable conventions describe frequency, not identity or how your whole voice sounds.',
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'The recording retains its original boundaries (configuration v1). Average is weighted by voiced time; median uses 0.1 Hz bins. Minimum and maximum include accepted voiced measurements only.',
+              ),
+            ],
+          ),
+          if (onReview != null)
+            TextButton.icon(
+              onPressed: onReview,
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              label: const Text('Review pitch'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+const _categoryNames = [
+  'Masculine pitch range',
+  'Androgynous pitch range',
+  'Feminine pitch range',
+];
+
+class ResonanceResultCard extends StatelessWidget {
+  const ResonanceResultCard({super.key, required this.session, this.onReview});
+  final PracticeSession session;
+  final VoidCallback? onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final measuredUs = _duration(session.summary?['experimental_formant_us']);
+    final availableUs = measuredUs != null && measuredUs <= session.durationUs
+        ? measuredUs
+        : null;
+    final available = availableUs != null && availableUs > 0;
+    final colors = Theme.of(context).colorScheme;
+    return LabCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PanelHeading(
+            title: 'Resonance',
+            icon: Icons.multiline_chart_rounded,
+            accent: colors.secondary,
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: StatusPill(
+              label: 'Experimental',
+              icon: Icons.science_outlined,
+              color: colors.secondary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          ResultMetric(
+            label: 'Formant estimates available',
+            value: available ? (availableUs / 1000000).toStringAsFixed(2) : '—',
+            unit: available ? 's' : null,
+            accent: colors.secondary,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            available
+                ? 'Explore F1, F2 and F3 as you replay your recording.'
+                : 'No suitable formant estimates in this recording.',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Formants are sound frequencies that change with each vowel. A steady vowel is easier to compare than a sentence.',
+          ),
+          const SizedBox(height: 16),
+          const InfoNote(
+            text: 'These estimates are not a resonance or progress score.',
+          ),
+          const SizedBox(height: 16),
+          ResultCoverage(
+            label: 'Formants available',
+            fraction: availableUs == null
+                ? null
+                : session.durationUs == 0
+                ? 0
+                : availableUs / session.durationUs,
+            color: colors.secondary,
+          ),
+          const SizedBox(height: 8),
+          ResultDetails(
+            title: 'About formant estimates',
+            children: [
+              const Text(
+                'Vowel context: unlabelled free speech. Same-vowel baseline comparison is unavailable pending human validation. Noise, high pitch, vowel changes and microphone response can make ordered estimates inaccurate. Formants do not directly measure overall vocal size or gender.',
+              ),
+              const SizedBox(height: 12),
+              ResultDetailRow(label: 'Analysis engine', value: session.engine),
+              const ResultDetailRow(label: 'Formant ceiling', value: '5 kHz'),
+              const ResultDetailRow(label: 'Window / hop', value: '50 / 20 ms'),
+              const SizedBox(height: 8),
+              const Text(
+                'Pitch gating uses periodicity ≥0.85; silence and clipping are excluded. Known out-of-range tone aliases remain. Availability does not establish accuracy on human speech.',
+              ),
+            ],
+          ),
+          if (onReview != null)
+            TextButton.icon(
+              onPressed: onReview,
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              label: const Text('Review resonance'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class ResultMetricGrid extends StatelessWidget {
+  const ResultMetricGrid({
+    super.key,
+    required this.children,
+    this.maxColumns = 2,
+  });
+  final List<Widget> children;
+
+  /// Columns when there is room (e.g. 3 keeps a three-way split on one row).
+  final int maxColumns;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final columns = scale > 1.5 || constraints.maxWidth < 260
+          ? 1
+          : maxColumns > 2 && constraints.maxWidth >= 300 && scale <= 1.3
+          ? maxColumns
+          : 2;
+      final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final child in children) SizedBox(width: width, child: child),
+        ],
+      );
+    },
+  );
+}
+
+class ResultMetric extends StatelessWidget {
+  const ResultMetric({
+    super.key,
+    required this.label,
+    required this.value,
+    this.unit,
+    this.accent,
+  });
+  final String label, value;
+  final String? unit;
+  final Color? accent;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      container: true,
+      label:
+          '$label, ${value == '—' ? 'Unavailable' : '$value${unit == null ? '' : ' $unit'}'}',
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainer,
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+            borderRadius: BorderRadius.circular(LabRadius.control),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: theme.textTheme.bodySmall),
+                const SizedBox(height: 5),
+                Text.rich(
+                  TextSpan(
+                    text: value,
+                    children: [
+                      if (unit != null)
+                        TextSpan(
+                          text: ' $unit',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                    ],
+                  ),
+                  style: theme.textTheme.headlineSmall!.copyWith(
+                    color: accent ?? theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ResultCoverage extends StatelessWidget {
+  const ResultCoverage({
+    super.key,
+    required this.label,
+    required this.fraction,
+    this.color,
+  });
+  final String label;
+  final double? fraction;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ),
+          Text(
+            fraction == null
+                ? 'Unavailable'
+                : '${(fraction! * 100).toStringAsFixed(1)}%',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+        ],
+      ),
+      const SizedBox(height: 7),
+      if (fraction != null)
+        Semantics(
+          label: label,
+          value:
+              '${(fraction! * 100).toStringAsFixed(1)} percent of the recording',
+          child: ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: fraction,
+              color: color,
+              minHeight: 5,
+              borderRadius: BorderRadius.circular(5),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+class ResultDetails extends StatelessWidget {
+  const ResultDetails({super.key, required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    tilePadding: EdgeInsets.zero,
+    childrenPadding: const EdgeInsets.only(bottom: 16),
+    title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
+    children: [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ],
+  );
+}
+
+class ResultDetailRow extends StatelessWidget {
+  const ResultDetailRow({super.key, required this.label, required this.value});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 12,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        Text(value, style: Theme.of(context).textTheme.bodyMedium),
+      ],
+    ),
+  );
+}
+
+num? _duration(Object? value) =>
+    value is num && value.isFinite && value >= 0 ? value : null;
+
+String _seconds(num? value) =>
+    value == null ? 'Unavailable' : '${(value / 1000000).toStringAsFixed(2)} s';
+
+List<int>? _percentages(Object? value) {
+  if (value is! List ||
+      value.length != 3 ||
+      value.any((v) => v is! int || v < 0 || v > 100)) {
+    return null;
+  }
+  final values = value.cast<int>();
+  return values.fold(0, (a, b) => a + b) == 100 ? values : null;
+}
+
+/// How much voiced time sat below, inside and above the personal target
+/// range, with "too high" called out. Describes frequency only.
+class TargetRangeShare extends StatelessWidget {
+  const TargetRangeShare({super.key, required this.session, this.goal});
+  final PracticeSession session;
+  final RangeValues? goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), colors = theme.colorScheme;
+    final g = goal;
+    final shares = g == null
+        ? null
+        : targetRangeShares(session.summary, g.start, g.end);
+    final heading = Text(
+      g == null
+          ? 'Time in your range'
+          : 'Time in your range (${g.start.toStringAsFixed(0)}–${g.end.toStringAsFixed(0)} Hz)',
+      style: theme.textTheme.titleSmall,
+    );
+    if (g == null || shares == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          heading,
+          const SizedBox(height: 8),
+          InfoNote(
+            text: g == null
+                ? 'Set your pitch range in Settings to see how much of the time you were too high or too low.'
+                : session.summary?['hz_histogram_1'] == null
+                ? 'Available for recordings made after this update.'
+                : 'Not enough voiced audio to compare with your range.',
+          ),
+        ],
+      );
+    }
+    final tones = [colors.onSurfaceVariant, colors.primary, colors.error];
+    const names = ['Too low', 'In range', 'Too high'];
+    return Semantics(
+      container: true,
+      label: 'Time compared with your pitch range',
+      value: [
+        for (var i = 0; i < 3; i++) '${names[i]}: ${shares[i]} percent',
+      ].join(', '),
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading,
+            const SizedBox(height: 10),
+            ResultMetricGrid(
+              maxColumns: 3,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  ResultMetric(
+                    key: ValueKey('target-share-$i'),
+                    label: names[i],
+                    value: '${shares[i]}',
+                    unit: '%',
+                    accent: i == 0 ? null : tones[i],
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(LabRadius.control),
+              child: SizedBox(
+                height: 8,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      if (shares[i] > 0)
+                        Expanded(
+                          flex: shares[i],
+                          child: ColoredBox(
+                            color: tones[i].withValues(alpha: i == 0 ? .45 : 1),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Share of voiced time, to the nearest hertz. Silence and uncertain pitch are excluded.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

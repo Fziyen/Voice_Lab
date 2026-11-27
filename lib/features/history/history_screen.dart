@@ -1,0 +1,306 @@
+import 'package:flutter/material.dart';
+import '../../app/analysis_widgets.dart';
+import '../../app/design_tokens.dart';
+import '../../app/page_widgets.dart';
+import '../practice_sessions/session_export.dart';
+import '../practice_sessions/session_repository.dart';
+import '../practice_sessions/session_graphs.dart';
+import 'progress_chart.dart';
+
+class HistoryScreen extends StatefulWidget {
+  const HistoryScreen({
+    super.key,
+    required this.onAnalyse,
+    this.onOpen,
+    this.repository,
+    this.active = true,
+    this.goal,
+    this.exportService,
+  });
+  final VoidCallback onAnalyse;
+  final Future<void> Function(SessionEntry)? onOpen;
+  final SessionRepository? repository;
+  final bool active;
+  final RangeValues? goal;
+  final SessionExportService? exportService;
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  SessionRepository? repo;
+  Future<List<SessionEntry>>? entries;
+  String? exporting;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) entries = load();
+  }
+
+  @override
+  void didUpdateWidget(covariant HistoryScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) entries = load();
+  }
+
+  Future<List<SessionEntry>> load() async {
+    repo = widget.repository ?? await SessionRepository.local();
+    return repo!.list();
+  }
+
+  void reload() => setState(() {
+    entries = load();
+  });
+
+  void _message(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> export(SessionEntry entry) async {
+    final session = entry.session;
+    if (session == null || exporting != null) return;
+    setState(() => exporting = entry.id);
+    try {
+      final bytes = await buildSessionExport(
+        session,
+        repo!.directory(entry.id, saved: entry.saved).path,
+      );
+      final saved = await (widget.exportService ?? PickerSessionExport())
+          .saveZip(exportFileName(session), bytes);
+      _message(saved ? 'Session exported.' : 'Export cancelled.');
+    } catch (_) {
+      _message(
+        'Could not export this session. The original recording is unchanged.',
+      );
+    } finally {
+      if (mounted) setState(() => exporting = null);
+    }
+  }
+
+  Future<void> remove(SessionEntry entry) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete session?'),
+        content: const Text(
+          'Remove this recording and its acoustic data from this app? This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: destructiveButtonStyle(context),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    try {
+      await repo!.delete(entry.id, saved: entry.saved);
+      if (mounted) reload();
+    } catch (e) {
+      _message('Could not delete this session. Close any player and retry.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => WorkspacePage(
+    title: 'History',
+    description:
+        'Your saved recordings and progress. Everything stays on this device.',
+    children: [
+      FutureBuilder<List<SessionEntry>>(
+        future: entries,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Session history unavailable',
+              description: 'Local files have not been deleted.',
+              action: OutlinedButton(
+                onPressed: reload,
+                child: const Text('Retry history'),
+              ),
+            );
+          }
+          if (!widget.active) return const SizedBox.shrink();
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final list = snapshot.data!;
+          if (list.isEmpty) {
+            return EmptyState(
+              title: 'No saved sessions',
+              description:
+                  'Save a practice recording to track your progress and replay it here. Ordinary Live Analysis is never saved.',
+              action: OutlinedButton(
+                onPressed: widget.onAnalyse,
+                child: const Text('Open analysis'),
+              ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ProgressOverview(
+                points: ProgressPoint.from(list),
+                goal: widget.goal,
+              ),
+              const SizedBox(height: LabSpace.xl),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Sessions',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(height: LabSpace.md),
+              for (final e in list) ...[
+                _SessionCard(
+                  entry: e,
+                  exporting: exporting == e.id,
+                  onOpen: e.session == null || widget.onOpen == null
+                      ? null
+                      : () async {
+                          await widget.onOpen!(e);
+                          if (mounted) reload();
+                        },
+                  onExport: e.saved && e.session != null
+                      ? () => export(e)
+                      : null,
+                  onDelete: () => remove(e),
+                ),
+                const SizedBox(height: LabSpace.md),
+              ],
+            ],
+          );
+        },
+      ),
+    ],
+  );
+}
+
+class _SessionCard extends StatelessWidget {
+  const _SessionCard({
+    required this.entry,
+    required this.exporting,
+    required this.onDelete,
+    this.onOpen,
+    this.onExport,
+  });
+  final SessionEntry entry;
+  final bool exporting;
+  final VoidCallback? onOpen, onExport;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), scheme = theme.colorScheme;
+    final s = entry.session, summary = s?.summary;
+    final median = summary?['median_hz'];
+    final local = s?.created.toLocal();
+    final when = local == null
+        ? null
+        : '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')} '
+              '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    final percentages = summary?['percentages'];
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            LabSpace.lg,
+            LabSpace.md,
+            LabSpace.xs,
+            LabSpace.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      s?.name ?? 'Damaged local session',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  if (exporting)
+                    const Padding(
+                      padding: EdgeInsets.all(LabSpace.md),
+                      child: SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  if (onExport != null)
+                    IconButton(
+                      tooltip: 'Export session',
+                      onPressed: exporting ? null : onExport,
+                      icon: const Icon(Icons.ios_share_rounded),
+                    ),
+                  IconButton(
+                    tooltip: 'Delete session',
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: LabSpace.md),
+                child: Wrap(
+                  spacing: LabSpace.sm,
+                  runSpacing: LabSpace.sm,
+                  children: [
+                    StatusPill(
+                      icon: entry.saved
+                          ? Icons.bookmark_rounded
+                          : Icons.edit_note_rounded,
+                      label: entry.saved
+                          ? 'Saved locally'
+                          : 'Unsaved draft • recover or delete',
+                      color: entry.saved ? scheme.primary : scheme.tertiary,
+                    ),
+                    if (s != null) ...[
+                      StatusPill(
+                        icon: Icons.schedule_rounded,
+                        label: sessionTime(s.durationUs),
+                      ),
+                      if (median is num)
+                        StatusPill(
+                          icon: Icons.multiline_chart_rounded,
+                          label: 'Median ${median.toStringAsFixed(0)} Hz',
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: LabSpace.sm),
+              if (s == null)
+                Text(entry.problem ?? 'Unavailable')
+              else ...[
+                Text(
+                  summary == null
+                      ? '$when • Analysis pending'
+                      : '$when • Results available',
+                  style: theme.textTheme.bodySmall,
+                ),
+                if (percentages is List && percentages.length == 3)
+                  Text(
+                    'Voiced pitch by range: lower ${percentages[0]}% • middle ${percentages[1]}% • higher ${percentages[2]}%',
+                    style: theme.textTheme.bodySmall,
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

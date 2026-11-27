@@ -1,0 +1,250 @@
+// Mic-off renders of the reworked navigation, Practice hub, Pitch match and
+// History/progress. History uses clearly synthetic in-memory summaries only.
+// Run: VOICE_LAB_FONT_DIR=<flutter>/bin/cache/artifacts/material_fonts \
+//   flutter test tool/redesign_preview_test.dart
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:voice_trainer/core/audio/audio_capture_service.dart';
+import 'package:voice_trainer/core/dsp/analysis_worker.dart';
+import 'package:voice_trainer/core/models/analysis_frame.dart';
+import 'package:voice_trainer/core/models/voice_preferences.dart';
+import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_trainer/features/practice_sessions/session_models.dart';
+import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
+import 'package:voice_trainer/main.dart';
+import '../test/test_doubles.dart';
+import '../test/voice_preferences_test.dart' show MemoryPreferencesStore;
+
+/// Replays genuine native frames (computed from synthetic audio up front)
+/// one capture batch at a time, so the fake-clock widget test shows a real
+/// pitch line without a microphone.
+class _ReplayProcessor implements AnalysisProcessor {
+  _ReplayProcessor(this.batches);
+  final List<List<AnalysisFrame>> batches;
+  var _next = 0;
+  @override
+  Future<List<AnalysisFrame>> processAll(
+    Uint8List pcm,
+    int endTimeUs, {
+    bool discontinuity = false,
+  }) async => _next < batches.length ? batches[_next++] : const [];
+  @override
+  Future<AnalysisFrame?> process(
+    Uint8List pcm,
+    int endTimeUs, {
+    bool discontinuity = false,
+  }) async {
+    final b = await processAll(pcm, endTimeUs);
+    return b.isEmpty ? null : b.last;
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
+/// Speech-like synthetic voice: gliding intonation with short pauses.
+Future<List<List<AnalysisFrame>>> _syntheticSpeech() async {
+  const rate = 48000, seconds = 7.5;
+  final n = (rate * seconds).round();
+  final pcm = ByteData(n * 2);
+  var phase = 0.0;
+  for (var i = 0; i < n; i++) {
+    final t = i / rate;
+    final voiced = (t % 1.9) < 1.55;
+    final f0 =
+        175 *
+        math.pow(
+          2,
+          .32 * math.sin(2 * math.pi * .55 * t) +
+              .12 * math.sin(2 * math.pi * 1.7 * t),
+        );
+    phase += 2 * math.pi * f0 / rate;
+    var v = 0.0;
+    if (voiced) {
+      for (var h = 1; h <= 8; h++) {
+        v += math.sin(h * phase) / (h * 1.3);
+      }
+    }
+    pcm.setInt16(i * 2, (v * .2 * 32767).round(), Endian.little);
+  }
+  final worker = await AnalysisWorker.create(
+    const CaptureFormat(rate, 1, 'Synthetic preview voice'),
+  );
+  final batches = <List<AnalysisFrame>>[];
+  try {
+    const batch = rate ~/ 20;
+    for (var start = 0; start < n; start += batch) {
+      final end = math.min(n, start + batch);
+      batches.add(
+        await worker.processAll(
+          Uint8List.fromList(
+            pcm.buffer.asUint8List(start * 2, (end - start) * 2),
+          ),
+          end * 1000000 ~/ rate,
+        ),
+      );
+    }
+  } finally {
+    await worker.close();
+  }
+  return batches;
+}
+
+class _SyntheticHistory extends SessionRepository {
+  _SyntheticHistory() : super(Directory('/nonexistent-preview'));
+  @override
+  Future<List<SessionEntry>> list() async => [
+    for (var i = 7; i >= 0; i--)
+      SessionEntry(
+        's$i',
+        true,
+        PracticeSession(
+          id: 's$i',
+          created: DateTime(2026, 10, 1 + i * 6, 18, 30),
+          rate: 48000,
+          channels: 1,
+          segments: [SessionSegment('part-000001.wav', 48000 * (180 + i * 40))],
+          categories: const PitchCategories(),
+          name: 'Synthetic session ${i + 1}',
+          summary: {
+            'median_hz': 150.0 + i * 6 + (i.isEven ? 4 : -3),
+            'minimum_hz': 118.0 + i * 5,
+            'maximum_hz': 205.0 + i * 7,
+            'percentages': [40 - i * 4, 35, 25 + i * 4],
+          },
+        ),
+        null,
+      ),
+  ];
+}
+
+void main() {
+  setUpAll(() async {
+    final root = Platform.environment['VOICE_LAB_FONT_DIR'];
+    if (root == null) {
+      throw StateError('Set VOICE_LAB_FONT_DIR to SDK material_fonts');
+    }
+    for (final (family, names) in [
+      (
+        'Roboto',
+        ['Roboto-Regular.ttf', 'Roboto-Medium.ttf', 'Roboto-Bold.ttf'],
+      ),
+      ('MaterialIcons', ['MaterialIcons-Regular.otf']),
+    ]) {
+      final loader = FontLoader(family);
+      for (final name in names) {
+        loader.addFont(
+          File('$root/$name').readAsBytes().then(ByteData.sublistView),
+        );
+      }
+      await loader.load();
+    }
+    await (FontLoader('DM Serif Display')..addFont(
+          File(
+            'assets/fonts/DMSerifDisplay-Regular.ttf',
+          ).readAsBytes().then(ByteData.sublistView),
+        ))
+        .load();
+  });
+
+  testWidgets('render reworked destinations', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final output = Directory('build/redesign-preview')
+      ..createSync(recursive: true);
+    final speech = (await tester.runAsync(_syntheticSpeech))!;
+    for (final (prefix, size, appearance) in [
+      ('phone-dark', const Size(390, 844), AppAppearance.dark),
+      ('phone-light', const Size(390, 844), AppAppearance.light),
+      ('desktop-dark', const Size(1440, 960), AppAppearance.dark),
+      ('desktop-light', const Size(1440, 960), AppAppearance.light),
+    ]) {
+      tester.view.physicalSize = size;
+      final capture = FakeCapture(), key = GlobalKey();
+      final controller = LiveAnalysisController(
+        capture,
+        processorFactory: (_) async => _ReplayProcessor(speech),
+      );
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: VoiceLabApp(
+            controller: controller,
+            sessionRepository: _SyntheticHistory(),
+            preferencesStore: MemoryPreferencesStore()
+              ..encoded = VoicePreferences(
+                onboardingComplete: true,
+                appearance: appearance,
+                lower: 165,
+                upper: 220,
+              ).withAudioConsent(DateTime.utc(2026, 10, 19)).encode(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> shot(String name) async {
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tester.takeException(), isNull, reason: name);
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 1);
+          try {
+            final bytes = await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            await File(
+              '${output.path}/$prefix-$name.png',
+            ).writeAsBytes(bytes!.buffer.asUint8List());
+          } finally {
+            image.dispose();
+          }
+        });
+      }
+
+      Future<void> go(int destination) async {
+        final rail = find.byType(NavigationRail);
+        if (rail.evaluate().isNotEmpty) {
+          tester.widget<NavigationRail>(rail).onDestinationSelected!(
+            destination,
+          );
+        } else {
+          await tester.tap(find.byType(NavigationDestination).at(destination));
+        }
+        await tester.pumpAndSettle();
+      }
+
+      await shot('home');
+      await go(1);
+      await shot('live');
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      for (var i = 0; i < speech.length; i++) {
+        capture.stream.add(Uint8List(4800));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await shot('live-voice');
+      await tester.tap(find.text('Stop'));
+      await tester.pump();
+      await tester.tap(find.text('Pitch match'));
+      await shot('pitch-match');
+      await go(2);
+      await shot('practice');
+      await go(3);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await shot('history');
+      await go(4);
+      await shot('settings');
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(controller.shutdown);
+      controller.dispose();
+    }
+  });
+}

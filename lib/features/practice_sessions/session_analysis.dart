@@ -1,0 +1,382 @@
+import 'dart:io';
+import 'dart:async';
+import 'dart:isolate';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:voice_dsp/pcm_wave_reader.dart';
+import 'package:voice_dsp/voice_dsp.dart' show NativeDsp;
+import '../../core/models/analysis_frame.dart';
+import 'session_models.dart';
+
+const acousticRowBytes = 2128;
+const waveCellUs = 200000;
+
+Uint8List encodeAcoustic(AnalysisFrame f, int start, int end, double peak) {
+  final bytes = Uint8List(acousticRowBytes), d = ByteData.sublistView(bytes);
+  d.setInt64(0, f.timestampUs, Endian.little);
+  d.setInt64(8, start, Endian.little);
+  d.setInt64(16, end, Endian.little);
+  d.setUint32(24, f.flags, Endian.little);
+  d.setFloat32(28, f.rmsDb, Endian.little);
+  d.setFloat32(32, f.f0 ?? double.nan, Endian.little);
+  d.setFloat32(36, f.periodicity, Endian.little);
+  for (var i = 0; i < 3; i++) {
+    d.setFloat32(40 + i * 4, f.formants?[i] ?? double.nan, Endian.little);
+  }
+  d.setFloat32(52, peak, Endian.little);
+  for (final entry in [
+    (56, f.sampleRate),
+    (60, f.analysisRate),
+    (64, f.frameSize),
+    (68, f.hopSize),
+    (72, f.fftSize),
+  ]) {
+    d.setInt32(entry.$1, entry.$2, Endian.little);
+  }
+  for (var i = 0; i < 513; i++) {
+    d.setFloat32(76 + i * 4, f.spectrumDb[i], Endian.little);
+  }
+  return bytes;
+}
+
+AnalysisFrame decodeAcoustic(Uint8List bytes) {
+  if (bytes.length != acousticRowBytes) {
+    throw const FormatException('Incomplete acoustic row');
+  }
+  final d = ByteData.sublistView(bytes), hz = d.getFloat32(32, Endian.little);
+  final formants = List.generate(
+    3,
+    (i) => d.getFloat32(40 + i * 4, Endian.little),
+  );
+  final spectrum = List.generate(
+    513,
+    (i) => d.getFloat32(76 + i * 4, Endian.little),
+  );
+  final rate = d.getInt32(60, Endian.little),
+      fft = d.getInt32(72, Endian.little);
+  if (rate != 10000 || fft != 1024 || spectrum.any((v) => !v.isFinite)) {
+    throw const FormatException('Unsupported or corrupt acoustic data');
+  }
+  return AnalysisFrame(
+    timestampUs: d.getInt64(0, Endian.little),
+    sampleRate: d.getInt32(56, Endian.little),
+    analysisRate: rate,
+    frameSize: d.getInt32(64, Endian.little),
+    hopSize: d.getInt32(68, Endian.little),
+    fftSize: fft,
+    flags: d.getUint32(24, Endian.little),
+    rmsDb: d.getFloat32(28, Endian.little),
+    f0: hz.isFinite && hz > 0 ? hz : null,
+    periodicity: d.getFloat32(36, Endian.little),
+    formants: formants.every((v) => v.isFinite && v > 0) ? formants : null,
+    spectrumDb: spectrum,
+  );
+}
+
+/// Reanalyse the AUDIO at every native hop on an isolate. Display choices and
+/// display-dropped frames cannot affect final results. Progress is sample-derived.
+class AnalysisCancelled implements Exception {
+  @override
+  String toString() =>
+      'Analysis cancelled. Recorded audio is retained for retry or discard.';
+}
+
+class AnalysisCancellation {
+  final _cancelled = Completer<void>();
+  bool get cancelled => _cancelled.isCompleted;
+  Future<void> get signal => _cancelled.future;
+  void cancel() {
+    if (!_cancelled.isCompleted) _cancelled.complete();
+  }
+}
+
+Future<PracticeSession> analyzeSession(
+  String path,
+  PracticeSession session, {
+  void Function(double)? onProgress,
+  AnalysisCancellation? cancellation,
+}) async {
+  if (session.engine != dspEngineVersion &&
+      session.engine != 'voice_dsp 0.0.3 / C ABI v1') {
+    throw StateError(
+      'Recorded engine differs from this version. Explicit versioned reanalysis is not implemented.',
+    );
+  }
+  if (cancellation?.cancelled == true) throw AnalysisCancelled();
+  final receive = ReceivePort(), result = Completer<Map<String, dynamic>>();
+  SendPort? control;
+  final subscription = receive.listen((dynamic message) {
+    if (message is SendPort) {
+      control = message;
+      if (cancellation?.cancelled == true) control!.send('cancel');
+    } else if (message is double) {
+      onProgress?.call(message);
+    } else if (message is Map<String, dynamic>) {
+      if (!result.isCompleted) {
+        result.complete(message);
+      }
+    } else if (message == null || message is List) {
+      if (!result.isCompleted) {
+        result.completeError(
+          StateError(
+            'Acoustic worker exited before completing analysis. Recording retained.',
+          ),
+        );
+      }
+    } else if (message is String) {
+      if (!result.isCompleted) {
+        result.completeError(
+          message == 'cancelled' ? AnalysisCancelled() : StateError(message),
+        );
+      }
+    }
+  });
+  bool finished = false;
+  unawaited(
+    cancellation?.signal.then((_) {
+          if (!finished) control?.send('cancel');
+        }) ??
+        Future.value(),
+  );
+  Isolate? isolate;
+  try {
+    isolate = await Isolate.spawn(
+      _analysisEntry,
+      [path, session, receive.sendPort],
+      onError: receive.sendPort,
+      onExit: receive.sendPort,
+    );
+    final summary = await result.future;
+    return session.copy(summary: summary, engine: dspEngineVersion);
+  } finally {
+    finished = true;
+    isolate?.kill(); // Entry sends completion only AFTER disposing C/files.
+    await subscription.cancel();
+    receive.close();
+  }
+}
+
+Future<void> _analysisEntry(List<Object> args) async {
+  final control = ReceivePort(), parent = args[2] as SendPort;
+  var cancelled = false;
+  final subscription = control.listen((_) => cancelled = true);
+  parent.send(control.sendPort);
+  try {
+    final result = await _analyze(
+      args[0] as String,
+      args[1] as PracticeSession,
+      parent,
+      () => cancelled,
+    );
+    parent.send(result);
+  } on AnalysisCancelled {
+    parent.send('cancelled');
+  } catch (e) {
+    parent.send(e.toString());
+  } finally {
+    await subscription.cancel();
+    control.close();
+  }
+}
+
+Future<Map<String, dynamic>> _analyze(
+  String path,
+  PracticeSession s,
+  SendPort progress,
+  bool Function() cancelled,
+) async {
+  RandomAccessFile? output, waveform;
+  NativeDsp? engine;
+  final distribution = PitchDistribution(s.categories);
+  var continuityStart = 0;
+  var total = 0,
+      rowPeak = 0.0,
+      wavePeak = 0.0,
+      waveFrames = 0,
+      progressFrames = 0;
+  var waveTotal = 0, waveCells = 0;
+  try {
+    output = File('$path/acoustics.pending').openSync(mode: FileMode.write);
+    waveform = File('$path/waveform.pending').openSync(mode: FileMode.write);
+    engine = NativeDsp(s.rate);
+    for (final segment in s.segments) {
+      if (segment.reset) {
+        engine.reset();
+        continuityStart = total * 1000000 ~/ s.rate;
+      }
+      final reader = PcmWaveReader.open('$path/${segment.file}');
+      if (reader.sampleRate != s.rate ||
+          reader.channels != s.channels ||
+          reader.frameCount != segment.frames) {
+        reader.close();
+        throw const FormatException('Session audio metadata mismatch');
+      }
+      final segmentStart = continuityStart,
+          segmentEnd = (total + segment.frames) * 1000000 ~/ s.rate;
+      try {
+        while (reader.framesRead < reader.frameCount) {
+          final mono = reader.readMono(math.max(1, s.rate ~/ 100));
+          for (final sample in mono) {
+            rowPeak = math.max(rowPeak, sample.abs());
+            wavePeak = math.max(wavePeak, sample.abs());
+            waveFrames++;
+            waveTotal++;
+            if (waveTotal * 5 >= (waveCells + 1) * s.rate) {
+              final b = ByteData(4)..setFloat32(0, wavePeak, Endian.little);
+              waveform.writeFromSync(b.buffer.asUint8List());
+              wavePeak = 0;
+              waveFrames = 0;
+              waveCells++;
+            }
+          }
+          total += mono.length;
+          final f = engine.process(mono, total * 1000000 ~/ s.rate);
+          if (f != null) {
+            final halfHop = f.hopSize * 1000000 ~/ f.analysisRate ~/ 2;
+            final start = math.max(segmentStart, f.timestampUs - halfHop),
+                end = math.min(segmentEnd, f.timestampUs + halfHop);
+            distribution.add(f, start, end);
+            output.writeFromSync(encodeAcoustic(f, start, end, rowPeak));
+            rowPeak = 0;
+          }
+          if (total - progressFrames >= s.rate) {
+            progress.send(total / s.frames);
+            progressFrames = total;
+            await Future<void>.delayed(Duration.zero);
+            if (cancelled()) throw AnalysisCancelled();
+          }
+        }
+      } finally {
+        reader.close();
+      }
+    }
+    if (waveFrames > 0) {
+      final b = ByteData(4)..setFloat32(0, wavePeak, Endian.little);
+      waveform.writeFromSync(b.buffer.asUint8List());
+    }
+    if (cancelled()) throw AnalysisCancelled();
+    output.flushSync();
+    waveform.flushSync();
+  } finally {
+    engine?.dispose();
+    output?.closeSync();
+    waveform?.closeSync();
+  }
+  File('$path/acoustics.pending').renameSync('$path/acoustics.bin');
+  File('$path/waveform.pending').renameSync('$path/waveform.bin');
+  progress.send(1.0);
+  return {
+    ...distribution.summary(s.durationUs),
+    if (s.engine != dspEngineVersion) 'previous_engine': s.engine,
+  };
+}
+
+class ReplayWindow {
+  const ReplayWindow(
+    this.frames,
+    this.current,
+    this.waveform,
+    this.waveStartUs,
+    this.waveEndUs,
+  );
+  final List<AnalysisFrame> frames;
+  final AnalysisFrame? current;
+  final List<double> waveform;
+  final int waveStartUs, waveEndUs;
+}
+
+/// Binary search centres; only an eight-second graph window is decoded. Missing
+/// rows/cells are unavailable. Waveform is bounded to 400 aggregated 200 ms peaks.
+Future<ReplayWindow> readReplayWindow(
+  String path,
+  int positionUs,
+  int durationUs,
+  double viewSeconds,
+) => Isolate.run(() => _readWindow(path, positionUs, durationUs, viewSeconds));
+ReplayWindow _readWindow(
+  String path,
+  int positionUs,
+  int durationUs,
+  double viewSeconds,
+) {
+  final file = File('$path/acoustics.bin').openSync();
+  final frames = <AnalysisFrame>[];
+  AnalysisFrame? current;
+  try {
+    final length = file.lengthSync();
+    if (length % acousticRowBytes != 0) {
+      throw const FormatException('Truncated acoustic sidecar');
+    }
+    final count = length ~/ acousticRowBytes;
+    int lowerBound(int time) {
+      var low = 0, high = count;
+      while (low < high) {
+        final mid = (low + high) ~/ 2;
+        file.setPositionSync(mid * acousticRowBytes);
+        final bytes = file.readSync(8);
+        if (ByteData.sublistView(bytes).getInt64(0, Endian.little) < time) {
+          low = mid + 1;
+        } else {
+          high = mid;
+        }
+      }
+      return low;
+    }
+
+    final first = lowerBound(math.max(0, positionUs - 8000000)),
+        last = math.min(count, lowerBound(positionUs + 10001));
+    if (last - first > 500) {
+      throw const FormatException('Invalid acoustic cadence');
+    }
+    file.setPositionSync(first * acousticRowBytes);
+    for (var i = first; i < last; i++) {
+      final bytes = file.readSync(acousticRowBytes),
+          d = ByteData.sublistView(bytes),
+          f = decodeAcoustic(bytes);
+      frames.add(f);
+      final start = d.getInt64(8, Endian.little),
+          end = d.getInt64(16, Endian.little);
+      if (start <= positionUs && positionUs < end) current = f;
+    }
+  } finally {
+    file.closeSync();
+  }
+  final span = (viewSeconds * 1000000).round(),
+      start = (positionUs - span ~/ 2).clamp(0, math.max(0, durationUs - span)),
+      end = math.min(durationUs, start + span);
+  final wave = File('$path/waveform.bin').openSync(), peaks = <double>[];
+  try {
+    if (wave.lengthSync() % 4 != 0) {
+      throw const FormatException('Truncated waveform');
+    }
+    final count = wave.lengthSync() ~/ 4,
+        first = start ~/ waveCellUs,
+        last = math.min(count, (end + waveCellUs - 1) ~/ waveCellUs),
+        stride = math.max(1, ((last - first) / 400).ceil());
+    wave.setPositionSync(first * 4);
+    for (var i = first; i < last; i += stride) {
+      final bytes = wave.readSync(math.min(stride, last - i) * 4),
+          d = ByteData.sublistView(bytes);
+      var peak = 0.0;
+      for (var offset = 0; offset < bytes.length; offset += 4) {
+        final v = d.getFloat32(offset, Endian.little);
+        if (!v.isFinite || v < 0 || v > 1) {
+          throw const FormatException('Invalid waveform');
+        }
+        peak = math.max(peak, v);
+      }
+      peaks.add(peak);
+    }
+  } finally {
+    wave.closeSync();
+  }
+  return ReplayWindow(
+    frames,
+    current,
+    peaks,
+    firstWaveTime(start.toInt()),
+    end.toInt(),
+  );
+}
+
+int firstWaveTime(int start) => start ~/ waveCellUs * waveCellUs;

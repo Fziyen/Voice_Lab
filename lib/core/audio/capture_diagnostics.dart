@@ -1,0 +1,40 @@
+/// Platform-provided device identifier/label. Selection is a request, not
+/// proof that an OS honored it or that the hardware format was measured.
+class CaptureInput {
+  const CaptureInput(this.id, this.label);
+  final String id, label;
+  Map<String, Object> toJson() => {'id': id, 'label': label};
+}
+
+class CaptureDiagnostics {
+  const CaptureDiagnostics({
+    required this.adapter,
+    this.requestedInput,
+    this.autoGainRequested,
+    this.echoCancelRequested,
+    this.noiseSuppressRequested,
+    this.androidAudioSourceRequested,
+  });
+  final String adapter;
+  final CaptureInput? requestedInput;
+  final bool? autoGainRequested, echoCancelRequested, noiseSuppressRequested;
+  final String? androidAudioSourceRequested;
+  String get inputDescription => requestedInput == null
+      ? 'System default requested • actual route unverified'
+      : '${requestedInput!.label} requested • actual route unverified';
+  Map<String, Object?> toJson() => {
+    'schema_version': 1,
+    'adapter': adapter,
+    'requested_input': requestedInput?.toJson(),
+    'routing': 'start-time request; actual route not observed',
+    'actual_input': null,
+    'hardware_sample_rate': null,
+    'requested_processing': {
+      'auto_gain': autoGainRequested,
+      'echo_cancel': echoCancelRequested,
+      'noise_suppress': noiseSuppressRequested,
+      'android_audio_source': androidAudioSourceRequested,
+    },
+    'os_processing_verified': false,
+  };
+}

@@ -1,0 +1,380 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../../app/analysis_widgets.dart';
+import '../../app/design_tokens.dart';
+import '../practice_sessions/session_graphs.dart' show sessionTime;
+import '../practice_sessions/session_repository.dart';
+
+/// One saved, analysed session reduced to the values the trend needs.
+class ProgressPoint {
+  const ProgressPoint({
+    required this.created,
+    required this.median,
+    this.minimum,
+    this.maximum,
+    required this.durationUs,
+    required this.name,
+  });
+  final DateTime created;
+  final double median;
+  final double? minimum, maximum;
+  final int durationUs;
+  final String name;
+
+  static double? _hz(Object? v) {
+    if (v is! num) return null;
+    final d = v.toDouble();
+    return d.isFinite && d >= 30 && d <= 1200 ? d : null;
+  }
+
+  /// Saved sessions with a valid median, oldest first. Drafts and damaged or
+  /// unanalysed sessions are excluded rather than estimated.
+  static List<ProgressPoint> from(List<SessionEntry> entries) {
+    final points = <ProgressPoint>[];
+    for (final e in entries) {
+      final s = e.session, summary = s?.summary;
+      if (!e.saved || s == null || summary == null) continue;
+      final median = _hz(summary['median_hz']) ?? _hz(summary['mean_hz']);
+      if (median == null) continue;
+      points.add(
+        ProgressPoint(
+          created: s.created,
+          median: median,
+          minimum: _hz(summary['minimum_hz']),
+          maximum: _hz(summary['maximum_hz']),
+          durationUs: s.durationUs,
+          name: s.name,
+        ),
+      );
+    }
+    points.sort((a, b) => a.created.compareTo(b.created));
+    return points;
+  }
+}
+
+String _date(DateTime d) {
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final l = d.toLocal();
+  return '${months[l.month - 1]} ${l.day}';
+}
+
+/// Stat tiles + median-pitch trend across saved sessions.
+class ProgressOverview extends StatefulWidget {
+  const ProgressOverview({super.key, required this.points, this.goal});
+  final List<ProgressPoint> points;
+  final RangeValues? goal;
+  @override
+  State<ProgressOverview> createState() => _ProgressOverviewState();
+}
+
+class _ProgressOverviewState extends State<ProgressOverview> {
+  int? selected;
+  static const maxPoints = 30;
+
+  @override
+  void didUpdateWidget(covariant ProgressOverview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.points.length != widget.points.length) selected = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), scheme = theme.colorScheme;
+    final all = widget.points;
+    final shown = all.length > maxPoints
+        ? all.sublist(all.length - maxPoints)
+        : all;
+    final totalUs = all.fold<int>(0, (s, p) => s + p.durationUs);
+    final change = all.length >= 2 ? all.last.median - all.first.median : null;
+    final pick = selected == null ? null : shown[selected!];
+    return LabCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PanelHeading(title: 'Progress', icon: Icons.insights_rounded),
+          const SizedBox(height: LabSpace.lg),
+          Wrap(
+            spacing: LabSpace.md,
+            runSpacing: LabSpace.md,
+            children: [
+              _Stat(label: 'Saved sessions', value: '${all.length}'),
+              _Stat(label: 'Practice time', value: sessionTime(totalUs)),
+              _Stat(
+                label: 'Latest median',
+                value: all.isEmpty
+                    ? '—'
+                    : '${all.last.median.toStringAsFixed(0)} Hz',
+              ),
+              _Stat(
+                label: 'Since first session',
+                value: change == null
+                    ? '—'
+                    : '${change >= 0 ? '+' : '−'}${change.abs().toStringAsFixed(0)} Hz',
+              ),
+            ],
+          ),
+          const SizedBox(height: LabSpace.xl),
+          Text('Median pitch per session', style: theme.textTheme.titleSmall),
+          Text(
+            'Dot = median voiced pitch • bar = lowest–highest${widget.goal == null ? '' : ' • band = your target'}',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: LabSpace.md),
+          if (shown.length < 2)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: LabSpace.xl),
+              child: Text(
+                shown.isEmpty
+                    ? 'Save an analysed practice session to start your trend.'
+                    : 'Save one more analysed session to see a trend.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+            )
+          else
+            Semantics(
+              label:
+                  'Median pitch trend, ${shown.length} sessions, from ${shown.first.median.toStringAsFixed(0)} to ${shown.last.median.toStringAsFixed(0)} hertz',
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final size = Size(constraints.maxWidth, 200);
+                  final painter = _TrendPainter(
+                    points: shown,
+                    goal: widget.goal,
+                    selected: selected,
+                    line: scheme.primary,
+                    range: scheme.primary.withValues(alpha: .28),
+                    band: scheme.secondary.withValues(alpha: .12),
+                    grid: scheme.outlineVariant,
+                    label: scheme.onSurfaceVariant,
+                    surface: scheme.surface,
+                    textStyle: theme.textTheme.labelSmall!,
+                  );
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (d) => setState(() {
+                      final i = painter.indexAt(d.localPosition.dx, size);
+                      selected = i == selected ? null : i;
+                    }),
+                    child: CustomPaint(size: size, painter: painter),
+                  );
+                },
+              ),
+            ),
+          if (pick != null) ...[
+            const SizedBox(height: LabSpace.sm),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(LabRadius.control),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(LabSpace.md),
+                child: Text(
+                  '${pick.name} • ${_date(pick.created)} • median ${pick.median.toStringAsFixed(1)} Hz'
+                  '${pick.minimum != null && pick.maximum != null ? ' • ${pick.minimum!.toStringAsFixed(0)}–${pick.maximum!.toStringAsFixed(0)} Hz' : ''}'
+                  ' • ${sessionTime(pick.durationUs)}',
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (all.length > maxPoints) ...[
+            const SizedBox(height: LabSpace.sm),
+            Text(
+              'Showing the latest $maxPoints sessions.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 130),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(LabRadius.control),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: LabSpace.lg,
+            vertical: LabSpace.md,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label, style: theme.textTheme.bodySmall),
+              Text(
+                value,
+                style: theme.textTheme.titleLarge!.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TrendPainter extends CustomPainter {
+  _TrendPainter({
+    required this.points,
+    required this.goal,
+    required this.selected,
+    required this.line,
+    required this.range,
+    required this.band,
+    required this.grid,
+    required this.label,
+    required this.surface,
+    required this.textStyle,
+  });
+  final TextStyle textStyle;
+  final List<ProgressPoint> points;
+  final RangeValues? goal;
+  final int? selected;
+  final Color line, range, band, grid, label, surface;
+  static const left = 40.0, bottom = 22.0, top = 8.0, right = 8.0;
+
+  (double, double) get _domain {
+    var lo = double.infinity, hi = -double.infinity;
+    for (final p in points) {
+      lo = math.min(lo, p.minimum ?? p.median);
+      hi = math.max(hi, p.maximum ?? p.median);
+    }
+    if (goal != null) {
+      lo = math.min(lo, goal!.start);
+      hi = math.max(hi, goal!.end);
+    }
+    lo = (lo / 50).floor() * 50.0;
+    hi = (hi / 50).ceil() * 50.0;
+    if (hi - lo < 100) hi = lo + 100;
+    return (lo, hi);
+  }
+
+  double _x(int i, Size size) {
+    final w = size.width - left - right;
+    return left + (points.length == 1 ? w / 2 : w * i / (points.length - 1));
+  }
+
+  int indexAt(double dx, Size size) {
+    var best = 0;
+    for (var i = 1; i < points.length; i++) {
+      if ((_x(i, size) - dx).abs() < (_x(best, size) - dx).abs()) best = i;
+    }
+    return best;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final (lo, hi) = _domain;
+    final h = size.height - top - bottom;
+    double y(double hz) => top + h * (1 - (hz - lo) / (hi - lo));
+    TextPainter text(String s) => TextPainter(
+      text: TextSpan(
+        text: s,
+        style: textStyle.copyWith(color: label, fontSize: 10),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    // Recessive grid every 50 Hz (or 100 Hz for wide spans).
+    final step = hi - lo > 300 ? 100.0 : 50.0;
+    final gridPaint = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    for (var v = lo; v <= hi + .1; v += step) {
+      canvas.drawLine(
+        Offset(left, y(v)),
+        Offset(size.width - right, y(v)),
+        gridPaint,
+      );
+      final t = text(v.toStringAsFixed(0));
+      t.paint(canvas, Offset(left - t.width - 6, y(v) - t.height / 2));
+    }
+    if (goal != null) {
+      canvas.drawRect(
+        Rect.fromLTRB(left, y(goal!.end), size.width - right, y(goal!.start)),
+        Paint()..color = band,
+      );
+    }
+    // Range bars (thin, rounded).
+    final rangePaint = Paint()
+      ..color = range
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < points.length; i++) {
+      final p = points[i];
+      if (p.minimum == null || p.maximum == null) continue;
+      canvas.drawLine(
+        Offset(_x(i, size), y(p.minimum!)),
+        Offset(_x(i, size), y(p.maximum!)),
+        rangePaint,
+      );
+    }
+    // 2px median line.
+    final path = Path();
+    for (var i = 0; i < points.length; i++) {
+      final o = Offset(_x(i, size), y(points[i].median));
+      i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = line
+        ..strokeWidth = 2
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round,
+    );
+    // 8px markers with a 2px surface ring.
+    for (var i = 0; i < points.length; i++) {
+      final o = Offset(_x(i, size), y(points[i].median));
+      final r = i == selected ? 6.0 : 4.0;
+      canvas.drawCircle(o, r + 2, Paint()..color = surface);
+      canvas.drawCircle(o, r, Paint()..color = line);
+    }
+    if (selected != null) {
+      final x = _x(selected!, size);
+      canvas.drawLine(
+        Offset(x, top),
+        Offset(x, top + h),
+        Paint()
+          ..color = label.withValues(alpha: .5)
+          ..strokeWidth = 1,
+      );
+    }
+    // First / last date labels only.
+    final first = text(_date(points.first.created));
+    first.paint(canvas, Offset(left, size.height - first.height));
+    final last = text(_date(points.last.created));
+    last.paint(
+      canvas,
+      Offset(size.width - right - last.width, size.height - last.height),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _TrendPainter old) =>
+      old.points != points ||
+      old.goal != goal ||
+      old.selected != selected ||
+      old.line != line;
+}

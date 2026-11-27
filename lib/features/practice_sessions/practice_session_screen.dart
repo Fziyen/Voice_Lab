@@ -1,0 +1,661 @@
+import 'dart:async';
+import '../../app/adaptive_control_dock.dart';
+import 'package:flutter/material.dart';
+import '../../app/lab_select.dart';
+import '../../app/analysis_widgets.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+import '../../core/models/voice_preferences.dart';
+import 'practice_session_controller.dart';
+import 'practice_recording_controls.dart';
+import 'practice_preferences.dart';
+import 'session_models.dart';
+import 'session_graphs.dart';
+import 'session_replay_controller.dart';
+import 'session_results_view.dart';
+
+class PracticeSessionScreen extends StatefulWidget {
+  const PracticeSessionScreen({
+    super.key,
+    required this.controller,
+    required this.practicePreferences,
+    required this.defaultText,
+    this.preferences = const VoicePreferences(),
+    this.replayFactory,
+  });
+  final PracticeSessionController controller;
+  final PracticePreferences practicePreferences;
+  final String defaultText;
+  final VoicePreferences preferences;
+  final SessionReplayController Function(String, PracticeSession)?
+  replayFactory;
+  @override
+  State<PracticeSessionScreen> createState() => _PracticeSessionScreenState();
+}
+
+class _PracticeSessionScreenState extends State<PracticeSessionScreen>
+    with WidgetsBindingObserver {
+  SessionDisplay mode = SessionDisplay.all;
+  final readingScroll = ScrollController();
+  double readingOffset = 0;
+  String? preferenceError;
+  SessionReplayController? replay;
+  bool exiting = false, leaving = false;
+  bool _awake = false, _goalShown = false;
+  PracticeState? _shownState;
+  bool? _shownBusy, _shownSaved;
+  String? _shownError;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.controller.addListener(changed);
+    widget.controller.categories = widget.practicePreferences.categories;
+    _syncAudioConsent();
+    mode = widget.practicePreferences.liveDisplay;
+    readingScroll.addListener(() => readingOffset = readingScroll.offset);
+    changed();
+  }
+
+  @override
+  void didUpdateWidget(covariant PracticeSessionScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(changed);
+      replay?.dispose();
+      replay = null;
+      widget.controller.addListener(changed);
+      widget.controller.categories = widget.practicePreferences.categories;
+    }
+    _syncAudioConsent();
+    changed();
+  }
+
+  void _syncAudioConsent() {
+    final controller = widget.controller;
+    controller.consent = widget.preferences.hasAudioConsent;
+    if (!controller.consent &&
+        [
+          PracticeState.starting,
+          PracticeState.recording,
+          PracticeState.paused,
+        ].contains(controller.state)) {
+      unawaited(
+        controller.stop(
+          interruption:
+              'Local audio permission was withdrawn; microphone stopped.',
+        ),
+      );
+    }
+  }
+
+  Widget _recordingNotice() => Text(
+    widget.preferences.hasAudioConsent
+        ? 'Recorded on this device. Keep it with Save Session, or choose Discard when you finish.'
+        : 'Complete the one-time audio setup before recording.',
+  );
+
+  /// Keeps the display on only while a recording is open, if enabled.
+  void _syncWakelock() {
+    final c = widget.controller;
+    final want =
+        widget.practicePreferences.keepAwake &&
+        [
+          PracticeState.starting,
+          PracticeState.recording,
+          PracticeState.paused,
+        ].contains(c.state);
+    if (want == _awake) return;
+    _awake = want;
+    unawaited(_setWakelock(want));
+  }
+
+  static Future<void> _setWakelock(bool enable) async {
+    try {
+      await WakelockPlus.toggle(enable: enable);
+    } catch (_) {
+      // Unsupported platform or test host: recording works without it.
+    }
+  }
+
+  void _checkGoal() {
+    final c = widget.controller;
+    final goalUs = widget.practicePreferences.goalMinutes * 60000000;
+    if (goalUs <= 0 || _goalShown) return;
+    if (c.state == PracticeState.recording && c.durationUs >= goalUs) {
+      _goalShown = true;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'You reached your ${widget.practicePreferences.goalMinutes}-minute goal. Keep going or stop when ready.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  void changed() {
+    final c = widget.controller;
+    _syncWakelock();
+    _checkGoal();
+    if (c.state == PracticeState.results &&
+        (replay == null ||
+            replay!.path !=
+                c.repository.directory(c.session!.id, saved: c.saved).path)) {
+      final previous = replay;
+      if (previous != null) {
+        previous.dispose();
+      }
+      replay =
+          (widget.replayFactory ??
+          ((path, session) => SessionReplayController(path, session)))(
+            c.repository.directory(c.session!.id, saved: c.saved).path,
+            c.session!,
+          );
+      replay!.positionUs = previous?.positionUs ?? 0;
+      unawaited(replay!.initialize());
+    }
+    final refresh =
+        c.state != _shownState ||
+        c.busy != _shownBusy ||
+        c.saved != _shownSaved ||
+        c.error != _shownError ||
+        c.state == PracticeState.finalizing;
+    _shownState = c.state;
+    _shownBusy = c.busy;
+    _shownSaved = c.saved;
+    _shownError = c.error;
+    if (mounted && refresh) setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      if (widget.controller.state == PracticeState.recording ||
+          widget.controller.state == PracticeState.starting) {
+        unawaited(
+          widget.controller.stop(
+            interruption:
+                'Application left the foreground; microphone stopped.',
+          ),
+        );
+      }
+      unawaited(replay?.pause() ?? Future.value());
+    }
+  }
+
+  Future<bool> confirm(String label) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(label),
+          content: const Text(
+            'This removes the recording and its acoustic data from this app. This cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: destructiveButtonStyle(context),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete recording'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+  Future<void> discard() async {
+    if (!await confirm(
+          widget.controller.saved
+              ? 'Delete saved session?'
+              : 'Discard recording?',
+        ) ||
+        !mounted) {
+      return;
+    }
+    await replay?.close();
+    await widget.controller.discard();
+    if (mounted && widget.controller.state == PracticeState.closed) {
+      setState(() => exiting = true);
+      Navigator.pop(context);
+    }
+  }
+
+  Future<void> leave() async {
+    final c = widget.controller;
+    if (leaving || (c.busy && c.state != PracticeState.starting)) return;
+    leaving = true;
+    try {
+      if (c.state == PracticeState.recording ||
+          c.state == PracticeState.paused ||
+          c.state == PracticeState.starting) {
+        final review = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(
+              c.state == PracticeState.paused
+                  ? 'Recording paused'
+                  : 'Recording in progress',
+            ),
+            content: const Text(
+              'Stay here to keep practising, or stop and review your recording. Nothing is discarded.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Continue practice'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Stop and Review'),
+              ),
+            ],
+          ),
+        );
+        if (review == true && mounted) await c.stop();
+        return;
+      }
+      if (c.session != null && !c.saved) {
+        await discard();
+        return;
+      }
+      await replay?.close();
+      if (mounted) {
+        setState(() => exiting = true);
+        Navigator.pop(context);
+      }
+    } finally {
+      leaving = false;
+    }
+  }
+
+  void changeMode(SessionDisplay value) {
+    setState(() {
+      mode = value;
+      widget.practicePreferences.liveDisplay = value;
+    });
+    unawaited(persist());
+    if (value == SessionDisplay.reading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && readingScroll.hasClients) {
+          readingScroll.jumpTo(
+            readingOffset.clamp(0, readingScroll.position.maxScrollExtent),
+          );
+        }
+      });
+    }
+  }
+
+  Future<void> persist() async {
+    try {
+      await widget.practicePreferences.save();
+      if (mounted) setState(() => preferenceError = null);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => preferenceError =
+              'Reading/layout changes work now but could not be saved.',
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(changed);
+    if (_awake) unawaited(_setWakelock(false));
+    replay?.dispose();
+    readingScroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller, p = widget.practicePreferences;
+    return PopScope(
+      canPop: exiting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(leave());
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Leave practice session',
+            onPressed: c.busy && c.state != PracticeState.starting
+                ? null
+                : leave,
+            icon: const Icon(Icons.arrow_back),
+          ),
+          title: Text(
+            c.state == PracticeState.results
+                ? 'Recording review'
+                : 'Practice session',
+          ),
+        ),
+        body: SafeArea(
+          child: c.state == PracticeState.results && replay != null
+              ? SessionResultsView(
+                  controller: c,
+                  replay: replay!,
+                  preferences: widget.preferences,
+                  practicePreferences: p,
+                  onDiscard: discard,
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (c.state != PracticeState.finalizing) _viewToolbar(),
+                    Expanded(
+                      child: c.state == PracticeState.finalizing
+                          ? Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CircularProgressIndicator(
+                                    value: c.progress > 0 ? c.progress : null,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Analyzing recorded audio locally • ${(c.progress * 100).round()}%',
+                                  ),
+                                  TextButton(
+                                    onPressed: c.cancelAnalysis,
+                                    child: const Text(
+                                      'Cancel analysis; keep draft',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : mode == SessionDisplay.reading
+                          ? _reader()
+                          : _graphsView(c, p),
+                    ),
+                    if (preferenceError != null) Text(preferenceError!),
+                    if (c.state != PracticeState.finalizing)
+                      AdaptiveControlDock(
+                        child: PracticeRecordingControls(
+                          controller: c,
+                          categories: p.categories,
+                          goalUs: p.goalMinutes * 60000000,
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  /// Recording view. When pitch is shown it fills the whole area (like the
+  /// expanded Live graph); any other graphs follow below on scroll.
+  Widget _graphsView(PracticeSessionController c, PracticePreferences p) {
+    final mask = graphMask(mode, p.liveMask);
+    final theme = Theme.of(context);
+    final intro = <Widget>[
+      if (c.state == PracticeState.ready) ...[
+        Text('Practise, then listen back', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 2),
+        _recordingNotice(),
+        const SizedBox(height: 8),
+      ],
+      if (mode == SessionDisplay.custom) ...[
+        GraphToggles(
+          mask: p.liveMask,
+          onChanged: (v) {
+            setState(() => p.liveMask = v);
+            unawaited(persist());
+          },
+        ),
+        const SizedBox(height: 8),
+      ],
+    ];
+    final failure = <Widget>[
+      if (c.state == PracticeState.error) ...[
+        const SizedBox(height: 8),
+        Text(
+          'Recording or analysis unavailable. Your existing draft is kept. Check microphone permission and available storage, then retry or discard.',
+          style: TextStyle(color: theme.colorScheme.error),
+        ),
+        if (c.session?.frames != null && c.session!.frames > 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              onPressed: c.busy ? null : c.retryAnalysis,
+              child: const Text('Retry recorded-audio analysis'),
+            ),
+          ),
+      ],
+    ];
+    final categories = c.session?.categories ?? p.categories;
+    if (mask & 1 == 0) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...intro,
+            SessionGraphs(
+              source: c.live,
+              categories: categories,
+              mask: mask,
+              preferences: widget.preferences,
+            ),
+            ...failure,
+          ],
+        ),
+      );
+    }
+    final rest = mask & ~1;
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: box.maxHeight.isFinite && box.maxHeight > 320
+                  ? box.maxHeight
+                  : 320,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ...intro,
+                    Expanded(
+                      child: PitchFullView(
+                        source: c.live,
+                        categories: categories,
+                        preferences: widget.preferences,
+                      ),
+                    ),
+                    if (rest != 0)
+                      Center(
+                        child: Text(
+                          'Scroll for more graphs',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ...failure,
+                  ],
+                ),
+              ),
+            ),
+            if (rest != 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: SessionGraphs(
+                  source: c.live,
+                  categories: categories,
+                  mask: rest,
+                  preferences: widget.preferences,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _viewToolbar() {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: DisplaySelector(mode: mode, onChanged: changeMode),
+              ),
+            ),
+            if (mode == SessionDisplay.reading) ...[
+              IconButton(
+                tooltip: 'Reading text options',
+                icon: const Icon(Icons.text_fields_rounded),
+                onPressed: _readingOptions,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _readingOptions() async {
+    final p = widget.practicePreferences;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: StatefulBuilder(
+            builder: (context, updateSheet) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Reading options',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                LabSelect<double>(
+                  label: 'Text size',
+                  value: p.fontSize,
+                  options: const [
+                    (18.0, 'Small'),
+                    (22.0, 'Medium'),
+                    (28.0, 'Large'),
+                    (34.0, 'Extra large'),
+                  ],
+                  onChanged: (v) {
+                    setState(() => p.fontSize = v);
+                    updateSheet(() {});
+                    unawaited(persist());
+                  },
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text('Line spacing'),
+                    IconButton.outlined(
+                      tooltip: 'Decrease line spacing',
+                      onPressed: p.lineHeight <= 1.2
+                          ? null
+                          : () {
+                              setState(
+                                () => p.lineHeight = (p.lineHeight - .1).clamp(
+                                  1.2,
+                                  2,
+                                ),
+                              );
+                              updateSheet(() {});
+                              unawaited(persist());
+                            },
+                      icon: const Icon(Icons.compress_rounded),
+                    ),
+                    IconButton.outlined(
+                      tooltip: 'Increase line spacing',
+                      onPressed: p.lineHeight >= 2
+                          ? null
+                          : () {
+                              setState(
+                                () => p.lineHeight = (p.lineHeight + .1).clamp(
+                                  1.2,
+                                  2,
+                                ),
+                              );
+                              updateSheet(() {});
+                              unawaited(persist());
+                            },
+                      icon: const Icon(Icons.expand_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Done'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _reader() {
+    final p = widget.practicePreferences;
+    return Column(
+      children: [
+        Expanded(
+          child: Scrollbar(
+            controller: readingScroll,
+            child: SingleChildScrollView(
+              key: const PageStorageKey('practice-reader'),
+              controller: readingScroll,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.controller.state == PracticeState.ready) ...[
+                        _recordingNotice(),
+                        const SizedBox(height: 16),
+                      ],
+                      Text(
+                        p.text?.trim().isNotEmpty == true
+                            ? p.text!
+                            : widget.defaultText,
+                        style: TextStyle(
+                          fontSize: p.fontSize,
+                          height: p.lineHeight,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

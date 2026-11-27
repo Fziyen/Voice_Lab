@@ -1,0 +1,970 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'live_scroll_clock.dart';
+import '../../app/analysis_widgets.dart';
+import '../../app/stable_analysis_text.dart';
+import '../../app/paced_readout.dart';
+import '../../app/adaptive_control_dock.dart';
+import '../pitch_match/pitch_match_panel.dart';
+import '../pitch_match/pitch_match_logic.dart';
+import '../settings/settings_sections.dart';
+import 'formant_history_chart.dart';
+import '../../core/audio/record_audio_capture_service.dart';
+import '../../core/models/voice_preferences.dart';
+import '../guided_vowels/guided_vowel_panel.dart';
+import '../reference_samples/reference_samples_screen.dart';
+import 'analysis_charts.dart';
+import 'live_analysis_controller.dart';
+import 'microphone_control.dart';
+import '../onboarding/introduction_screen.dart';
+import '../../app/measurement_summary.dart';
+import '../onboarding/personal_goals_screen.dart';
+import '../settings/recording_storage_screen.dart';
+
+class LiveAnalysisScreen extends StatefulWidget {
+  const LiveAnalysisScreen({
+    super.key,
+    this.controller,
+    this.preferences = const VoicePreferences(onboardingComplete: true),
+    this.onPreferencesChanged,
+    this.embedded = false,
+    this.workspaceDestination = 0,
+    this.onWorkspaceSelected,
+    this.onExpansionChanged,
+    this.onPracticeSession,
+  });
+  final LiveAnalysisController? controller;
+  final VoicePreferences preferences;
+  final Future<void> Function(VoicePreferences)? onPreferencesChanged;
+  final bool embedded;
+  final int workspaceDestination;
+  final ValueChanged<int>? onWorkspaceSelected;
+  final ValueChanged<bool>? onExpansionChanged;
+  final VoidCallback? onPracticeSession;
+  @override
+  State<LiveAnalysisScreen> createState() => _LiveAnalysisScreenState();
+}
+
+class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
+    with WidgetsBindingObserver {
+  late final LiveAnalysisController controller =
+      widget.controller ?? LiveAnalysisController(RecordAudioCaptureService());
+  final lower = TextEditingController(), upper = TextEditingController();
+  RangeValues? goal;
+  String? goalError;
+  int destination = 0;
+  bool showFormants = true;
+  bool showSpectrogram = true;
+  AppAppearance appearance = AppAppearance.system;
+  bool showPitchBands = true, expandedPitch = false;
+  bool expandedResonance = false;
+  VoiceGoal voiceGoal = VoiceGoal.explore;
+  String? preferencesError;
+  int preferenceRevision = 0;
+  bool _openingReferences = false;
+  final _guidedVowelKey = GlobalKey();
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    destination = widget.workspaceDestination;
+    adoptPreferences(widget.preferences);
+  }
+
+  void adoptPreferences(VoicePreferences saved) {
+    appearance = saved.appearance;
+    showSpectrogram = saved.showSpectrogram;
+    voiceGoal = saved.goal;
+    showFormants = saved.showFormants;
+    showPitchBands = saved.showPitchBands;
+    goal = VoicePreferences.validRange(saved.lower, saved.upper)
+        ? RangeValues(saved.lower!, saved.upper!)
+        : null;
+    goalError = null;
+    syncGoalFields();
+  }
+
+  @override
+  void didUpdateWidget(covariant LiveAnalysisScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.workspaceDestination != oldWidget.workspaceDestination) {
+      destination = widget.workspaceDestination;
+      expandedPitch = false;
+    }
+    // Preferences can change elsewhere (introduction, personal goals,
+    // restore). Adopt them so a later toggle here cannot overwrite them with
+    // stale local copies.
+    if (!identical(widget.preferences, oldWidget.preferences) &&
+        widget.preferences.encode() != currentPreferences.encode()) {
+      adoptPreferences(widget.preferences);
+    }
+  }
+
+  void syncGoalFields() {
+    lower.text = goal?.start.toStringAsFixed(0) ?? '';
+    upper.text = goal?.end.toStringAsFixed(0) ?? '';
+  }
+
+  void setExpanded(bool value, {bool resonance = false}) {
+    setState(() {
+      expandedPitch = value;
+      expandedResonance = value && resonance;
+    });
+    widget.onExpansionChanged?.call(value);
+  }
+
+  Future<void> persistPreferences() async {
+    final revision = ++preferenceRevision;
+    final value = currentPreferences;
+    try {
+      await widget.onPreferencesChanged?.call(value);
+      if (mounted && revision == preferenceRevision) {
+        setState(() => preferencesError = null);
+      }
+    } catch (_) {
+      if (mounted && revision == preferenceRevision) {
+        setState(
+          () => preferencesError =
+              'Changes work for this session, but could not be saved. Try again.',
+        );
+      }
+    }
+  }
+
+  void chooseGoal(VoiceGoal value) {
+    setState(() {
+      voiceGoal = value;
+      // "Explore / choose my own" keeps whatever range is already set.
+      if (value.lower != null) {
+        goal = RangeValues(value.lower!, value.upper!);
+      }
+      goalError = null;
+      syncGoalFields();
+    });
+    unawaited(persistPreferences());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) unawaited(controller.stop());
+  }
+
+  void selectDestination(int value) {
+    if (value == destination) return;
+    FocusScope.of(context).unfocus();
+    if (widget.embedded) {
+      widget.onWorkspaceSelected?.call(value);
+      return;
+    }
+    // Changing tools is a capture boundary. Never restart on navigation.
+    unawaited(controller.stop());
+    setState(() => destination = value);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (widget.controller == null) {
+      controller.dispose();
+    } else {
+      unawaited(controller.stop());
+    }
+    lower.dispose();
+    upper.dispose();
+    super.dispose();
+  }
+
+  Widget page(List<Widget> children, String key) => SingleChildScrollView(
+    key: PageStorageKey(key),
+    padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1100),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) =>
+                  controller.state == CaptureState.denied ||
+                      controller.state == CaptureState.error
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: ErrorState(message: controller.message),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            ...children,
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget columns(Widget first, Widget second) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 780 ||
+          MediaQuery.textScalerOf(context).scale(1) > 1.5) {
+        return Column(children: [first, const SizedBox(height: 14), second]);
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: first),
+          const SizedBox(width: 18),
+          Expanded(child: second),
+        ],
+      );
+    },
+  );
+
+  TextSpan pitchValueSpan(String value, bool compact) => TextSpan(
+    children: [
+      TextSpan(
+        text: value,
+        style: TextStyle(
+          fontSize: compact ? 36 : 44,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -1,
+          color: Theme.of(context).colorScheme.onSurface,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+      TextSpan(
+        text: ' Hz',
+        style: TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w500,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ],
+  );
+
+  /// Note name + where the pitch sits relative to the personal range.
+  /// Space is always reserved, so readouts never shift the layout.
+  Widget pitchContext(double? hz) {
+    final colors = Theme.of(context).colorScheme;
+    final g = goal;
+    final note = hz == null
+        ? 'A#4'
+        : PitchNotes.name(PitchNotes.midi(hz).round());
+    final (label, color) = g == null
+        ? (null, colors.onSurfaceVariant)
+        : hz == null || hz < g.start
+        ? ('Below your range', colors.onSurfaceVariant)
+        : hz > g.end
+        ? ('Above your range', colors.onSurfaceVariant)
+        : ('In your range', colors.primary);
+    final pills = Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        StatusPill(label: note),
+        if (label != null) StatusPill(label: label, color: color),
+      ],
+    );
+    return hz == null
+        ? ExcludeSemantics(child: Opacity(opacity: 0, child: pills))
+        : pills;
+  }
+
+  Widget pitchCard({bool compact = false}) => LabCard(
+    padding: 20,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PanelHeading(
+          title: 'Pitch',
+          icon: Icons.multiline_chart_rounded,
+          trailing: compact
+              ? null
+              : IconButton(
+                  tooltip: 'Expand pitch graph',
+                  onPressed: () => setExpanded(true),
+                  icon: const Icon(Icons.open_in_full_rounded, size: 20),
+                ),
+        ),
+        const SizedBox(height: 4),
+        ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) {
+            final frame = controller.current, f0 = frame?.f0;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  label: 'Current pitch',
+                  child: PacedReadout<double>(
+                    value: frame?.silent == true || frame?.clipped == true
+                        ? null
+                        : f0,
+                    retainMissing:
+                        controller.active && frame != null && !frame.clipped,
+                    expireMissing:
+                        controller.current?.silent == true ||
+                        controller.current?.f0 == null,
+                    resetKey: controller,
+                    builder: (context, value) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        StableAnalysisText.rich(
+                          pitchValueSpan(
+                            value == null ? '—' : value.toStringAsFixed(1),
+                            compact,
+                          ),
+                          sizingSpans: [pitchValueSpan('600.0', compact)],
+                          style: const TextStyle(height: 1.05),
+                        ),
+                        if (!compact) pitchContext(value),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                StableAnalysisText(
+                  frame?.signalLabel ??
+                      (controller.active
+                          ? 'Listening • waiting for voiced sound'
+                          : 'Unavailable • microphone off'),
+                  sizingTexts: pitchSignalStates,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            );
+          },
+        ),
+        if (!compact) ...[
+          const SizedBox(height: 14),
+          LayoutBuilder(
+            builder: (context, constraints) => AnalysisChart(
+              controller: controller,
+              goal: goal,
+              showPitchBands: showPitchBands,
+              height: ChartStyle.height(constraints.maxWidth),
+            ),
+          ),
+        ],
+        if (goal != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Your range: ${goal!.start.toStringAsFixed(0)}–${goal!.end.toStringAsFixed(0)} Hz',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget spectrumCard({bool readouts = true}) => LabCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PanelHeading(
+          title: 'Resonance',
+          icon: Icons.blur_on_rounded,
+          accent: Theme.of(context).colorScheme.secondary,
+          trailing: readouts
+              ? IconButton(
+                  tooltip: 'Expand resonance graph',
+                  onPressed: () => setExpanded(true, resonance: true),
+                  icon: const Icon(Icons.open_in_full_rounded, size: 20),
+                )
+              : null,
+        ),
+        const SizedBox(height: 8),
+        StatusPill(
+          label: 'Experimental',
+          icon: Icons.science_outlined,
+          color: Theme.of(context).colorScheme.tertiary,
+        ),
+        if (readouts) ...[
+          const SizedBox(height: 14),
+          ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FormantValues(
+                  formants: controller.current?.formants,
+                  expireMissing:
+                      controller.current?.silent == true ||
+                      controller.current?.f0 == null,
+                  retainMissing:
+                      controller.active &&
+                      controller.current != null &&
+                      !controller.current!.clipped,
+                ),
+                const SizedBox(height: 8),
+                StableAnalysisText(
+                  controller.current?.formants == null
+                      ? controller.active
+                            ? 'Unavailable • insufficient supported signal'
+                            : 'Unavailable • microphone off'
+                      : 'Estimated • confidence has not been validated',
+                  sizingTexts: formantSignalStates,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        readouts
+            ? LayoutBuilder(
+                builder: (context, constraints) => FormantHistoryChart(
+                  controller: controller,
+                  height: ChartStyle.height(constraints.maxWidth),
+                ),
+              )
+            : AnalysisChart(
+                controller: controller,
+                spectrogram: true,
+                showFormants: showFormants,
+                height: ChartStyle.spectrogramHeight,
+              ),
+        const SizedBox(height: 10),
+        Text(
+          readouts
+              ? 'F1 / F2 / F3 • estimated frequency over time'
+              : 'Spectrogram • −90 to −15 dBFS${showFormants ? ' • amber formant dots' : ''}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        if (readouts)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => selectDestination(1),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+              label: const Text('Explore with a vowel'),
+            ),
+          )
+        else
+          const InfoNote(
+            text:
+                'Recent sound includes vowel changes. Compare the same vowel only.',
+          ),
+      ],
+    ),
+  );
+
+  Widget livePage() => page([
+    columns(pitchCard(), spectrumCard()),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: MeasurementSummaryButton(source: controller),
+    ),
+
+    if (showSpectrogram) ...[
+      const SizedBox(height: 14),
+      LabCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const PanelHeading(
+              title: 'Spectrogram',
+              icon: Icons.graphic_eq_rounded,
+            ),
+            const SizedBox(height: 12),
+            AnalysisChart(
+              controller: controller,
+              spectrogram: true,
+              showFormants: showFormants,
+              height: ChartStyle.spectrogramHeight,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '0–5 kHz • −90 to −15 dBFS${showFormants ? ' • amber formant dots (experimental)' : ''}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    ],
+    const SizedBox(height: 8),
+    const Align(
+      alignment: Alignment.centerLeft,
+      child: AboutButton(
+        title: 'About these numbers',
+        paragraphs: [
+          'Pitch is how high or low your voice sounds, measured as the frequency your vocal folds vibrate at. The line shows the last eight seconds; it breaks where you pause.',
+          'The coloured bands are rough practice guides, not a verdict on anyone\'s voice. Set your own range in Settings.',
+          'Resonance (F1–F3) is experimental. It depends heavily on which vowel you say and on your microphone, so compare the same vowel only — Guided vowels helps with that.',
+          'All analysis happens on this device. Live analysis is never saved.',
+        ],
+      ),
+    ),
+  ], 'live');
+
+  Widget vowelsPage() => page([
+    columns(
+      LabCard(
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => GuidedVowelPanel(
+            key: _guidedVowelKey,
+            frame: controller.current,
+            onCollectReference: collectReference,
+          ),
+        ),
+      ),
+      Column(
+        children: [
+          pitchCard(compact: true),
+          const SizedBox(height: 14),
+          spectrumCard(readouts: false),
+        ],
+      ),
+    ),
+  ], 'vowels');
+
+  Widget pitchMatchPage() => page([
+    Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: PitchMatchPanel(controller: controller, goal: goal),
+      ),
+    ),
+  ], 'match');
+
+  /// Live / Vowels / Pitch match share one microphone and dock. Switching is
+  /// a capture boundary like any other tool change.
+  Widget modeSwitch() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1100),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final icons =
+                constraints.maxWidth >= 520 &&
+                MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+            Widget? icon(IconData data) => icons ? Icon(data) : null;
+            return SegmentedButton<int>(
+              showSelectedIcon: false,
+              expandedInsets: EdgeInsets.zero,
+              segments: [
+                ButtonSegment(
+                  value: 0,
+                  icon: icon(Icons.multiline_chart_rounded),
+                  label: const Text('Analysis', maxLines: 1, softWrap: false),
+                ),
+                ButtonSegment(
+                  value: 1,
+                  icon: icon(Icons.waves_rounded),
+                  label: const Text('Vowels', maxLines: 1, softWrap: false),
+                ),
+                ButtonSegment(
+                  value: 3,
+                  icon: icon(Icons.music_note_rounded),
+                  label: const Text(
+                    'Pitch match',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.fade,
+                  ),
+                ),
+              ],
+              selected: {destination},
+              onSelectionChanged: (v) => selectDestination(v.first),
+            );
+          },
+        ),
+      ),
+    ),
+  );
+
+  Future<void> collectReference(String vowel) async {
+    if (_openingReferences) return;
+    _openingReferences = true;
+    try {
+      await controller.stop();
+      if (!mounted || controller.state != CaptureState.stopped) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => ReferenceSamplesScreen(
+            vowel: vowel,
+            audioConsentAcceptedAt: widget.preferences.hasAudioConsent
+                ? widget.preferences.audioConsentAcceptedAt
+                : null,
+          ),
+        ),
+      );
+    } finally {
+      _openingReferences = false;
+    }
+  }
+
+  void applyGoal() {
+    final lo = double.tryParse(lower.text), hi = double.tryParse(upper.text);
+    setState(() {
+      if (lo == null ||
+          hi == null ||
+          !lo.isFinite ||
+          !hi.isFinite ||
+          lo < 65 ||
+          hi > 600 ||
+          lo >= hi) {
+        goalError =
+            'Enter an increasing range within the analysis limits (65–600 Hz).';
+      } else {
+        goal = RangeValues(lo, hi);
+        goalError = null;
+        // A hand-typed range that differs from the preset is personal.
+        if (voiceGoal.lower != lo || voiceGoal.upper != hi) {
+          voiceGoal = VoiceGoal.explore;
+        }
+      }
+    });
+    if (goalError == null) unawaited(persistPreferences());
+  }
+
+  VoicePreferences get currentPreferences => VoicePreferences(
+    onboardingComplete: true,
+    goal: voiceGoal,
+    lower: goal?.start,
+    upper: goal?.end,
+    showFormants: showFormants,
+    showPitchBands: showPitchBands,
+    appearance: appearance,
+    showSpectrogram: showSpectrogram,
+    practiceGoals: widget.preferences.practiceGoals,
+    audioConsentVersion: widget.preferences.audioConsentVersion,
+    audioConsentAcceptedAt: widget.preferences.audioConsentAcceptedAt,
+  );
+
+  Widget settingsPage() => page([
+    VoiceSettingsScreen(
+      preferences: currentPreferences,
+      lower: lower,
+      upper: upper,
+      rangeError: goalError,
+      saveError: preferencesError,
+      onIntroduction: () async {
+        await controller.stop();
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => IntroductionScreen(
+              initial: currentPreferences,
+              reopened: true,
+              onComplete: (value) async {
+                await widget.onPreferencesChanged?.call(value);
+              },
+            ),
+          ),
+        );
+      },
+      onPersonalGoals: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => PersonalGoalsScreen(
+            initial: currentPreferences.practiceGoals,
+            onSave: (goals) async {
+              await widget.onPreferencesChanged?.call(
+                currentPreferences.withGoals(goals),
+              );
+            },
+          ),
+        ),
+      ),
+      onStorage: () async {
+        await controller.stop();
+        if (mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => const RecordingStorageScreen(),
+            ),
+          );
+        }
+      },
+      onGoalChanged: chooseGoal,
+      onApply: applyGoal,
+      onClear: () {
+        setState(() {
+          goal = null;
+          goalError = null;
+          lower.clear();
+          upper.clear();
+        });
+        unawaited(persistPreferences());
+      },
+      onAppearanceChanged: (value) {
+        setState(() => appearance = value);
+        unawaited(persistPreferences());
+      },
+      onFormantsChanged: (value) {
+        setState(() => showFormants = value);
+        unawaited(persistPreferences());
+      },
+      onBandsChanged: (value) {
+        setState(() => showPitchBands = value);
+        unawaited(persistPreferences());
+      },
+      onSpectrogramChanged: (value) {
+        setState(() => showSpectrogram = value);
+        unawaited(persistPreferences());
+      },
+      onReferences: () => collectReference('a'),
+      onRetry: persistPreferences,
+    ),
+  ], 'settings');
+
+  Widget captureDock() => AdaptiveControlDock(
+    child: MicrophoneControl(
+      controller: controller,
+      showPitchBands: showPitchBands,
+    ),
+  );
+
+  Widget expandedPitchView() => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            IconButton(
+              tooltip: 'Exit expanded pitch graph',
+              onPressed: () => setExpanded(false),
+              icon: const Icon(Icons.fullscreen_exit_rounded),
+            ),
+            ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => PacedReadout<double>(
+                value:
+                    controller.current?.silent == true ||
+                        controller.current?.clipped == true
+                    ? null
+                    : controller.current?.f0,
+                retainMissing:
+                    controller.active &&
+                    controller.current != null &&
+                    !controller.current!.clipped,
+                expireMissing:
+                    controller.current?.silent == true ||
+                    controller.current?.f0 == null,
+                resetKey: controller,
+                builder: (context, value) => StableAnalysisText(
+                  value == null ? '— Hz' : '${value.toStringAsFixed(1)} Hz',
+                  sizingTexts: const ['600.0 Hz'],
+                  reserveWidth: true,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ),
+            const Text('65–450 Hz'),
+          ],
+        ),
+      ),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: LayoutBuilder(
+            builder: (context, constraints) => AnalysisChart(
+              controller: controller,
+              goal: goal,
+              showPitchBands: showPitchBands,
+              expanded: true,
+              height: constraints.maxHeight,
+            ),
+          ),
+        ),
+      ),
+      if (MediaQuery.sizeOf(context).height >= 500 &&
+          MediaQuery.textScalerOf(context).scale(1) <= 1.3)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+          child: Text(
+            'Smoothed trace • editable pitch guides${goal == null ? '' : ' • target ${goal!.start.toStringAsFixed(0)}–${goal!.end.toStringAsFixed(0)} Hz'}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      captureDock(),
+    ],
+  );
+
+  Widget expandedResonanceView() => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Exit expanded resonance graph',
+              onPressed: () => setExpanded(false),
+              icon: const Icon(Icons.fullscreen_exit_rounded),
+            ),
+            Expanded(
+              child: Text(
+                'Resonance • experimental',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) =>
+              MediaQuery.sizeOf(context).height >= 500 &&
+                  MediaQuery.textScalerOf(context).scale(1) <= 1.3
+              ? FormantValues(
+                  formants: controller.current?.formants,
+                  expireMissing:
+                      controller.current?.silent == true ||
+                      controller.current?.f0 == null,
+                  retainMissing:
+                      controller.active &&
+                      controller.current != null &&
+                      !controller.current!.clipped,
+                )
+              : PacedReadout<List<double>>(
+                  value: controller.current?.formants,
+                  retainMissing:
+                      controller.active &&
+                      controller.current != null &&
+                      !controller.current!.clipped,
+                  expireMissing:
+                      controller.current?.silent == true ||
+                      controller.current?.f0 == null,
+                  resetKey: controller,
+                  builder: (context, values) => StableAnalysisText(
+                    [
+                      for (var i = 0; i < 3; i++)
+                        'F${i + 1}: ${values == null ? '—' : values[i].toStringAsFixed(0)} Hz',
+                    ].join(' • '),
+                    sizingTexts: const [
+                      'F1: 5000 Hz • F2: 5000 Hz • F3: 5000 Hz',
+                    ],
+                  ),
+                ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: FormantHistoryChart(controller: controller, expanded: true),
+        ),
+      ),
+      captureDock(),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final desktop =
+          constraints.maxWidth >= 900 ||
+          (constraints.maxWidth >= 600 && constraints.maxHeight < 500);
+      final content = Column(
+        children: [
+          if (widget.embedded && destination != 2) modeSwitch(),
+          Expanded(
+            child: IndexedStack(
+              index: destination,
+              children: [
+                for (final entry in [
+                  livePage(),
+                  vowelsPage(),
+                  settingsPage(),
+                  pitchMatchPage(),
+                ].indexed)
+                  ExcludeFocus(
+                    excluding: destination != entry.$1,
+                    child: TickerMode(
+                      enabled: destination == entry.$1,
+                      child: entry.$2,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (destination != 2) captureDock(),
+        ],
+      );
+      final standardView = Scaffold(
+        bottomNavigationBar: desktop || widget.embedded
+            ? null
+            : NavigationBar(
+                selectedIndex: destination == 3 ? 0 : destination,
+                onDestinationSelected: selectDestination,
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.multiline_chart_rounded),
+                    label: 'Live',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.spa_outlined),
+                    label: 'Vowels',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.tune_rounded),
+                    label: 'Settings',
+                  ),
+                ],
+              ),
+        body: SafeArea(
+          child: desktop && !widget.embedded
+              ? Row(
+                  children: [
+                    NavigationRail(
+                      selectedIndex: destination == 3 ? 0 : destination,
+                      labelType: NavigationRailLabelType.all,
+                      onDestinationSelected: selectDestination,
+                      destinations: const [
+                        NavigationRailDestination(
+                          icon: Icon(Icons.multiline_chart_rounded),
+                          label: Text('Live'),
+                        ),
+                        NavigationRailDestination(
+                          icon: Icon(Icons.spa_outlined),
+                          label: Text('Vowels'),
+                        ),
+                        NavigationRailDestination(
+                          icon: Icon(Icons.tune_rounded),
+                          label: Text('Settings'),
+                        ),
+                      ],
+                    ),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: content),
+                  ],
+                )
+              : content,
+        ),
+      );
+      // Expansion is a view change, not a route or audio-session boundary.
+      // Keep vowel selection and scroll state mounted behind the graph.
+      return PopScope(
+        canPop: !expandedPitch,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && expandedPitch) setExpanded(false);
+        },
+        child: IndexedStack(
+          index: expandedPitch ? 1 : 0,
+          children: [
+            ExcludeFocus(
+              excluding: expandedPitch,
+              child: TickerMode(enabled: !expandedPitch, child: standardView),
+            ),
+            Scaffold(
+              body: SafeArea(
+                child: expandedResonance
+                    ? expandedResonanceView()
+                    : expandedPitchView(),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
