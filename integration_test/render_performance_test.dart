@@ -134,7 +134,7 @@ void main() {
       });
       await tester.pumpWidget(
         MaterialApp(
-          title: 'VoiceLab SYNTHETIC performance test',
+          title: 'Voice Lab SYNTHETIC performance test',
           theme: VoiceLabTheme.dark,
           home: LiveAnalysisScreen(controller: controller),
         ),

@@ -43,7 +43,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
   static const pages = [
     (
       Icons.graphic_eq_rounded,
-      'Welcome to VoiceLab',
+      'Welcome to Voice Lab',
       'Explore your voice, practise at your own pace, and understand how your voice changes over time. You decide what feels right for you.',
     ),
     (
@@ -227,7 +227,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
                       ),
                     const SizedBox(height: 12),
                     const Text(
-                      'No accounts, automatic uploads, advertising, analytics or model training. VoiceLab uses audio only for the tools you choose. Device backups may include local files; recordings are not app-encrypted. Export happens only when you choose it.',
+                      'No accounts, automatic uploads, advertising, analytics or model training. Voice Lab uses audio only for the tools you choose. Device backups may include local files; recordings are not app-encrypted. Export happens only when you choose it.',
                     ),
                     const SizedBox(height: 12),
                     const Text(

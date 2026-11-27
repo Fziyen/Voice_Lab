@@ -1,4 +1,4 @@
-package com.example.voice_trainer
+package dev.fziyen.voicelab
 
 import io.flutter.embedding.android.FlutterActivity
 

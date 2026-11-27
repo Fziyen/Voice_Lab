@@ -117,7 +117,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Welcome to VoiceLab'), findsOneWidget);
+        expect(find.text('Welcome to Voice Lab'), findsOneWidget);
         for (var i = 0; i < step; i++) {
           await tester.ensureVisible(find.text('Continue'));
           await tester.tap(find.text('Continue'));
@@ -148,7 +148,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Welcome to VoiceLab'), findsNothing);
+        expect(find.text('Welcome to Voice Lab'), findsNothing);
         expect(capture.capturing, false);
         await tester.pumpWidget(const SizedBox());
         await tester.runAsync(controller.shutdown);

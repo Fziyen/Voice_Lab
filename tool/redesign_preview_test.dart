@@ -333,4 +333,153 @@ void main() {
       c.dispose();
     }
   });
+
+  // Store-ready screenshots at the exact pixel sizes each store accepts.
+  // Output: docs/store/screenshots/<store>/NN-name.png
+  testWidgets('render store screenshots', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final speech = (await tester.runAsync(_syntheticSpeech))!;
+    final text = (await tester.runAsync(PracticePreferences.defaultText))!;
+    const prefs = VoicePreferences(
+      onboardingComplete: true,
+      appearance: AppAppearance.light,
+      lower: 165,
+      upper: 220,
+    );
+    for (final (store, physical, dpr) in [
+      ('app-store-iphone-6.9', const Size(1320, 2868), 3.0),
+      ('app-store-ipad-13', const Size(2064, 2752), 2.0),
+      ('google-play-phone', const Size(1080, 1920), 2.5),
+    ]) {
+      tester.view.physicalSize = physical;
+      tester.view.devicePixelRatio = dpr;
+      final output = Directory('docs/store/screenshots/$store')
+        ..createSync(recursive: true);
+      final key = GlobalKey();
+      Future<void> shot(String name) async {
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tester.takeException(), isNull, reason: '$store $name');
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: dpr);
+          try {
+            expect(image.width, physical.width.round());
+            expect(image.height, physical.height.round());
+            final bytes = await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            await File(
+              '${output.path}/$name.png',
+            ).writeAsBytes(bytes!.buffer.asUint8List());
+          } finally {
+            image.dispose();
+          }
+        });
+      }
+
+      // App destinations.
+      final capture = FakeCapture();
+      final controller = LiveAnalysisController(
+        capture,
+        processorFactory: (_) async => _ReplayProcessor(speech),
+      );
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: VoiceLabApp(
+            controller: controller,
+            sessionRepository: _SyntheticHistory(),
+            preferencesStore: MemoryPreferencesStore()
+              ..encoded = prefs
+                  .withAudioConsent(DateTime.utc(2026, 10, 19))
+                  .encode(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> go(int destination) async {
+        final rail = find.byType(NavigationRail);
+        if (rail.evaluate().isNotEmpty) {
+          tester.widget<NavigationRail>(rail).onDestinationSelected!(
+            destination,
+          );
+        } else {
+          await tester.tap(find.byType(NavigationDestination).at(destination));
+        }
+        await tester.pumpAndSettle();
+      }
+
+      await shot('01-home');
+      await go(1);
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      for (var i = 0; i < speech.length; i++) {
+        capture.stream.add(Uint8List(4800));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await shot('02-live-analysis');
+      await tester.tap(find.text('Stop'));
+      await tester.pump();
+      await tester.tap(find.text('Pitch match'));
+      await shot('04-pitch-match');
+      await go(3);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await shot('05-progress');
+      await go(4);
+      await shot('06-settings');
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(controller.shutdown);
+      controller.dispose();
+
+      // Practice recording with the full-screen pitch graph.
+      final root = (await tester.runAsync(
+        () => Directory.systemTemp.createTemp('voice-store-preview-'),
+      ))!;
+      final practiceCapture = FakeCapture();
+      final c = PracticeSessionController(
+        practiceCapture,
+        SessionRepository(root),
+        processorFactory: (_) async => _ReplayProcessor(speech),
+      );
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+            theme: VoiceLabTheme.light,
+            debugShowCheckedModeBanner: false,
+            home: PracticeSessionScreen(
+              controller: c,
+              preferences: prefs.withAudioConsent(DateTime.utc(2026, 10, 19)),
+              practicePreferences: PracticePreferences(
+                write: (_) async {},
+                liveDisplay: SessionDisplay.pitch,
+              ),
+              defaultText: text,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await c.start();
+        for (var i = 0; i < speech.length; i++) {
+          practiceCapture.stream.add(Uint8List(4800));
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await shot('03-practice-session');
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async {
+        await c.shutdown();
+        await root.delete(recursive: true);
+      });
+      c.dispose();
+    }
+  });
 }

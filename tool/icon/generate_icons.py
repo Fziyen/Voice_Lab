@@ -1,0 +1,169 @@
+"""Generates the Voice Lab app icons for iOS and Android from one drawing.
+
+Run from the repository root:  python3 tool/icon/generate_icons.py
+Requires Pillow. Output overwrites the platform icon files in place.
+"""
+import json
+import os
+from PIL import Image, ImageDraw
+
+INK = (31, 35, 40)  # #1f2328, matches the app's dark ink
+WHITE = (255, 255, 255)
+BLUE = (68, 147, 248)  # #4493f8, the app's pitch blue
+# Relative bar heights of the sound-wave mark (centre bar is the accent).
+BARS = [0.26, 0.48, 0.74, 1.0, 0.74, 0.48, 0.26]
+
+
+def draw_mark(size, box, transparent=False, mono=False):
+    """Bars centred in `box` (fraction of the canvas they may occupy)."""
+    s = size * 4  # supersample for smooth edges
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0) if transparent else INK + (255,))
+    d = ImageDraw.Draw(img)
+    area = s * box
+    n = len(BARS)
+    gap_ratio = 0.62  # gap relative to bar width
+    bar_w = area / (n + (n - 1) * gap_ratio)
+    gap = bar_w * gap_ratio
+    left = (s - area) / 2
+    cy = s / 2
+    for i, h in enumerate(BARS):
+        x0 = left + i * (bar_w + gap)
+        half = area * h / 2
+        colour = WHITE if (mono or i != n // 2) else BLUE
+        d.rounded_rectangle(
+            [x0, cy - half, x0 + bar_w, cy + half],
+            radius=bar_w / 2,
+            fill=colour + (255,),
+        )
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def save_rgb(img, path):
+    """App Store icons must not contain an alpha channel."""
+    img.convert("RGB").save(path, "PNG", optimize=True)
+
+
+def ios():
+    base = "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+    master = draw_mark(1024, 0.56)
+    contents = json.load(open(os.path.join(base, "Contents.json")))
+    done = set()
+    for image in contents["images"]:
+        name = image["filename"]
+        if name in done:
+            continue
+        done.add(name)
+        pts = float(image["size"].split("x")[0])
+        px = round(pts * int(image["scale"].rstrip("x")))
+        save_rgb(master.resize((px, px), Image.LANCZOS), os.path.join(base, name))
+
+
+def rounded(img, radius_ratio):
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [0, 0, img.size[0] - 1, img.size[1] - 1],
+        radius=img.size[0] * radius_ratio,
+        fill=255,
+    )
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.paste(img, (0, 0), mask)
+    return out
+
+
+def circle(img):
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, img.size[0] - 1, img.size[1] - 1], fill=255)
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.paste(img, (0, 0), mask)
+    return out
+
+
+def android():
+    res = "android/app/src/main/res"
+    densities = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
+    for name, scale in densities.items():
+        folder = os.path.join(res, f"mipmap-{name}")
+        os.makedirs(folder, exist_ok=True)
+        legacy = round(48 * scale)
+        rounded(draw_mark(legacy, 0.56), 0.18).save(
+            os.path.join(folder, "ic_launcher.png"), optimize=True
+        )
+        circle(draw_mark(legacy, 0.5)).save(
+            os.path.join(folder, "ic_launcher_round.png"), optimize=True
+        )
+        # Adaptive icon layers are 108 dp; keep the mark inside the 66 dp
+        # safe zone so every launcher mask shape shows it whole.
+        layer = round(108 * scale)
+        draw_mark(layer, 0.40, transparent=True).save(
+            os.path.join(folder, "ic_launcher_foreground.png"), optimize=True
+        )
+        draw_mark(layer, 0.40, transparent=True, mono=True).save(
+            os.path.join(folder, "ic_launcher_monochrome.png"), optimize=True
+        )
+    anydpi = os.path.join(res, "mipmap-anydpi-v26")
+    os.makedirs(anydpi, exist_ok=True)
+    xml = """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+</adaptive-icon>
+"""
+    for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        open(os.path.join(anydpi, name), "w").write(xml)
+    open(os.path.join(res, "values", "ic_launcher_background.xml"), "w").write(
+        """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#1F2328</color>
+</resources>
+"""
+    )
+
+
+def _font(size, bold=False):
+    from PIL import ImageFont
+
+    for path in (
+        "/System/Library/Fonts/SFNS.ttf",
+        "/System/Library/Fonts/Helvetica.ttc",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ):
+        if os.path.exists(path):
+            font = ImageFont.truetype(path, size)
+            try:
+                font.set_variation_by_name("Semibold" if bold else "Regular")
+            except Exception:
+                pass
+            return font
+    return ImageFont.load_default()
+
+
+def feature_graphic():
+    """Google Play feature graphic, 1024 x 500, no alpha."""
+    w, h = 1024, 500
+    img = Image.new("RGB", (w, h), INK)
+    mark = draw_mark(300, 0.62)
+    img.paste(mark, (80, (h - 300) // 2))
+    d = ImageDraw.Draw(img)
+    d.text((420, 170), "Voice Lab", font=_font(92, bold=True), fill=WHITE)
+    d.text(
+        (424, 290),
+        "Private, on-device voice practice",
+        font=_font(36),
+        fill=(145, 152, 161),
+    )
+    img.save("docs/store/play-feature-graphic-1024x500.png", optimize=True)
+
+
+def store():
+    os.makedirs("docs/store", exist_ok=True)
+    save_rgb(draw_mark(512, 0.56), "docs/store/play-icon-512.png")
+    save_rgb(draw_mark(1024, 0.56), "docs/store/app-store-icon-1024.png")
+    feature_graphic()
+
+
+if __name__ == "__main__":
+    ios()
+    android()
+    store()
+    print("Icons written.")

@@ -1,5 +1,5 @@
 name: voice_trainer
-description: "Voice Training app"
+description: "Voice Lab: private, on-device voice training."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -44,6 +44,7 @@ dependencies:
   file_picker: ^13.1.0
   archive: ^4.5.0
   wakelock_plus: ^1.7.0
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
@@ -70,6 +71,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/practice/rainbow_passage.txt
+    - assets/legal/privacy_policy.md
 
   # To add assets to your application, add an assets section, like this:
   # assets:

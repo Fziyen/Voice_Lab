@@ -92,7 +92,7 @@ void main() {
     tester,
   ) async {
     final fixture = await firstRun(tester);
-    expect(find.text('Welcome to VoiceLab'), findsOneWidget);
+    expect(find.text('Welcome to Voice Lab'), findsOneWidget);
     expect(fixture.permission.requests, 0);
     expect(fixture.capture.streams, isEmpty);
     await tapLabel(tester, 'Skip onboarding');
@@ -226,7 +226,7 @@ void main() {
       final store = MemoryPreferencesStore()..encoded = jsonEncode(legacy);
       final fixture = await firstRun(tester, store: store);
       expect(find.text('Your recordings, your choice'), findsOneWidget);
-      expect(find.text('Welcome to VoiceLab'), findsNothing);
+      expect(find.text('Welcome to Voice Lab'), findsNothing);
       expect(fixture.permission.requests, 0);
       await tapLabel(tester, 'Agree and enable microphone');
       final saved = await store.load();

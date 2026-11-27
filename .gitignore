@@ -47,3 +47,9 @@ app.*.map.json
 # Nested FFI example/package build caches
 **/.dart_tool/
 **/build/
+
+# Release signing secrets (never commit)
+/android/key.properties
+*.jks
+*.keystore
+!/android/app/debug.keystore

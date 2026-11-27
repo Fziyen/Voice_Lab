@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'legal_screens.dart';
 import '../../app/lab_select.dart';
 import '../practice_sessions/practice_settings_screen.dart';
 import '../../core/models/analysis_frame.dart' show dspEngineVersion;
@@ -99,7 +100,7 @@ class PrivacySettings extends StatelessWidget {
         ),
         const SizedBox(height: LabSpace.md),
         const Text(
-          'The one-time setup covers microphone use and local recordings. VoiceLab does not upload audio or use it for advertising, analytics or model training. Start begins capture; Stop releases the microphone. Save keeps a recording and Delete removes it. Device backups may include local files.',
+          'The one-time setup covers microphone use and local recordings. Voice Lab does not upload audio or use it for advertising, analytics or model training. Start begins capture; Stop releases the microphone. Save keeps a recording and Delete removes it. Device backups may include local files.',
         ),
         const SizedBox(height: LabSpace.md),
         OutlinedButton(
@@ -366,12 +367,32 @@ class VoiceSettingsScreen extends StatelessWidget {
             onTap: onIntroduction,
           ),
           const Divider(indent: 56),
+          _row(
+            context,
+            icon: Icons.privacy_tip_outlined,
+            title: 'Privacy policy',
+            subtitle: 'Nothing is collected; recordings stay on this device',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const PrivacyPolicyScreen(),
+              ),
+            ),
+          ),
+          const Divider(indent: 56),
+          _row(
+            context,
+            icon: Icons.description_outlined,
+            title: 'Open-source licenses',
+            subtitle: appLegalese,
+            onTap: () => showOpenSourceLicenses(context),
+          ),
+          const Divider(indent: 56),
           Theme(
             data: theme.copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
               leading: const Icon(Icons.code_rounded),
               title: const Text('Technical details'),
-              subtitle: Text('Version 1.0.0+1 · $dspEngineVersion'),
+              subtitle: AppVersionText(suffix: ' · $dspEngineVersion'),
               childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
               children: [
