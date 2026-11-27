@@ -26,7 +26,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.all(24),
               child: Text(
-                'The privacy policy could not be loaded. It is also published at github.com/Fziyen/voice_trainer.',
+                'The privacy policy could not be loaded. It is also published at fziyen.dev.',
               ),
             ),
           );

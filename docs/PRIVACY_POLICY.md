@@ -39,7 +39,7 @@ Voice Lab is not directed at children under 13 and does not knowingly collect da
 Voice Lab is a practice and feedback tool. It is not a medical device and does not diagnose or treat any condition. Pitch ranges and resonance estimates describe sound only, not gender or identity.
 
 ## Changes
-If this policy changes, the new version will be included in an app update and published with the app's source code, with a new effective date.
+If this policy changes, the new version will be included in an app update and published at https://fziyen.dev, with a new effective date.
 
 ## Contact
-Questions or requests: https://github.com/Fziyen/voice_trainer/issues
+Questions or requests: https://fziyen.dev
