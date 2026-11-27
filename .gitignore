@@ -1,55 +1,118 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
+# Voice Lab: files that never belong in the repository.
+# Platform folders (android/, ios/, macos/, linux/, windows/) keep Flutter's own
+# .gitignore files for their generated content; this file covers the rest.
 
-# IntelliJ related
+# ── Operating system ───────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*~
+
+# ── Editors and IDEs ───────────────────────────────────────────────
+.idea/
 *.iml
 *.ipr
 *.iws
-.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.swp
+*.swo
+.history/
+.atom/
+.fleet/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
+# ── Flutter / Dart ─────────────────────────────────────────────────
 .dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
+.packages
 .pub/
-/build/
-/coverage/
+.pub-cache/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/doc/api/
+build/
+coverage/
+migrate_working_dir/
+.buildlog/
+.build/
+.swiftpm/
 
-# Symbolication related
+# Obfuscation and symbol files from release builds
 app.*.symbols
-
-# Obfuscation related
 app.*.map.json
+*.symbols
 
-# Android Studio will place build artifacts here
+# ── Android ────────────────────────────────────────────────────────
+**/android/.gradle/
+**/android/captures/
+**/android/local.properties
+**/android/.cxx/
+**/android/app/.cxx/
 /android/app/debug
 /android/app/profile
 /android/app/release
+*.apk
+*.aab
+*.ap_
+*.dex
 
-# Nested FFI example/package build caches
-**/.dart_tool/
-**/build/
+# ── iOS / macOS ────────────────────────────────────────────────────
+**/ios/Pods/
+**/macos/Pods/
+**/ios/.symlinks/
+**/xcuserdata/
+**/DerivedData/
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/macos/Flutter/ephemeral/
+*.ipa
+*.dSYM.zip
+*.dSYM/
+*.xcarchive/
 
-# Release signing secrets (never commit)
+# ── Linux / Windows desktop ────────────────────────────────────────
+**/linux/flutter/ephemeral/
+**/windows/flutter/ephemeral/
+
+# ── Release signing and secrets (never commit) ─────────────────────
 /android/key.properties
+**/key.properties
 *.jks
 *.keystore
 !/android/app/debug.keystore
+*.p12
+*.p8
+*.mobileprovision
+*.pem
+.env
+.env.*
+!.env.example
+
+# ── Python validation tools (tool/) ────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# ── Logs and temporary files ───────────────────────────────────────
+*.log
+*.tmp
+*.bak
+
+# ── Local AI-assistant settings ────────────────────────────────────
+.claude/settings.local.json
+
+# ── Project ────────────────────────────────────────────────────────
+# Unused template example app generated with the voice_dsp package; the
+# app itself is the real consumer and documents the API.
+/packages/voice_dsp/example/
+/packages/voice_dsp/pubspec.lock

@@ -3,7 +3,7 @@
 C11, offline Voice Lab DSP package generated with Flutter's `package_ffi` template and native-asset build hooks. Independent of Flutter widgets and microphone APIs. ABI and ownership: [`src/voice_dsp.h`](src/voice_dsp.h). Algorithms, gates, results and scientific limitations: [`../../docs/dsp-validation.md`](../../docs/dsp-validation.md).
 
 ```sh
-flutter pub get # resolves the generated Flutter example as well
+flutter pub get
 dart run ffigen --config ffigen.yaml
 dart test
 dart run tool/benchmark.dart
