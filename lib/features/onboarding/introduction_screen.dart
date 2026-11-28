@@ -130,6 +130,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       ],
       audioConsentVersion: base.audioConsentVersion,
       audioConsentAcceptedAt: base.audioConsentAcceptedAt,
+      pitchGridStep: base.pitchGridStep,
     );
     if (acceptedAt != null) p = p.withAudioConsent(acceptedAt!);
     return p;

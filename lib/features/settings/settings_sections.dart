@@ -133,6 +133,7 @@ class VoiceSettingsScreen extends StatelessWidget {
     required this.onSpectrogramChanged,
     required this.onReferences,
     required this.onRetry,
+    this.onGridStepChanged,
     this.rangeError,
     this.saveError,
     this.onIntroduction,
@@ -146,6 +147,7 @@ class VoiceSettingsScreen extends StatelessWidget {
   final ValueChanged<bool> onFormantsChanged,
       onBandsChanged,
       onSpectrogramChanged;
+  final ValueChanged<int>? onGridStepChanged;
   final VoidCallback onApply, onClear, onReferences, onRetry;
   final String? rangeError, saveError;
   final VoidCallback? onIntroduction, onPersonalGoals, onStorage;
@@ -263,6 +265,16 @@ class VoiceSettingsScreen extends StatelessWidget {
               (AppAppearance.dark, 'Dark theme'),
             ],
             onChanged: onAppearanceChanged,
+          ),
+          const SizedBox(height: LabSpace.lg),
+          LabSelect<int>(
+            label: 'Pitch graph lines',
+            value: preferences.pitchGridStep,
+            options: [
+              for (final s in VoicePreferences.gridStepChoices)
+                (s, 'Every $s Hz'),
+            ],
+            onChanged: (v) => onGridStepChanged?.call(v),
           ),
           const SizedBox(height: LabSpace.sm),
           SwitchListTile.adaptive(

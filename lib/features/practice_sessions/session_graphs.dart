@@ -66,6 +66,7 @@ class SessionGraphs extends StatelessWidget {
             AnalysisChart(
               controller: source,
               height: ChartStyle.compactHeight,
+              gridStep: preferences.pitchGridStep,
               showPitchBands: preferences.showPitchBands,
               pitchPartition: categories == null
                   ? null
@@ -262,49 +263,56 @@ class PitchFullView extends StatelessWidget {
           key: const ValueKey('practice-full-pitch'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 12,
-              runSpacing: 2,
-              children: [
-                Semantics(
-                  label: 'Current pitch',
-                  child: PacedReadout<double>(
-                    value: f?.silent == true || f?.clipped == true
-                        ? null
-                        : f?.f0,
-                    retainMissing: retainMissing,
-                    expireMissing: f?.silent == true || f?.f0 == null,
-                    resetKey: source,
-                    builder: (context, value) => StableAnalysisText(
-                      value == null ? '— Hz' : '${value.toStringAsFixed(1)} Hz',
-                      sizingTexts: const ['600.0 Hz'],
-                      reserveWidth: true,
-                      style: theme.textTheme.headlineMedium!.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: 12,
+                runSpacing: 2,
+                children: [
+                  Semantics(
+                    label: 'Current pitch',
+                    child: PacedReadout<double>(
+                      value: f?.silent == true || f?.clipped == true
+                          ? null
+                          : f?.f0,
+                      retainMissing: retainMissing,
+                      expireMissing: f?.silent == true || f?.f0 == null,
+                      resetKey: source,
+                      builder: (context, value) => StableAnalysisText(
+                        value == null
+                            ? '— Hz'
+                            : '${value.toStringAsFixed(1)} Hz',
+                        sizingTexts: const ['600.0 Hz'],
+                        reserveWidth: true,
+                        style: theme.textTheme.headlineMedium!.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: StableAnalysisText(
-                    f?.signalLabel ??
-                        (source.active
-                            ? 'Listening • waiting for voiced sound'
-                            : 'Unavailable • microphone off'),
-                    sizingTexts: pitchSignalStates,
-                    style: theme.textTheme.bodySmall,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: StableAnalysisText(
+                      f?.signalLabel ??
+                          (source.active
+                              ? 'Listening • waiting for voiced sound'
+                              : 'Unavailable • microphone off'),
+                      sizingTexts: pitchSignalStates,
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) => AnalysisChart(
                   controller: source,
                   expanded: true,
+                  edgeToEdge: true,
+                  gridStep: preferences.pitchGridStep,
                   height: constraints.maxHeight,
                   showPitchBands: preferences.showPitchBands,
                   pitchPartition: categories == null

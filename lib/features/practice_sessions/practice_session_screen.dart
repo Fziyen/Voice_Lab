@@ -450,12 +450,21 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
               height: box.maxHeight.isFinite && box.maxHeight > 320
                   ? box.maxHeight
                   : 320,
+              // The pitch graph runs edge to edge; only the text around it
+              // keeps a margin.
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                padding: const EdgeInsets.only(top: 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ...intro,
+                    if (intro.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: intro,
+                        ),
+                      ),
                     Expanded(
                       child: PitchFullView(
                         source: c.live,
@@ -464,13 +473,23 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                       ),
                     ),
                     if (rest != 0)
-                      Center(
-                        child: Text(
-                          'Scroll for more graphs',
-                          style: theme.textTheme.bodySmall,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Center(
+                          child: Text(
+                            'Scroll for more graphs',
+                            style: theme.textTheme.bodySmall,
+                          ),
                         ),
                       ),
-                    ...failure,
+                    if (failure.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: failure,
+                        ),
+                      ),
                   ],
                 ),
               ),

@@ -55,6 +55,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
   int destination = 0;
   bool showFormants = true;
   bool showSpectrogram = true;
+  int gridStep = VoicePreferences.defaultGridStep;
   AppAppearance appearance = AppAppearance.system;
   bool showPitchBands = true, expandedPitch = false;
   bool expandedResonance = false;
@@ -74,6 +75,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
   void adoptPreferences(VoicePreferences saved) {
     appearance = saved.appearance;
     showSpectrogram = saved.showSpectrogram;
+    gridStep = saved.pitchGridStep;
     voiceGoal = saved.goal;
     showFormants = saved.showFormants;
     showPitchBands = saved.showPitchBands;
@@ -341,6 +343,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
               controller: controller,
               goal: goal,
               showPitchBands: showPitchBands,
+              gridStep: gridStep,
               height: ChartStyle.height(constraints.maxWidth),
             ),
           ),
@@ -632,6 +635,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     practiceGoals: widget.preferences.practiceGoals,
     audioConsentVersion: widget.preferences.audioConsentVersion,
     audioConsentAcceptedAt: widget.preferences.audioConsentAcceptedAt,
+    pitchGridStep: gridStep,
   );
 
   Widget settingsPage() => page([
@@ -708,6 +712,10 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         setState(() => showSpectrogram = value);
         unawaited(persistPreferences());
       },
+      onGridStepChanged: (value) {
+        setState(() => gridStep = value);
+        unawaited(persistPreferences());
+      },
       onReferences: () => collectReference('a'),
       onRetry: persistPreferences,
     ),
@@ -761,17 +769,17 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
           ],
         ),
       ),
+      // Edge to edge: every pixel of width goes to the graph.
       Expanded(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: LayoutBuilder(
-            builder: (context, constraints) => AnalysisChart(
-              controller: controller,
-              goal: goal,
-              showPitchBands: showPitchBands,
-              expanded: true,
-              height: constraints.maxHeight,
-            ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => AnalysisChart(
+            controller: controller,
+            goal: goal,
+            showPitchBands: showPitchBands,
+            gridStep: gridStep,
+            expanded: true,
+            edgeToEdge: true,
+            height: constraints.maxHeight,
           ),
         ),
       ),

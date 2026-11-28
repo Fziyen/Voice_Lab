@@ -41,7 +41,13 @@ class VoicePreferences {
     this.practiceGoals = const [],
     this.audioConsentVersion = 0,
     this.audioConsentAcceptedAt,
+    this.pitchGridStep = defaultGridStep,
   });
+
+  /// Hz between the horizontal lines on pitch graphs.
+  final int pitchGridStep;
+  static const defaultGridStep = 50;
+  static const gridStepChoices = [25, 50, 100];
   factory VoicePreferences.forGoal(VoiceGoal goal) => VoicePreferences(
     onboardingComplete: true,
     goal: goal,
@@ -71,6 +77,7 @@ class VoicePreferences {
     practiceGoals: practiceGoals,
     audioConsentVersion: localAudioAgreementVersion,
     audioConsentAcceptedAt: acceptedAt.toUtc(),
+    pitchGridStep: pitchGridStep,
   );
 
   VoicePreferences withGoals(List<PracticeGoal> goals, {bool? complete}) =>
@@ -86,7 +93,23 @@ class VoicePreferences {
         practiceGoals: List.unmodifiable(goals),
         audioConsentVersion: audioConsentVersion,
         audioConsentAcceptedAt: audioConsentAcceptedAt,
+        pitchGridStep: pitchGridStep,
       );
+
+  VoicePreferences withGridStep(int step) => VoicePreferences(
+    onboardingComplete: onboardingComplete,
+    goal: goal,
+    lower: lower,
+    upper: upper,
+    showFormants: showFormants,
+    showPitchBands: showPitchBands,
+    appearance: appearance,
+    showSpectrogram: showSpectrogram,
+    practiceGoals: practiceGoals,
+    audioConsentVersion: audioConsentVersion,
+    audioConsentAcceptedAt: audioConsentAcceptedAt,
+    pitchGridStep: gridStepChoices.contains(step) ? step : defaultGridStep,
+  );
   final double? lower, upper;
 
   static bool validRange(double? lower, double? upper) =>
@@ -111,6 +134,7 @@ class VoicePreferences {
     'practiceGoals': practiceGoals.map((g) => g.name).toList(),
     'audioConsentVersion': audioConsentVersion,
     'audioConsentAcceptedAt': audioConsentAcceptedAt?.toUtc().toIso8601String(),
+    'gridStep': pitchGridStep,
   });
 
   factory VoicePreferences.decode(String encoded) {
@@ -178,6 +202,10 @@ class VoicePreferences {
       practiceGoals: List.unmodifiable(goals),
       audioConsentVersion: consentVersion,
       audioConsentAcceptedAt: consentTime?.toUtc(),
+      // Older saves have none; unknown values fall back rather than fail.
+      pitchGridStep: gridStepChoices.contains(data['gridStep'])
+          ? data['gridStep'] as int
+          : defaultGridStep,
     );
   }
 }

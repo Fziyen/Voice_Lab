@@ -36,7 +36,8 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - **Optional practice reminders**: pick morning, midday, evening, night or your own times, and the days.
 
 ### Live analysis
-- **Pitch**: a large live readout (Hz plus the nearest note) and a smooth eight-second pitch line. It shows whether you're below, in or above your range.
+- **Pitch**: a large live readout (Hz plus the nearest note) and an eight-second pitch graph with a dot for every detected pitch, joined by a line. It shows whether you're below, in or above your range.
+- **Graphs that use the whole screen**: in practice and expanded views the pitch graph runs edge to edge, with the Hz labels inside it and a line every 50 Hz (25 or 100 Hz in Settings).
 - **Resonance (experimental)**: estimated F1, F2 and F3 formant tracks over time.
 - **Spectrogram**: your sound from 0 to 5 kHz, with optional formant dots on top.
 - **Expand any graph** to full screen while the microphone keeps running.

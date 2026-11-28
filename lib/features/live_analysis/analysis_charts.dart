@@ -17,6 +17,8 @@ class AnalysisChart extends StatefulWidget {
     this.expanded = false,
     double? maxPitch,
     this.pitchPartition,
+    this.gridStep = ChartStyle.defaultGridStep,
+    this.edgeToEdge = false,
   }) : maxPitch = maxPitch ?? ChartStyle.maxPitch;
   final AnalysisViewSource controller;
   final bool spectrogram, showFormants;
@@ -25,6 +27,12 @@ class AnalysisChart extends StatefulWidget {
   final bool showPitchBands, expanded;
   final double maxPitch;
   final RangeValues? pitchPartition;
+
+  /// Hz between horizontal pitch grid lines.
+  final int gridStep;
+
+  /// Square corners, for graphs that run to the screen edges.
+  final bool edgeToEdge;
   @override
   State<AnalysisChart> createState() => _AnalysisChartState();
 }
@@ -76,6 +84,8 @@ class _AnalysisChartState extends State<AnalysisChart>
             widget.expanded,
             widget.maxPitch,
             widget.pitchPartition,
+            widget.gridStep,
+            widget.edgeToEdge,
           ),
         ),
       ),
@@ -97,6 +107,8 @@ class _ChartPainter extends CustomPainter {
     this.expanded,
     this.maxPitch,
     this.pitchPartition,
+    this.gridStep,
+    this.edgeToEdge,
   ) : super(repaint: Listenable.merge([controller, viewNow]));
   final AnalysisViewSource controller;
   final ValueNotifier<double?> viewNow;
@@ -108,6 +120,8 @@ class _ChartPainter extends CustomPainter {
   final bool showPitchBands, expanded;
   final double maxPitch;
   final RangeValues? pitchPartition;
+  final int gridStep;
+  final bool edgeToEdge;
   TextPainter text(String value, {double width = double.infinity}) =>
       TextPainter(
         text: TextSpan(text: value, style: labelStyle),
@@ -119,12 +133,22 @@ class _ChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final axis = text('5000').width + 9;
-    final bottom = text('now').height + 10;
-    final top = text('Hz').height + text('5000').height / 2 + 8;
-    final area = Rect.fromLTRB(axis, top, size.width - 4, size.height - bottom);
+    // Pitch graphs use every pixel: labels are drawn inside the plot.
+    // Spectrograms keep their outside axis.
+    final Rect area;
+    if (spectrogram) {
+      final axis = text('5000').width + 9;
+      final bottom = text('now').height + 10;
+      final top = text('Hz').height + text('5000').height / 2 + 8;
+      area = Rect.fromLTRB(axis, top, size.width - 4, size.height - bottom);
+    } else {
+      area = Offset.zero & size;
+    }
     if (area.width <= 0 || area.height <= 0) return;
-    final plot = RRect.fromRectAndRadius(area, const Radius.circular(6));
+    final plot = RRect.fromRectAndRadius(
+      area,
+      Radius.circular(edgeToEdge && !spectrogram ? 0 : 6),
+    );
     canvas.drawRRect(
       plot,
       Paint()..color = colors.onSurface.withValues(alpha: ChartStyle.plotAlpha),
@@ -265,20 +289,43 @@ class _ChartPainter extends CustomPainter {
           );
         }
       }
+      // Grid behind the voice: a line every [gridStep] Hz.
+      final grid = Paint()
+        ..color = colors.onSurface.withValues(alpha: ChartStyle.pitchGridAlpha)
+        ..strokeWidth = 1;
+      for (final tick in _pitchTicks) {
+        final py = y(tick.toDouble());
+        canvas.drawLine(Offset(area.left, py), Offset(area.right, py), grid);
+      }
       final trace = controller.pitchTrace;
       final path = pitchTracePath(trace, x, y);
       canvas.drawPath(
         path,
         Paint()
-          ..color = colors.primary
+          ..color = colors.primary.withValues(alpha: .7)
           ..style = PaintingStyle.stroke
           ..strokeWidth = expanded
-              ? ChartStyle.lineWidth + .5
-              : ChartStyle.lineWidth
+              ? ChartStyle.connectorWidth + .5
+              : ChartStyle.connectorWidth
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
           ..isAntiAlias = true,
       );
+      // A dot for each detected pitch, joined by the line. Thinned so dots
+      // never merge into a blob when frames are closer than a dot apart.
+      final r = expanded ? ChartStyle.dotRadius + .8 : ChartStyle.dotRadius;
+      final dot = Paint()..color = colors.primary;
+      double? lastX;
+      for (final point in trace) {
+        if (point.breakBefore) lastX = null;
+        final hz = point.hz;
+        if (hz == null) continue;
+        final px = x(point.timestampUs);
+        if (px < area.left - r || px > area.right + r) continue;
+        if (lastX != null && px - lastX < r * 2 + 1.5) continue;
+        canvas.drawCircle(Offset(px, y(hz)), r, dot);
+        lastX = px;
+      }
       if (trace.isNotEmpty && trace.last.hz != null) {
         final head = Offset(
           math.min(x(trace.last.timestampUs), area.right - 4),
@@ -292,11 +339,19 @@ class _ChartPainter extends CustomPainter {
         canvas.drawCircle(head, 4, Paint()..color = colors.primary);
       }
     }
-    // Evenly spaced ticks on every graph, as dense as the height allows.
+    if (!spectrogram) {
+      _pitchOverlay(canvas, area, now, spanUs.toDouble(), y);
+      canvas.restore();
+      _emptyCaptions(canvas, area, frames.isEmpty);
+      return;
+    }
+    // Evenly spaced ticks on the spectrogram, as dense as the height allows.
     final gap = text('100').height + 10;
-    final ticks = spectrogram
-        ? ChartStyle.ticks(0, 5000, area.height, gap, [1000, 2500, 5000])
-        : ChartStyle.ticks(100, maxPitch, area.height, gap, [50, 100, 200]);
+    final ticks = ChartStyle.ticks(0, 5000, area.height, gap, [
+      1000,
+      2500,
+      5000,
+    ]);
     for (final tick in ticks) {
       final py = y(tick.toDouble());
       canvas.drawLine(
@@ -353,7 +408,113 @@ class _ChartPainter extends CustomPainter {
         area.bottom + 7,
       ),
     );
-    if (frames.isEmpty) {
+    _emptyCaptions(canvas, area, frames.isEmpty);
+  }
+
+  /// Grid lines every [gridStep] Hz across the pitch axis.
+  List<int> get _pitchTicks {
+    final first = (65 / gridStep).ceil() * gridStep;
+    return [for (var v = first; v <= maxPitch; v += gridStep) v];
+  }
+
+  /// Hz labels on the grid lines and the time markers, drawn inside the
+  /// plot on a soft backing so they stay readable over bands and the line.
+  void _pitchOverlay(
+    Canvas canvas,
+    Rect area,
+    int now,
+    double spanUs,
+    double Function(double) y,
+  ) {
+    final taken = <Rect>[];
+    final backing = Paint()..color = colors.surface.withValues(alpha: .78);
+    void tag(TextPainter p, Offset at) {
+      final box = Rect.fromLTWH(
+        at.dx - 3,
+        at.dy - 1,
+        p.width + 6,
+        p.height + 2,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(3)),
+        backing,
+      );
+      p.paint(canvas, at);
+      taken.add(box);
+    }
+
+    final ticks = _pitchTicks;
+    final labelHeight = text('450 Hz').height;
+    final pxPerStep = gridStep / (maxPitch - 65) * area.height;
+    // Label every line if there's room, otherwise every 2nd, 4th…
+    var every = 1;
+    while (pxPerStep * every < labelHeight + 6) {
+      every *= 2;
+    }
+    for (final tick in ticks) {
+      if ((tick ~/ gridStep) % every != 0) continue;
+      final py = y(tick.toDouble());
+      final caption = text('$tick Hz');
+      // Just above its line, or just below when the line hugs the top.
+      var top = py - caption.height - 2;
+      if (top < area.top + 2) top = py + 2;
+      if (top + caption.height > area.bottom - 2) continue;
+      final at = Offset(area.left + 6, top);
+      final box = Rect.fromLTWH(
+        at.dx - 3,
+        at.dy - 1,
+        caption.width + 6,
+        caption.height + 2,
+      );
+      // Never stack one label on another.
+      if (taken.any((r) => r.overlaps(box))) continue;
+      tag(caption, at);
+    }
+    if (controller.timelineUs != null) {
+      canvas.drawLine(
+        Offset(area.right - 1, area.top),
+        Offset(area.right - 1, area.bottom),
+        Paint()
+          ..color = colors.tertiary
+          ..strokeWidth = 2,
+      );
+    }
+    final replay = controller.timelineUs != null;
+    final times = [
+      (
+        replay
+            ? '${((now - spanUs.round()) / 1000000).clamp(0, double.infinity).toStringAsFixed(1)} s'
+            : '−8 s',
+        0.0,
+      ),
+      (
+        replay
+            ? '${((now - spanUs / 2).clamp(0, now) / 1000000).toStringAsFixed(1)} s'
+            : '−4 s',
+        .5,
+      ),
+      (replay ? '${(now / 1000000).toStringAsFixed(1)} s' : 'now', 1.0),
+    ];
+    for (final (value, at) in times) {
+      final caption = text(value);
+      final left = (area.left + area.width * at - caption.width * at).clamp(
+        area.left + 6,
+        area.right - caption.width - 6,
+      );
+      final pos = Offset(left, area.bottom - caption.height - 4);
+      final box = Rect.fromLTWH(
+        pos.dx - 3,
+        pos.dy - 1,
+        caption.width + 6,
+        caption.height + 2,
+      );
+      if (taken.any((r) => r.overlaps(box))) continue;
+      tag(caption, pos);
+    }
+  }
+
+  void _emptyCaptions(Canvas canvas, Rect area, bool empty) {
+    if (empty) {
       final placeholder = text(
         controller.active ? 'Waiting for sound' : 'Start to see your voice',
         width: area.width - 12,

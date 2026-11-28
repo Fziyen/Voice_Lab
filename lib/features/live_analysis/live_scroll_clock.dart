@@ -17,6 +17,12 @@ abstract final class ChartStyle {
   static const gridAlpha = .07, plotAlpha = .025;
   static const lineWidth = 3.0;
 
+  /// Pitch graphs: a dot per detected pitch joined by a thinner line, over
+  /// horizontal lines every [defaultGridStep] Hz (adjustable in Settings).
+  static const dotRadius = 2.4, connectorWidth = 2.0;
+  static const pitchGridAlpha = .13;
+  static const defaultGridStep = 50;
+
   /// Evenly spaced ticks from [start] to [end] that leave at least
   /// [minGapPx] between labels on an axis [extentPx] tall.
   static List<int> ticks(
