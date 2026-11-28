@@ -9,8 +9,12 @@ from PIL import Image, ImageDraw
 
 INK = (31, 35, 40)  # #1f2328, matches the app's dark ink
 WHITE = (255, 255, 255)
-BLUE = (68, 147, 248)  # #4493f8, the app's pitch blue
-# Relative bar heights of the sound-wave mark (centre bar is the accent).
+# Transgender pride flag colours, read outward from the centre bar like the
+# flag's stripes: white in the middle, then pink, then blue at the edges.
+TRANS_BLUE = (91, 206, 250)  # #5bcefa
+TRANS_PINK = (245, 169, 184)  # #f5a9b8
+BAR_COLOURS = {0: WHITE, 1: TRANS_PINK, 2: TRANS_BLUE, 3: TRANS_BLUE}
+# Relative bar heights of the sound-wave mark.
 BARS = [0.26, 0.48, 0.74, 1.0, 0.74, 0.48, 0.26]
 
 
@@ -29,7 +33,7 @@ def draw_mark(size, box, transparent=False, mono=False):
     for i, h in enumerate(BARS):
         x0 = left + i * (bar_w + gap)
         half = area * h / 2
-        colour = WHITE if (mono or i != n // 2) else BLUE
+        colour = WHITE if mono else BAR_COLOURS[abs(i - n // 2)]
         d.rounded_rectangle(
             [x0, cy - half, x0 + bar_w, cy + half],
             radius=bar_w / 2,

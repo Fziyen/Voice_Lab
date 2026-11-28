@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'design_tokens.dart';
+import 'voice_lab_mark.dart';
 import '../core/audio/record_audio_capture_service.dart';
 import '../features/practice_sessions/practice_session_controller.dart';
 import '../features/practice_sessions/practice_session_screen.dart';
@@ -342,7 +342,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const _AppMark(),
+                                const VoiceLabMark(),
                                 if (constraints.maxWidth >= 1100 &&
                                     !compactLabels) ...[
                                   const SizedBox(width: 10),
@@ -381,24 +381,4 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       );
     },
   );
-}
-
-/// Small square app mark, like EasyJSON's logo tile.
-class _AppMark extends StatelessWidget {
-  const _AppMark();
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return ExcludeSemantics(
-      child: Container(
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          color: colors.onSurface,
-          borderRadius: BorderRadius.circular(LabRadius.control),
-        ),
-        child: Icon(Icons.graphic_eq_rounded, size: 18, color: colors.surface),
-      ),
-    );
-  }
 }
