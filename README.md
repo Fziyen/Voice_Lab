@@ -29,6 +29,12 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 
 ## Features
 
+### A friendly first run
+- **Asks which way your voice is heading** (feminizing, masculinizing, androgynous or just exploring) and sets a matching starting range you can change any time.
+- **A short animated tour** of live pitch, practice results and your streak, using *your* range in the pictures.
+- **Privacy in plain words**, then the one-time local-audio agreement and microphone permission.
+- **Optional practice reminders**: pick morning, midday, evening, night or your own times, and the days.
+
 ### Live analysis
 - **Pitch**: a large live readout (Hz plus the nearest note) and a smooth eight-second pitch line. It shows whether you're below, in or above your range.
 - **Resonance (experimental)**: estimated F1, F2 and F3 formant tracks over time.
@@ -66,6 +72,12 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 ---
 
 ## Screenshots
+
+### Getting started
+
+| Welcome | Your voice direction | Reminders |
+| :---: | :---: | :---: |
+| ![Animated welcome screen with the trans-flag sound-wave logo](docs/screenshots/onboarding-welcome.png) | ![Choosing feminizing, masculinizing, androgynous or just exploring](docs/screenshots/onboarding-direction.png) | ![Picking reminder times and days during setup](docs/screenshots/onboarding-reminders.png) |
 
 ### Home and live analysis
 

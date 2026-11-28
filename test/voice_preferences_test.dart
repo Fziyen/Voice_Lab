@@ -98,7 +98,7 @@ void main() {
     },
   );
 
-  for (final step in [0, 2, 4]) {
+  for (final step in [0, 1, 3]) {
     testWidgets(
       'first launch skips tutorial page $step but requires one agreement and no capture',
       (tester) async {
@@ -118,22 +118,24 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Welcome to Voice Lab'), findsOneWidget);
-        for (var i = 0; i < step; i++) {
-          await tester.ensureVisible(find.text('Continue'));
-          await tester.tap(find.text('Continue'));
+        Future<void> tap(String label) async {
+          await tester.ensureVisible(find.text(label));
+          await tester.tap(find.text(label));
           await tester.pumpAndSettle();
         }
-        if (step < 4) {
-          await tester.ensureVisible(find.text('Skip onboarding'));
-          await tester.tap(find.text('Skip onboarding'));
-          await tester.pumpAndSettle();
+
+        // Welcome → direction → live → practice, then skip from there.
+        const route = ['Get started', 'Just exploring', 'Continue', 'Continue'];
+        for (final label in route.take(step == 3 ? 4 : step)) {
+          await tap(label);
         }
+        await tap('Skip onboarding');
         expect(find.byKey(const ValueKey('home-greeting')), findsNothing);
         expect(permission.requests, 0);
-        await tester.ensureVisible(find.text('Agree and enable microphone'));
-        await tester.tap(find.text('Agree and enable microphone'));
-        await tester.pumpAndSettle();
+        await tap('Agree and enable microphone');
         expect(permission.requests, 1);
+        await tap('Not now');
+        await tap('Start practising');
         expect((await store.load()).hasAudioConsent, isTrue);
         expect(find.byKey(const ValueKey('home-greeting')), findsOneWidget);
         expect(capture.capturing, false);
@@ -176,16 +178,22 @@ void main() {
     await tester.ensureVisible(find.text('Skip onboarding'));
     await tester.tap(find.text('Skip onboarding'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Agree and enable microphone'));
-    await tester.tap(find.text('Agree and enable microphone'));
-    await tester.pumpAndSettle();
+    for (final label in [
+      'Agree and enable microphone',
+      'Not now',
+      'Start practising',
+    ]) {
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
     expect(find.textContaining('Could not save setup'), findsOneWidget);
     expect(store.encoded, isNull);
     expect(controller.active, false);
     store.failSave = false;
     expect(permission.requests, 1);
-    await tester.ensureVisible(find.text('Finish setup'));
-    await tester.tap(find.text('Finish setup'));
+    await tester.ensureVisible(find.text('Start practising'));
+    await tester.tap(find.text('Start practising'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('home-greeting')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

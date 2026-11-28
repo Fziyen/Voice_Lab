@@ -60,9 +60,6 @@ void main() {
     expect(plist, contains('ITSAppUsesNonExemptEncryption'));
     expect(File('ios/Runner/PrivacyInfo.xcprivacy').existsSync(), isTrue);
     expect(File('LICENSE').readAsStringSync(), contains('Lena Fziyen'));
-    expect(
-      File('LICENSE').readAsStringSync(),
-      contains('Commons Clause'),
-    );
+    expect(File('LICENSE').readAsStringSync(), contains('Commons Clause'));
   });
 }

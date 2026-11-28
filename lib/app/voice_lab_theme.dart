@@ -306,12 +306,25 @@ abstract final class VoiceLabTheme {
           ),
         ),
       ),
+      // Selected chips are filled with ink (like primary buttons) so a
+      // choice is obvious at a glance.
       chipTheme: ChipThemeData(
         backgroundColor: background,
-        selectedColor: subtle,
-        checkmarkColor: ink,
-        side: hairline,
-        labelStyle: t.labelLarge!.copyWith(color: ink, fontSize: 13),
+        selectedColor: ink,
+        checkmarkColor: background,
+        iconTheme: IconThemeData(color: ink, size: 18),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? BorderSide(color: ink)
+              : hairline,
+        ),
+        labelStyle: t.labelLarge!.copyWith(
+          color: WidgetStateColor.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) ? background : ink,
+          ),
+          fontSize: 13,
+        ),
         shape: corners,
       ),
       checkboxTheme: CheckboxThemeData(

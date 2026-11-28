@@ -87,6 +87,14 @@ Future<void> tapLabel(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// After the agreement: skip reminders and finish on the last page.
+Future<void> finishSetup(WidgetTester tester) async {
+  expect(find.text('Want a gentle nudge to practise?'), findsOneWidget);
+  await tapLabel(tester, 'Not now');
+  expect(find.text('You\'re all set'), findsOneWidget);
+  await tapLabel(tester, 'Start practising');
+}
+
 void main() {
   testWidgets('first boot can skip the tutorial but cannot skip agreement', (
     tester,
@@ -128,6 +136,9 @@ void main() {
       );
       permission.pending!.complete(true);
       await tester.pumpAndSettle();
+      // Nothing is saved until the last page.
+      expect(fixture.store.encoded, isNull);
+      await finishSetup(tester);
       expect(find.byKey(const ValueKey('home-greeting')), findsOneWidget);
       final saved = await fixture.store.load();
       expect(saved.onboardingComplete, true);
@@ -172,6 +183,8 @@ void main() {
         expect(fixture.store.encoded, isNull);
         expect(fixture.capture.streams, isEmpty);
         await tapLabel(tester, 'Continue without microphone');
+        expect(fixture.store.encoded, isNull);
+        await finishSetup(tester);
         expect(find.byKey(const ValueKey('home-greeting')), findsOneWidget);
         expect((await fixture.store.load()).hasAudioConsent, true);
         expect(fixture.capture.capturing, false);
@@ -190,15 +203,16 @@ void main() {
       final fixture = await firstRun(tester, store: store);
       await tapLabel(tester, 'Skip onboarding');
       await tapLabel(tester, 'Agree and enable microphone');
+      await finishSetup(tester);
       expect(find.textContaining('Could not save setup.'), findsOneWidget);
-      expect(find.text('Finish setup'), findsOneWidget);
+      expect(find.text('Start practising'), findsOneWidget);
       expect(store.encoded, isNull);
       expect(store.attempts, hasLength(1));
       final acceptedAt = store.attempts.single.audioConsentAcceptedAt;
       expect(acceptedAt, isNotNull);
       expect(fixture.permission.requests, 1);
       store.failSave = false;
-      await tapLabel(tester, 'Finish setup');
+      await tapLabel(tester, 'Start practising');
       expect(find.byKey(const ValueKey('home-greeting')), findsOneWidget);
       expect(fixture.permission.requests, 1);
       expect((await store.load()).audioConsentAcceptedAt, acceptedAt);
@@ -229,6 +243,7 @@ void main() {
       expect(find.text('Welcome to Voice Lab'), findsNothing);
       expect(fixture.permission.requests, 0);
       await tapLabel(tester, 'Agree and enable microphone');
+      await finishSetup(tester);
       final saved = await store.load();
       expect(saved.hasAudioConsent, true);
       expect(saved.goal, original.goal);
@@ -281,6 +296,7 @@ void main() {
       expect(find.text('Review introduction'), findsOneWidget);
       expect(permission.requests, 0);
       await tapLabel(tester, 'Review introduction');
+      await tapLabel(tester, 'Get started');
       for (var i = 0; i < 4; i++) {
         await tapLabel(tester, 'Continue');
       }
@@ -289,6 +305,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Agree and enable microphone'), findsNothing);
+      await tapLabel(tester, 'Continue');
+      await tapLabel(tester, 'Not now');
       await tapLabel(tester, 'Done');
       expect(find.text('Review introduction'), findsOneWidget);
       expect(permission.requests, 0);
