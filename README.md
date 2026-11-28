@@ -41,12 +41,13 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - **Bands that stop**: the feminine guide ends around 280 Hz and the masculine guide starts around 85 Hz; pitches beyond them aren't labelled as either.
 - **Resonance (experimental)**: estimated F1, F2 and F3 formant tracks over time.
 - **Spectrogram**: your sound from 0 to 5 kHz, with optional formant dots on top.
-- **Expand any graph** to full screen while the microphone keeps running.
+- **Expand any graph** (pitch, resonance or spectrogram) to full screen while the microphone keeps running.
 
 ### Practice sessions
 - **One tap to record.** While you record, the pitch graph fills the whole screen. You can switch to resonance, spectrogram, all graphs, a custom mix or **Reading** mode with a built-in passage, and recording carries on uninterrupted.
 - **Results right away**: average, median, lowest and highest pitch, plus **how much of the time you were too low, in your range or too high**.
 - **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows.
+- **Every graph goes full screen**, while recording or listening back: tap the expand icon on pitch, resonance or the spectrogram. Recording and playback carry on.
 - **Save or discard.** Keep the sessions you want, or discard a recording and its audio.
 - Optional session goal (5–30 min).
 - **The screen never dozes off mid-practice**: it stays on whenever the microphone is in use or a recording is playing back, then sleeps normally again.

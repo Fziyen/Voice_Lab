@@ -58,7 +58,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
   int gridStep = VoicePreferences.defaultGridStep;
   AppAppearance appearance = AppAppearance.system;
   bool showPitchBands = true, expandedPitch = false;
-  bool expandedResonance = false;
+  bool expandedResonance = false, expandedSpectrogram = false;
   VoiceGoal voiceGoal = VoiceGoal.explore;
   String? preferencesError;
   int preferenceRevision = 0;
@@ -107,10 +107,17 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     upper.text = goal?.end.toStringAsFixed(0) ?? '';
   }
 
-  void setExpanded(bool value, {bool resonance = false}) {
+  /// [expandedPitch] means "a graph is expanded"; the other two say which
+  /// one when it isn't pitch.
+  void setExpanded(
+    bool value, {
+    bool resonance = false,
+    bool spectrogram = false,
+  }) {
     setState(() {
       expandedPitch = value;
       expandedResonance = value && resonance;
+      expandedSpectrogram = value && spectrogram;
     });
     widget.onExpansionChanged?.call(value);
   }
@@ -466,9 +473,14 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const PanelHeading(
+            PanelHeading(
               title: 'Spectrogram',
               icon: Icons.graphic_eq_rounded,
+              trailing: IconButton(
+                tooltip: 'Expand spectrogram',
+                onPressed: () => setExpanded(true, spectrogram: true),
+                icon: const Icon(Icons.open_in_full_rounded, size: 20),
+              ),
             ),
             const SizedBox(height: 12),
             AnalysisChart(
@@ -797,6 +809,53 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     ],
   );
 
+  /// The spectrogram filling the screen, edge to edge, with the
+  /// microphone controls still at the bottom.
+  Widget expandedSpectrogramView() => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Exit expanded spectrogram',
+              onPressed: () => setExpanded(false),
+              icon: const Icon(Icons.fullscreen_exit_rounded),
+            ),
+            Expanded(
+              child: Text(
+                'Spectrogram',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            Text('0–5 kHz', style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
+      Expanded(
+        child: LayoutBuilder(
+          builder: (context, constraints) => AnalysisChart(
+            controller: controller,
+            spectrogram: true,
+            expanded: true,
+            showFormants: showFormants,
+            height: constraints.maxHeight,
+          ),
+        ),
+      ),
+      if (MediaQuery.sizeOf(context).height >= 500 &&
+          MediaQuery.textScalerOf(context).scale(1) <= 1.3)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+          child: Text(
+            '−90 to −15 dBFS${showFormants ? ' • amber formant dots (experimental)' : ''}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      captureDock(),
+    ],
+  );
+
   Widget expandedResonanceView() => Column(
     children: [
       Padding(
@@ -966,7 +1025,9 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
             ),
             Scaffold(
               body: SafeArea(
-                child: expandedResonance
+                child: expandedSpectrogram
+                    ? expandedSpectrogramView()
+                    : expandedResonance
                     ? expandedResonanceView()
                     : expandedPitchView(),
               ),

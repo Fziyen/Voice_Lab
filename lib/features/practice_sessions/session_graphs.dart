@@ -38,9 +38,18 @@ class SessionGraphs extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PanelHeading(
+            PanelHeading(
               title: 'Pitch',
               icon: Icons.multiline_chart_rounded,
+              trailing: ExpandGraphButton(
+                tooltip: 'Expand pitch graph',
+                onPressed: () => openFullScreenPitch(
+                  context,
+                  source,
+                  preferences,
+                  categories,
+                ),
+              ),
             ),
             PacedReadout<double>(
               value: f?.silent == true || f?.clipped == true ? null : f?.f0,
@@ -86,9 +95,21 @@ class SessionGraphs extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PanelHeading(
+            PanelHeading(
               title: 'Resonance • experimental',
               icon: Icons.waves_rounded,
+              trailing: ExpandGraphButton(
+                tooltip: 'Expand resonance graph',
+                onPressed: () => openFullScreenGraph(
+                  context,
+                  title: 'Resonance • experimental',
+                  chart: (height) => FormantHistoryChart(
+                    controller: source,
+                    expanded: true,
+                    height: height,
+                  ),
+                ),
+              ),
             ),
             FormantValues(
               formants: f?.formants,
@@ -119,9 +140,23 @@ class SessionGraphs extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PanelHeading(
+            PanelHeading(
               title: 'Spectrogram',
               icon: Icons.graphic_eq_rounded,
+              trailing: ExpandGraphButton(
+                tooltip: 'Expand spectrogram',
+                onPressed: () => openFullScreenGraph(
+                  context,
+                  title: 'Spectrogram',
+                  chart: (height) => AnalysisChart(
+                    controller: source,
+                    spectrogram: true,
+                    expanded: true,
+                    showFormants: preferences.showFormants,
+                    height: height,
+                  ),
+                ),
+              ),
             ),
             const Text('0–5 kHz • −90 to −15 dBFS • Hann STFT'),
             AnalysisChart(
@@ -154,6 +189,141 @@ class SessionGraphs extends StatelessWidget {
               child: Text('Graphs hidden. Recording and analysis continue.'),
             ),
         ],
+      );
+    },
+  );
+}
+
+/// The small "expand" icon in a graph card's heading.
+class ExpandGraphButton extends StatelessWidget {
+  const ExpandGraphButton({
+    super.key,
+    required this.tooltip,
+    required this.onPressed,
+  });
+  final String tooltip;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    icon: const Icon(Icons.open_in_full_rounded, size: 20),
+  );
+}
+
+/// Shows one graph on its own page, filling the screen edge to edge.
+/// It's a view on the same source, so recording or playback carries on
+/// underneath; Back (or the exit button) returns to the session.
+Future<void> openFullScreenGraph(
+  BuildContext context, {
+  required String title,
+  required Widget Function(double height) chart,
+  Widget? readout,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute(
+    builder: (_) =>
+        FullScreenGraphPage(title: title, chart: chart, readout: readout),
+  ),
+);
+
+Future<void> openFullScreenPitch(
+  BuildContext context,
+  AnalysisViewSource source,
+  VoicePreferences preferences,
+  PitchCategories? categories,
+) => openFullScreenGraph(
+  context,
+  title: 'Pitch',
+  readout: _LivePitchReadout(source: source),
+  chart: (height) => AnalysisChart(
+    controller: source,
+    expanded: true,
+    edgeToEdge: true,
+    height: height,
+    gridStep: preferences.pitchGridStep,
+    showPitchBands: preferences.showPitchBands,
+    pitchPartition: categories == null
+        ? null
+        : RangeValues(categories.lower, categories.upper),
+    goal: VoicePreferences.validRange(preferences.lower, preferences.upper)
+        ? RangeValues(preferences.lower!, preferences.upper!)
+        : null,
+  ),
+);
+
+class FullScreenGraphPage extends StatelessWidget {
+  const FullScreenGraphPage({
+    super.key,
+    required this.title,
+    required this.chart,
+    this.readout,
+  });
+  final String title;
+  final Widget Function(double height) chart;
+  final Widget? readout;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Exit full screen',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.fullscreen_exit_rounded),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                ?readout,
+              ],
+            ),
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) => chart(constraints.maxHeight),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _LivePitchReadout extends StatelessWidget {
+  const _LivePitchReadout({required this.source});
+  final AnalysisViewSource source;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: source,
+    builder: (context, _) {
+      final f = source.current;
+      return PacedReadout<double>(
+        value: f?.silent == true || f?.clipped == true ? null : f?.f0,
+        retainMissing:
+            f != null &&
+            !f.clipped &&
+            (source.active || source.timelineUs != null),
+        expireMissing: f?.silent == true || f?.f0 == null,
+        resetKey: source,
+        builder: (context, value) => StableAnalysisText(
+          value == null ? '— Hz' : '${value.toStringAsFixed(1)} Hz',
+          sizingTexts: const ['600.0 Hz'],
+          reserveWidth: true,
+          style: Theme.of(context).textTheme.titleLarge!.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
       );
     },
   );
@@ -264,42 +434,61 @@ class PitchFullView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.end,
-                spacing: 12,
-                runSpacing: 2,
+              padding: const EdgeInsets.only(left: 12, right: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Semantics(
-                    label: 'Current pitch',
-                    child: PacedReadout<double>(
-                      value: f?.silent == true || f?.clipped == true
-                          ? null
-                          : f?.f0,
-                      retainMissing: retainMissing,
-                      expireMissing: f?.silent == true || f?.f0 == null,
-                      resetKey: source,
-                      builder: (context, value) => StableAnalysisText(
-                        value == null
-                            ? '— Hz'
-                            : '${value.toStringAsFixed(1)} Hz',
-                        sizingTexts: const ['600.0 Hz'],
-                        reserveWidth: true,
-                        style: theme.textTheme.headlineMedium!.copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                  Expanded(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: 12,
+                      runSpacing: 2,
+                      children: [
+                        Semantics(
+                          label: 'Current pitch',
+                          child: PacedReadout<double>(
+                            value: f?.silent == true || f?.clipped == true
+                                ? null
+                                : f?.f0,
+                            retainMissing: retainMissing,
+                            expireMissing: f?.silent == true || f?.f0 == null,
+                            resetKey: source,
+                            builder: (context, value) => StableAnalysisText(
+                              value == null
+                                  ? '— Hz'
+                                  : '${value.toStringAsFixed(1)} Hz',
+                              sizingTexts: const ['600.0 Hz'],
+                              reserveWidth: true,
+                              style: theme.textTheme.headlineMedium!.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: StableAnalysisText(
+                            f?.signalLabel ??
+                                (source.active
+                                    ? 'Listening • waiting for voiced sound'
+                                    : 'Unavailable • microphone off'),
+                            sizingTexts: pitchSignalStates,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: StableAnalysisText(
-                      f?.signalLabel ??
-                          (source.active
-                              ? 'Listening • waiting for voiced sound'
-                              : 'Unavailable • microphone off'),
-                      sizingTexts: pitchSignalStates,
-                      style: theme.textTheme.bodySmall,
+                  // Hides the toolbar and controls for an even bigger graph.
+                  ExpandGraphButton(
+                    tooltip: 'Expand pitch graph',
+                    onPressed: () => openFullScreenPitch(
+                      context,
+                      source,
+                      preferences,
+                      categories,
                     ),
                   ),
                 ],
