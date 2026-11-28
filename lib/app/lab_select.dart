@@ -15,6 +15,7 @@ class LabSelect<T> extends StatefulWidget {
     this.semanticLabel,
     this.icon,
     this.dense = false,
+    this.leadingBuilder,
   });
 
   final T value;
@@ -28,6 +29,10 @@ class LabSelect<T> extends StatefulWidget {
 
   /// Compact (36 px) field for toolbars.
   final bool dense;
+
+  /// Optional picture beside each option (and the chosen value in the
+  /// field), e.g. app icon previews.
+  final Widget Function(T value)? leadingBuilder;
 
   @override
   State<LabSelect<T>> createState() => _LabSelectState<T>();
@@ -78,7 +83,7 @@ class _LabSelectState<T> extends State<LabSelect<T>> {
                 if (value != widget.value) widget.onChanged?.call(value);
               },
               style: MenuItemButton.styleFrom(
-                minimumSize: const Size(0, 40),
+                minimumSize: Size(0, widget.leadingBuilder != null ? 52 : 40),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(LabRadius.control - 2),
@@ -101,13 +106,22 @@ class _LabSelectState<T> extends State<LabSelect<T>> {
                       ? (constraints.maxWidth - 62).clamp(0, double.infinity)
                       : 0,
                 ),
-                child: Text(
-                  label,
-                  style: theme.textTheme.bodyMedium!.copyWith(
-                    fontWeight: value == widget.value
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.leadingBuilder != null) ...[
+                      widget.leadingBuilder!(value),
+                      const SizedBox(width: 10),
+                    ],
+                    Text(
+                      label,
+                      style: theme.textTheme.bodyMedium!.copyWith(
+                        fontWeight: value == widget.value
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -140,7 +154,12 @@ class _LabSelectState<T> extends State<LabSelect<T>> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(
                     children: [
-                      if (widget.icon != null) ...[
+                      if (widget.leadingBuilder != null) ...[
+                        ExcludeSemantics(
+                          child: widget.leadingBuilder!(widget.value),
+                        ),
+                        const SizedBox(width: 10),
+                      ] else if (widget.icon != null) ...[
                         Icon(
                           widget.icon,
                           size: 17,

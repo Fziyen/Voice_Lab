@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:voice_trainer/app/lab_select.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/core/platform/app_icon_service.dart';
@@ -68,18 +69,33 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('choosing an app icon asks the system to switch', (tester) async {
+  Future<void> choose(WidgetTester tester, String label) async {
+    await tester.tap(find.byType(LabSelect<AppIcon>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the app icon is a dropdown; choosing asks the system', (
+    tester,
+  ) async {
     final icons = FakeIcons();
     await pump(tester, icons);
-    for (final label in ['Trans flag', 'Dark', 'Light']) {
+    // Collapsed: only the current icon shows.
+    expect(find.text('Trans flag'), findsOneWidget);
+    expect(find.text('Dark'), findsNothing);
+    await tester.tap(find.byType(LabSelect<AppIcon>));
+    await tester.pumpAndSettle();
+    for (final label in ['Dark', 'Light']) {
       expect(find.text(label), findsOneWidget);
     }
+    expect(find.byType(Image), findsNWidgets(4)); // field + three options
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(icons.calls, [AppIcon.dark]);
-    // Tapping the current icon again does nothing.
-    await tester.tap(find.text('Dark'));
-    await tester.pumpAndSettle();
+    expect(find.text('Dark'), findsOneWidget);
+    // Choosing the current icon again does nothing.
+    await choose(tester, 'Dark');
     expect(icons.calls, [AppIcon.dark]);
     expect(tester.takeException(), isNull);
   });
@@ -89,14 +105,10 @@ void main() {
   ) async {
     final icons = FakeIcons(fail: true);
     await pump(tester, icons);
-    await tester.tap(find.text('Light'));
-    await tester.pumpAndSettle();
+    await choose(tester, 'Light');
     expect(find.textContaining('Could not change the app icon'), findsOne);
-    final selected = tester
-        .widgetList<Semantics>(find.byType(Semantics))
-        .where((s) => s.properties.selected == true)
-        .map((s) => s.properties.label);
-    expect(selected, contains('Trans flag app icon'));
+    expect(find.text('Trans flag'), findsOneWidget);
+    expect(find.text('Light'), findsNothing);
   });
 
   testWidgets('unsupported platforms explain where icons can change', (

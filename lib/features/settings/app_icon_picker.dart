@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../app/design_tokens.dart';
+import '../../app/lab_select.dart';
 import '../../core/platform/app_icon_service.dart';
 
 /// Three tappable icon previews; the selected one has a ring.
@@ -70,77 +71,28 @@ class _AppIconPickerState extends State<AppIconPicker> {
       );
     }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('App icon', style: theme.textTheme.titleSmall),
-        const SizedBox(height: LabSpace.sm),
-        Wrap(
-          spacing: LabSpace.lg,
-          runSpacing: LabSpace.sm,
-          children: [
-            for (final icon in AppIcon.values)
-              Semantics(
-                button: true,
-                selected: icon == selected,
-                label: '${icon.label} app icon',
-                excludeSemantics: true,
-                child: InkWell(
-                  onTap: busy ? null : () => _choose(icon),
-                  borderRadius: BorderRadius.circular(LabRadius.panel),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Column(
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: icon == selected
-                                  ? colors.primary
-                                  : Colors.transparent,
-                              width: 2.5,
-                            ),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: DecoratedBox(
-                              // A hairline so the light icon shows on a
-                              // white card.
-                              position: DecorationPosition.foreground,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: colors.outlineVariant,
-                                ),
-                              ),
-                              child: Image.asset(
-                                icon.preview,
-                                width: 56,
-                                height: 56,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          icon.label,
-                          style: theme.textTheme.labelMedium!.copyWith(
-                            color: icon == selected
-                                ? colors.onSurface
-                                : colors.onSurfaceVariant,
-                            fontWeight: icon == selected
-                                ? FontWeight.w600
-                                : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+        // A dropdown like the other settings: the chosen icon is shown in
+        // the field; open it to pick another.
+        LabSelect<AppIcon>(
+          label: 'App icon',
+          semanticLabel: 'App icon',
+          value: selected ?? AppIcon.standard,
+          options: [for (final icon in AppIcon.values) (icon, icon.label)],
+          onChanged: busy ? null : _choose,
+          leadingBuilder: (icon) => ClipRRect(
+            borderRadius: BorderRadius.circular(7),
+            child: DecoratedBox(
+              // A hairline so the light icon shows on a white field.
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(color: colors.outlineVariant),
               ),
-          ],
+              child: Image.asset(icon.preview, width: 30, height: 30),
+            ),
+          ),
         ),
         const SizedBox(height: LabSpace.xs),
         Text(
