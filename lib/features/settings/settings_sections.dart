@@ -39,8 +39,7 @@ class SettingsSections extends StatelessWidget {
               options: const [
                 (AppAppearance.system, 'System theme'),
                 (AppAppearance.light, 'Light theme'),
-                (AppAppearance.dark, 'Dark theme'),
-                (AppAppearance.amoled, 'AMOLED black'),
+                (AppAppearance.dark, 'AMOLED black'),
               ],
               onChanged: onAppearanceChanged,
             ),
@@ -270,8 +269,7 @@ class VoiceSettingsScreen extends StatelessWidget {
             options: const [
               (AppAppearance.system, 'System theme'),
               (AppAppearance.light, 'Light theme'),
-              (AppAppearance.dark, 'Dark theme'),
-              (AppAppearance.amoled, 'AMOLED black'),
+              (AppAppearance.dark, 'AMOLED black'),
             ],
             onChanged: onAppearanceChanged,
           ),

@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'local_audio_agreement.dart';
 
-/// `amoled` is a dark theme with a pure black background.
-enum AppAppearance { system, light, dark, amoled }
+/// `dark` is the AMOLED black theme.
+enum AppAppearance { system, light, dark }
 
 enum PracticeGoal {
   pitch('Explore pitch'),
@@ -177,9 +177,13 @@ class VoicePreferences {
     }
     final lower = (data['lower'] as num?)?.toDouble();
     final upper = (data['upper'] as num?)?.toDouble();
+    // "amoled" was briefly a separate option; it is now the dark theme.
+    final appearanceName = data['appearance'] == 'amoled'
+        ? 'dark'
+        : data['appearance'];
     final appearance = data.containsKey('appearance')
         ? AppAppearance.values
-              .where((a) => a.name == data['appearance'])
+              .where((a) => a.name == appearanceName)
               .firstOrNull
         : AppAppearance.system;
     if (goal == null ||

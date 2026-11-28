@@ -6,16 +6,13 @@ import 'design_tokens.dart';
 /// and the active state; `secondary` (orange) marks resonance; `tertiary`
 /// (amber) marks experimental labels. Meaning is always repeated in text.
 abstract final class VoiceLabTheme {
-  static ThemeData get dark => _build(Brightness.dark);
+  /// AMOLED black: the background and cards are pure #000000, so OLED
+  /// pixels are switched off (deeper, and easier on the battery). Cards are
+  /// told apart by hairline borders rather than a lighter fill.
+  static ThemeData get dark => _build(Brightness.dark, amoled: true);
   static ThemeData get light => _build(Brightness.light);
-
-  /// Pure black canvas for OLED screens: black pixels are switched off,
-  /// which saves battery and looks deeper. Cards are a hair lighter so
-  /// they still read as cards.
-  static ThemeData get amoled => _build(Brightness.dark, amoled: true);
   static ThemeData get highContrastLight => _contrast(light);
   static ThemeData get highContrastDark => _contrast(dark);
-  static ThemeData get highContrastAmoled => _contrast(amoled);
   static ThemeData _contrast(ThemeData base) {
     final scheme = base.colorScheme.copyWith(
       onSurfaceVariant: base.colorScheme.onSurface,

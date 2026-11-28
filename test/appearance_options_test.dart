@@ -24,19 +24,26 @@ class FakeIcons implements AppIconService {
 }
 
 void main() {
-  test('AMOLED theme has a pure black background and distinct cards', () {
-    final t = VoiceLabTheme.amoled;
+  test('the dark theme is pitch black for OLED screens', () {
+    final t = VoiceLabTheme.dark;
     expect(t.brightness, Brightness.dark);
+    // Background and cards are #000000 so OLED pixels switch off.
     expect(t.scaffoldBackgroundColor, const Color(0xff000000));
-    expect(t.colorScheme.surface, isNot(const Color(0xff000000)));
-    expect(VoiceLabTheme.dark.scaffoldBackgroundColor, isNot(Colors.black));
+    expect(t.colorScheme.surface, const Color(0xff000000));
+    expect(t.cardTheme.color ?? t.colorScheme.surface, const Color(0xff000000));
+    // Cards are still outlined so they read as cards.
+    final shape = t.cardTheme.shape as RoundedRectangleBorder;
+    expect(shape.side.color, isNot(const Color(0xff000000)));
   });
 
-  test('the AMOLED choice is saved and read back', () {
-    const p = VoicePreferences(appearance: AppAppearance.amoled);
-    final back = VoicePreferences.decode(p.encode());
-    expect(back.appearance, AppAppearance.amoled);
-    expect(jsonDecode(p.encode())['appearance'], 'amoled');
+  test('an earlier "amoled" choice reads as the dark theme', () {
+    final saved = jsonDecode(
+      const VoicePreferences(appearance: AppAppearance.dark).encode(),
+    )..['appearance'] = 'amoled';
+    expect(
+      VoicePreferences.decode(jsonEncode(saved)).appearance,
+      AppAppearance.dark,
+    );
   });
 
   Future<void> pump(WidgetTester tester, AppIconService service) async {

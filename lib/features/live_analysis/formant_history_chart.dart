@@ -140,7 +140,11 @@ class _FormantPainter extends CustomPainter {
         area.right - (now - timestamp) / spanUs * area.width;
     canvas.drawRRect(
       RRect.fromRectAndRadius(area, const Radius.circular(6)),
-      Paint()..color = colors.onSurface.withValues(alpha: ChartStyle.plotAlpha),
+      Paint()
+        // No wash on the black theme, so OLED pixels stay off.
+        ..color = colors.brightness == Brightness.dark
+            ? Colors.transparent
+            : colors.onSurface.withValues(alpha: ChartStyle.plotAlpha),
     );
     text('Hz').paint(canvas, Offset.zero);
     final ticks = ChartStyle.ticks(

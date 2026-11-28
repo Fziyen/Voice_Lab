@@ -151,7 +151,11 @@ class _ChartPainter extends CustomPainter {
     );
     canvas.drawRRect(
       plot,
-      Paint()..color = colors.onSurface.withValues(alpha: ChartStyle.plotAlpha),
+      Paint()
+        // No wash on the black theme, so OLED pixels stay off.
+        ..color = colors.brightness == Brightness.dark
+            ? Colors.transparent
+            : colors.onSurface.withValues(alpha: ChartStyle.plotAlpha),
     );
     final frames = controller.history;
     final now =
