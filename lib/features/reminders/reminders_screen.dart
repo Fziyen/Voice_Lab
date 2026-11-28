@@ -334,10 +334,36 @@ class _RemindersScreenState extends State<RemindersScreen> {
                           _update(s.copyWith(skipPractisedDays: v)),
                     ),
                     const Divider(indent: 16, endIndent: 16),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          LabSelect<int>(
+                            label: '“Remind me later” waits',
+                            value: s.snoozeMinutes,
+                            options: [
+                              for (final m in ReminderSettings.snoozeChoices)
+                                (m, m == 60 ? '1 hour' : '$m minutes'),
+                            ],
+                            onChanged: (v) =>
+                                _update(s.copyWith(snoozeMinutes: v)),
+                          ),
+                          const SizedBox(height: LabSpace.sm),
+                          Text(
+                            'Every reminder has two buttons: Remind me later shows it again after this long, and Start opens a practice session.',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(indent: 16, endIndent: 16),
                     ListTile(
                       leading: const Icon(Icons.notifications_active_outlined),
                       title: const Text('Send a test notification'),
-                      subtitle: const Text('See how a reminder will look'),
+                      subtitle: const Text(
+                        'See how a reminder looks and try its buttons',
+                      ),
                       onTap: _test,
                     ),
                   ],
@@ -346,7 +372,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
               const SizedBox(height: LabSpace.lg),
               const InfoNote(
                 text:
-                    'Reminders are set up on this device only; nothing is sent anywhere. Tapping one opens Practice. Android may deliver them a few minutes late to save battery.',
+                    'Reminders are set up on this device only; nothing is sent anywhere. Tapping one opens Practice. Android may deliver them, and snoozed ones, a few minutes late to save battery.',
               ),
             ]),
     );

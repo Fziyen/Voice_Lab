@@ -115,7 +115,13 @@ class ReminderSettings {
     this.enabled = false,
     this.reminders = const [],
     this.skipPractisedDays = true,
+    this.snoozeMinutes = defaultSnoozeMinutes,
   });
+
+  /// How long *Remind me later* waits before showing a reminder again.
+  final int snoozeMinutes;
+  static const defaultSnoozeMinutes = 15;
+  static const snoozeChoices = [5, 10, 15, 20, 30, 45, 60];
 
   /// Master switch. Reminders are kept while it's off.
   final bool enabled;
@@ -142,16 +148,19 @@ class ReminderSettings {
     bool? enabled,
     List<Reminder>? reminders,
     bool? skipPractisedDays,
+    int? snoozeMinutes,
   }) => ReminderSettings(
     enabled: enabled ?? this.enabled,
     reminders: reminders ?? this.reminders,
     skipPractisedDays: skipPractisedDays ?? this.skipPractisedDays,
+    snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
   );
 
   Map<String, Object> toJson() => {
     'version': 1,
     'enabled': enabled,
     'skipPractisedDays': skipPractisedDays,
+    'snoozeMinutes': snoozeMinutes,
     'reminders': [for (final r in reminders) r.toJson()],
   };
 
@@ -164,6 +173,10 @@ class ReminderSettings {
       skipPractisedDays: j['skipPractisedDays'] is bool
           ? j['skipPractisedDays'] as bool
           : true,
+      // Older saves have no snooze time; unknown values fall back too.
+      snoozeMinutes: snoozeChoices.contains(j['snoozeMinutes'])
+          ? j['snoozeMinutes'] as int
+          : defaultSnoozeMinutes,
       reminders: [
         if (j['reminders'] is List)
           for (final r in (j['reminders'] as List).map(Reminder.fromJson))

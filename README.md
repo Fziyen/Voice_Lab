@@ -62,6 +62,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - **Add several at once**, for example every two hours from 9:00 to 21:00 on weekdays.
 - **Your own words**: write a message for any reminder, or use the gentle built-in ones.
 - **Skip days you've already practised** (optional), switch single times on and off, and send a test notification.
+- **Two buttons on every reminder**: *Remind me later* snoozes it (15 minutes by default, 5 minutes to 1 hour in Settings) without opening the app, and *Start* opens a practice session straight away.
 - Tapping a reminder opens Practice. Everything is scheduled on your device and keeps working after a restart.
 
 ### Comfortable to use

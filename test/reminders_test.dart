@@ -7,14 +7,29 @@ import 'package:voice_trainer/features/reminders/reminder_service.dart';
 import 'package:voice_trainer/features/reminders/reminders_screen.dart';
 
 class FakeNotifier implements ReminderNotifier {
-  FakeNotifier({this.grant = true, this.supported = true});
+  FakeNotifier({this.grant = true, this.supported = true, this.launch});
   bool grant;
   @override
   final bool supported;
+  final ReminderResponse? launch;
   List<PlannedReminder> scheduled = [];
   int replaceCalls = 0, tests = 0, permissionRequests = 0;
+  bool lastClearSnooze = false;
+  final snoozes = <(String, Duration)>[];
+
+  /// Simulates the user tapping a reminder or one of its buttons.
+  late void Function(ReminderResponse) respond;
   @override
-  Future<bool> initialize(VoidCallback onTap) async => false;
+  Future<ReminderResponse?> initialize(
+    void Function(ReminderResponse) onResponse,
+  ) async {
+    respond = onResponse;
+    return launch;
+  }
+
+  @override
+  Future<void> snooze(String body, Duration delay) async =>
+      snoozes.add((body, delay));
   @override
   Future<bool> requestPermission() async {
     permissionRequests++;
@@ -24,9 +39,13 @@ class FakeNotifier implements ReminderNotifier {
   @override
   Future<bool?> permissionGranted() async => grant;
   @override
-  Future<void> replaceAll(List<PlannedReminder> plan) async {
+  Future<void> replaceAll(
+    List<PlannedReminder> plan, {
+    bool clearSnooze = false,
+  }) async {
     replaceCalls++;
     scheduled = plan;
+    lastClearSnooze = clearSnooze;
   }
 
   @override
@@ -260,6 +279,88 @@ void main() {
       expect(await log.practisedOn(DateTime(2030, 11, 28, 9)), false);
     });
 
+    test('Remind me later snoozes for the chosen time', () async {
+      final notifier = FakeNotifier();
+      final service = makeService(notifier);
+      await service.start();
+      notifier.respond(
+        const ReminderResponse(ReminderAction.snooze, 'Hum a scale'),
+      );
+      await pumpEventQueue();
+      expect(notifier.snoozes.single, (
+        'Hum a scale',
+        const Duration(minutes: 15),
+      ));
+      await service.save(const ReminderSettings(snoozeMinutes: 30));
+      notifier.respond(const ReminderResponse(ReminderAction.snooze, 'Again'));
+      await pumpEventQueue();
+      expect(notifier.snoozes.last, ('Again', const Duration(minutes: 30)));
+    });
+
+    test('Start and taps reach the app; launch actions are kept', () async {
+      final notifier = FakeNotifier(
+        launch: const ReminderResponse(ReminderAction.start, 'x'),
+      );
+      final service = makeService(notifier);
+      await service.start();
+      expect(service.consumeLaunchAction(), ReminderAction.start);
+      expect(service.consumeLaunchAction(), isNull);
+      notifier.respond(const ReminderResponse(ReminderAction.start, 'x'));
+      notifier.respond(const ReminderResponse(ReminderAction.open, 'x'));
+      expect(service.starts.value, 1);
+      expect(service.taps.value, 1);
+    });
+
+    test(
+      'a snooze survives rescheduling until practice or switch-off',
+      () async {
+        final notifier = FakeNotifier();
+        final service = makeService(
+          notifier,
+          practice: [PracticeRecord('p', DateTime(2030, 11, 27, 8), 1)],
+        );
+        await service.start();
+        // Reminders off: nothing to keep.
+        expect(notifier.lastClearSnooze, true);
+        await service.save(
+          const ReminderSettings(
+            enabled: true,
+            skipPractisedDays: false,
+            reminders: [Reminder(id: 'a', hour: 18, minute: 0)],
+          ),
+        );
+        expect(notifier.lastClearSnooze, false);
+        // Practised today with "skip days I've practised": the snooze goes too.
+        await service.save(
+          const ReminderSettings(
+            enabled: true,
+            reminders: [Reminder(id: 'a', hour: 18, minute: 0)],
+          ),
+        );
+        expect(notifier.lastClearSnooze, true);
+      },
+    );
+
+    test('older saves get the default snooze; bad values are ignored', () {
+      expect(
+        ReminderSettings.fromJson({'version': 1}).snoozeMinutes,
+        ReminderSettings.defaultSnoozeMinutes,
+      );
+      expect(
+        ReminderSettings.fromJson({
+          'version': 1,
+          'snoozeMinutes': 7,
+        }).snoozeMinutes,
+        15,
+      );
+      expect(
+        ReminderSettings.fromJson(
+          const ReminderSettings(snoozeMinutes: 45).toJson(),
+        ).snoozeMinutes,
+        45,
+      );
+    });
+
     test('unsupported platforms never start', () async {
       final notifier = FakeNotifier(supported: false);
       final service = makeService(notifier);
@@ -379,6 +480,17 @@ void main() {
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(find.text('8:00 AM'), findsOneWidget);
+    });
+
+    testWidgets('snooze length can be changed in settings', (tester) async {
+      final service = makeService(FakeNotifier());
+      await pump(tester, service);
+      await tester.ensureVisible(find.text('15 minutes'));
+      await tester.tap(find.text('15 minutes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('30 minutes').last);
+      await tester.pumpAndSettle();
+      expect((await service.load()).snoozeMinutes, 30);
     });
 
     testWidgets('unsupported platforms say where reminders work', (

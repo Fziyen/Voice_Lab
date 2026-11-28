@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show DartPluginRegistrant;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -9,15 +10,39 @@ import 'package:timezone/timezone.dart' as tz;
 import '../practice_sessions/practice_log.dart';
 import 'reminder_models.dart';
 
+/// What the user did with a reminder.
+enum ReminderAction {
+  /// Tapped the notification itself: opens Practice.
+  open,
+
+  /// The *Start* button: opens a new practice session.
+  start,
+
+  /// The *Remind me later* button: shows it again after the snooze time,
+  /// without opening the app.
+  snooze,
+}
+
+class ReminderResponse {
+  const ReminderResponse(this.action, this.body);
+  final ReminderAction action;
+
+  /// The reminder's message, reused for the snoozed reminder.
+  final String body;
+}
+
 /// What the app needs from the system's notifications. Swapped for a fake in
 /// tests.
 abstract class ReminderNotifier {
   /// Whether this platform can schedule reminders at all.
   bool get supported;
 
-  /// Sets up the plugin. [onTap] runs when the user taps a reminder while
-  /// the app is running. Returns whether a reminder tap launched the app.
-  Future<bool> initialize(VoidCallback onTap);
+  /// Sets up the plugin. [onResponse] runs when the user taps a reminder or
+  /// one of its buttons while the app is running. Returns what launched the
+  /// app, if it was a reminder.
+  Future<ReminderResponse?> initialize(
+    void Function(ReminderResponse) onResponse,
+  );
 
   /// Asks the system for permission. Returns whether it was granted.
   Future<bool> requestPermission();
@@ -25,10 +50,30 @@ abstract class ReminderNotifier {
   /// Null when the platform can't say.
   Future<bool?> permissionGranted();
 
-  /// Replaces every pending reminder with [plan].
-  Future<void> replaceAll(List<PlannedReminder> plan);
+  /// Replaces every pending reminder with [plan]. A snoozed reminder is
+  /// kept unless [clearSnooze].
+  Future<void> replaceAll(List<PlannedReminder> plan, {bool clearSnooze});
+
+  /// Shows [body] again after [delay]; replaces any earlier snooze.
+  Future<void> snooze(String body, Duration delay);
 
   Future<void> showTest(String body);
+}
+
+/// Runs in a background isolate when *Remind me later* is pressed while the
+/// app isn't open (Android and iPhone). Must be a top-level function.
+@pragma('vm:entry-point')
+Future<void> reminderActionInBackground(NotificationResponse response) async {
+  final r = LocalReminderNotifier.decode(response);
+  if (r?.action != ReminderAction.snooze) return;
+  DartPluginRegistrant.ensureInitialized();
+  try {
+    final notifier = LocalReminderNotifier();
+    await notifier.initialize((_) {});
+    await Reminders(notifier: notifier).snooze(r!.body);
+  } catch (e) {
+    debugPrint('Could not snooze reminder: $e');
+  }
 }
 
 /// Keeps the scheduled notifications in step with the saved settings.
@@ -58,24 +103,55 @@ class Reminders {
 
   /// Bumped when the user taps a reminder; the shell opens Practice.
   final ValueNotifier<int> taps = ValueNotifier(0);
-  bool _launchTap = false;
+
+  /// Bumped when the user presses *Start*; the shell opens a session.
+  final ValueNotifier<int> starts = ValueNotifier(0);
+  ReminderAction? _launch;
   bool _started = false;
   Future<void> _pending = Future.value();
 
   bool get started => _started;
 
-  /// Reads (and clears) whether a reminder tap launched the app.
-  bool consumeLaunchTap() {
-    final value = _launchTap;
-    _launchTap = false;
+  /// Reads (and clears) how a reminder launched the app: [ReminderAction.open]
+  /// or [ReminderAction.start], or null.
+  ReminderAction? consumeLaunchAction() {
+    final value = _launch;
+    _launch = null;
     return value;
+  }
+
+  void _handle(ReminderResponse r) {
+    switch (r.action) {
+      case ReminderAction.open:
+        taps.value++;
+      case ReminderAction.start:
+        starts.value++;
+      case ReminderAction.snooze:
+        unawaited(snooze(r.body));
+    }
+  }
+
+  /// Shows [body] again after the snooze time chosen in settings.
+  /// Never throws.
+  Future<void> snooze(String body) async {
+    try {
+      final settings = await load();
+      await notifier.snooze(body, Duration(minutes: settings.snoozeMinutes));
+    } catch (e) {
+      debugPrint('Could not snooze reminder: $e');
+    }
   }
 
   /// Never throws: reminders must not stop the app from starting.
   Future<void> start() async {
     if (_started || !notifier.supported) return;
     try {
-      _launchTap = await notifier.initialize(() => taps.value++);
+      final launch = await notifier.initialize(_handle);
+      if (launch?.action == ReminderAction.snooze) {
+        await snooze(launch!.body);
+      } else {
+        _launch = launch?.action;
+      }
       _started = true;
       await refresh();
     } catch (e) {
@@ -119,6 +195,8 @@ class Reminders {
             : false;
         await notifier.replaceAll(
           planReminders(settings, now, practisedToday: practised),
+          // Practising (or turning reminders off) cancels a snoozed one.
+          clearSnooze: practised || !settings.enabled,
         );
       } catch (e) {
         debugPrint('Could not schedule reminders: $e');
@@ -135,6 +213,10 @@ class LocalReminderNotifier implements ReminderNotifier {
   final _plugin = FlutterLocalNotificationsPlugin();
   static const _payload = 'practice';
   static const _testId = 9999999;
+  static const snoozeId = 8888888;
+  static const _category = 'practice_reminder';
+  static const snoozeActionId = 'snooze', startActionId = 'start';
+  static const snoozeLabel = 'Remind me later', startLabel = 'Start';
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -142,10 +224,36 @@ class LocalReminderNotifier implements ReminderNotifier {
       'Practice reminders',
       channelDescription: 'The practice reminders you set in Voice Lab',
       category: AndroidNotificationCategory.reminder,
+      actions: [
+        // Handled in the background: the app stays closed.
+        AndroidNotificationAction(snoozeActionId, snoozeLabel),
+        AndroidNotificationAction(
+          startActionId,
+          startLabel,
+          showsUserInterface: true,
+        ),
+      ],
     ),
-    iOS: DarwinNotificationDetails(),
-    macOS: DarwinNotificationDetails(),
+    iOS: DarwinNotificationDetails(categoryIdentifier: _category),
+    macOS: DarwinNotificationDetails(categoryIdentifier: _category),
   );
+
+  /// The message travels in the payload so a snooze can repeat it.
+  static String _encode(String body) => '$_payload\n$body';
+
+  /// Null for notifications that aren't practice reminders.
+  static ReminderResponse? decode(NotificationResponse r) {
+    final payload = r.payload;
+    if (payload == null || !payload.startsWith(_payload)) return null;
+    final body = payload.length > _payload.length + 1
+        ? payload.substring(_payload.length + 1)
+        : defaultReminderMessages.first;
+    return ReminderResponse(switch (r.actionId) {
+      snoozeActionId => ReminderAction.snooze,
+      startActionId => ReminderAction.start,
+      _ => ReminderAction.open,
+    }, body);
+  }
 
   @override
   bool get supported =>
@@ -155,28 +263,47 @@ class LocalReminderNotifier implements ReminderNotifier {
           defaultTargetPlatform == TargetPlatform.macOS);
 
   @override
-  Future<bool> initialize(VoidCallback onTap) async {
+  Future<ReminderResponse?> initialize(
+    void Function(ReminderResponse) onResponse,
+  ) async {
     tz_data.initializeTimeZones();
     await _syncTimeZone();
-    const darwin = DarwinInitializationSettings(
+    final darwin = DarwinInitializationSettings(
       // Permission is asked only when the user turns reminders on.
       requestAlertPermission: false,
       requestSoundPermission: false,
       requestBadgePermission: false,
+      notificationCategories: [
+        DarwinNotificationCategory(
+          _category,
+          actions: [
+            DarwinNotificationAction.plain(snoozeActionId, snoozeLabel),
+            DarwinNotificationAction.plain(
+              startActionId,
+              startLabel,
+              options: {DarwinNotificationActionOption.foreground},
+            ),
+          ],
+        ),
+      ],
     );
     await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('ic_notification'),
+      settings: InitializationSettings(
+        android: const AndroidInitializationSettings('ic_notification'),
         iOS: darwin,
         macOS: darwin,
       ),
       onDidReceiveNotificationResponse: (response) {
-        if (response.payload == _payload) onTap();
+        final r = decode(response);
+        if (r != null) onResponse(r);
       },
+      onDidReceiveBackgroundNotificationResponse: reminderActionInBackground,
     );
     final launch = await _plugin.getNotificationAppLaunchDetails();
-    return launch?.didNotificationLaunchApp == true &&
-        launch?.notificationResponse?.payload == _payload;
+    final response = launch?.notificationResponse;
+    return launch?.didNotificationLaunchApp == true && response != null
+        ? decode(response)
+        : null;
   }
 
   /// Uses the device's current time zone so a reminder at 18:00 stays at
@@ -252,9 +379,15 @@ class LocalReminderNotifier implements ReminderNotifier {
   }
 
   @override
-  Future<void> replaceAll(List<PlannedReminder> plan) async {
+  Future<void> replaceAll(
+    List<PlannedReminder> plan, {
+    bool clearSnooze = false,
+  }) async {
     await _syncTimeZone();
-    await _plugin.cancelAllPendingNotifications();
+    for (final p in await _plugin.pendingNotificationRequests()) {
+      if (p.id == snoozeId && !clearSnooze) continue;
+      await _plugin.cancel(id: p.id);
+    }
     for (final p in plan) {
       await _plugin.zonedSchedule(
         id: p.id,
@@ -273,10 +406,22 @@ class LocalReminderNotifier implements ReminderNotifier {
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
         title: 'Voice Lab',
         body: p.body,
-        payload: _payload,
+        payload: _encode(p.body),
       );
     }
   }
+
+  @override
+  Future<void> snooze(String body, Duration delay) => _plugin.zonedSchedule(
+    id: snoozeId,
+    // An absolute moment, so the time zone doesn't matter.
+    scheduledDate: tz.TZDateTime.now(tz.UTC).add(delay),
+    notificationDetails: _details,
+    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    title: 'Voice Lab',
+    body: body,
+    payload: _encode(body),
+  );
 
   @override
   Future<void> showTest(String body) => _plugin.show(
@@ -284,6 +429,6 @@ class LocalReminderNotifier implements ReminderNotifier {
     title: 'Voice Lab',
     body: body,
     notificationDetails: _details,
-    payload: _payload,
+    payload: _encode(body),
   );
 }

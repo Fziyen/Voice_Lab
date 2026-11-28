@@ -13,7 +13,7 @@ void main() {
   testWidgets('weekly reminders reach the system scheduler', (tester) async {
     final notifier = LocalReminderNotifier();
     if (!notifier.supported) return;
-    await notifier.initialize(() {});
+    await notifier.initialize((_) {});
     final plan = planReminders(
       const ReminderSettings(
         enabled: true,
@@ -30,7 +30,14 @@ void main() {
     debugPrint('pending reminders: ${pending.length}');
     expect(pending.map((p) => p.id).toSet(), plan.map((p) => p.id).toSet());
     expect(pending.where((p) => p.body == 'Smoke test').length, 7);
-    await notifier.replaceAll(const []);
+    // A snooze is kept when reminders are rebuilt, then can be cleared.
+    await notifier.snooze('Snoozed', const Duration(minutes: 15));
+    await notifier.replaceAll(plan);
+    var ids =
+        (await FlutterLocalNotificationsPlugin().pendingNotificationRequests())
+            .map((p) => p.id);
+    expect(ids, contains(LocalReminderNotifier.snoozeId));
+    await notifier.replaceAll(const [], clearSnooze: true);
     expect(
       await FlutterLocalNotificationsPlugin().pendingNotificationRequests(),
       isEmpty,

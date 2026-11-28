@@ -182,9 +182,12 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
   void initState() {
     super.initState();
     Reminders.instance.taps.addListener(_openFromReminder);
-    if (Reminders.instance.consumeLaunchTap()) {
+    Reminders.instance.starts.addListener(_startFromReminder);
+    final launch = Reminders.instance.consumeLaunchAction();
+    if (launch != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) select(2);
+        if (!mounted) return;
+        launch == ReminderAction.start ? _startFromReminder() : select(2);
       });
     }
   }
@@ -194,9 +197,17 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     if (mounted && !openingSession) select(2);
   }
 
+  /// The reminder's *Start* button opens a new practice session.
+  void _startFromReminder() {
+    if (!mounted || openingSession) return;
+    select(2);
+    unawaited(openSession());
+  }
+
   @override
   void dispose() {
     Reminders.instance.taps.removeListener(_openFromReminder);
+    Reminders.instance.starts.removeListener(_startFromReminder);
     if (widget.controller == null) {
       controller.dispose();
     } else {
