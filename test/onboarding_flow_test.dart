@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/features/onboarding/introduction_screen.dart';
+import 'package:voice_trainer/features/onboarding/onboarding_art.dart';
 import 'package:voice_trainer/features/reminders/reminder_service.dart';
 import 'first_run_consent_test.dart' show FixtureMicrophonePermission;
 import 'reminders_test.dart' show FakeNotifier;
@@ -192,5 +193,51 @@ void main() {
     await tester.pump();
     expect(tester.hasRunningAnimations, false);
     expect(find.text('Welcome to Voice Lab'), findsOneWidget);
+  });
+
+  testWidgets('illustrations keep looping smoothly instead of freezing', (
+    tester,
+  ) async {
+    LoopingArt.animateInTests = true;
+    addTearDown(() => LoopingArt.animateInTests = null);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VoiceLabTheme.light,
+        home: const Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                VoiceWaveArt(),
+                PitchLineArt(
+                  band: RangeValues(180, 230),
+                  bandColor: Colors.pink,
+                ),
+                ResultsArt(),
+                StreakArt(),
+                PrivacyArt(),
+                BellArt(),
+                CelebrationArt(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    // Two minutes in, at 60 fps: still moving, and every frame draws cleanly.
+    for (var i = 0; i < 120 * 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (i % 600 == 0) expect(tester.takeException(), isNull);
+    }
+    expect(tester.hasRunningAnimations, true);
+    // Streak text changes over a loop rather than freezing on one value.
+    final seen = <String>{};
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      seen.add(
+        tester.widgetList<Text>(find.textContaining('day streak')).single.data!,
+      );
+    }
+    expect(seen.length, greaterThan(4));
+    await tester.pumpWidget(const SizedBox());
   });
 }

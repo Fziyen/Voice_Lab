@@ -34,6 +34,7 @@ class PracticePreferences {
   PitchCategories categories;
   SessionDisplay liveDisplay, replayDisplay;
   int goalMinutes;
+
   /// Legacy setting, kept so older saves load. The screen now always stays
   /// on while the microphone or playback is in use (see ScreenAwake).
   bool keepAwake;

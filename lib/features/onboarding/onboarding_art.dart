@@ -1,50 +1,69 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../app/voice_lab_mark.dart';
 
-/// Small animated illustrations for the introduction. Each plays a few loops
-/// and then rests on a calm frame (so screens settle and battery is spared);
-/// with reduced motion they show that frame straight away.
+/// Small animated illustrations for the introduction. Each loops endlessly
+/// and seamlessly: every drawing is a periodic function of [t], so the last
+/// frame of a loop flows straight into the first. With reduced motion they
+/// show one calm, still frame.
 class LoopingArt extends StatefulWidget {
   const LoopingArt({
     super.key,
     required this.builder,
     this.period = const Duration(milliseconds: 2400),
-    this.loops = 4,
   });
 
-  /// [t] runs 0→1 every period; [intro] eases 0→1 once over the first period
-  /// and then holds at 1.
+  /// [t] runs 0→1 every [period], forever; [intro] eases 0→1 once when the
+  /// drawing first appears.
   final Widget Function(BuildContext context, double t, double intro) builder;
   final Duration period;
-  final int loops;
+
+  /// Widget tests wait for animations to finish, which endless loops never
+  /// do, so under `flutter test` the drawings stay still unless a test opts
+  /// in by setting this to true.
+  static bool? animateInTests;
+  static bool get _testHost =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
   @override
   State<LoopingArt> createState() => _LoopingArtState();
 }
 
-class _LoopingArtState extends State<LoopingArt>
-    with SingleTickerProviderStateMixin {
-  late final controller = AnimationController(
+class _LoopingArtState extends State<LoopingArt> with TickerProviderStateMixin {
+  late final loop = AnimationController(vsync: this, duration: widget.period);
+  late final intro = AnimationController(
     vsync: this,
-    duration: widget.period * widget.loops,
+    duration: const Duration(milliseconds: 900),
   );
-  bool _started = false;
+  late final _both = Listenable.merge([loop, intro]);
+  bool? _still;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      controller.value = 1;
+    final still =
+        MediaQuery.disableAnimationsOf(context) ||
+        (LoopingArt._testHost && LoopingArt.animateInTests != true);
+    if (still == _still) return;
+    _still = still;
+    if (still) {
+      loop.stop();
+      intro.stop();
+      // A calm, representative frame.
+      loop.value = .25;
+      intro.value = 1;
     } else {
-      controller.forward();
+      loop.repeat();
+      intro.forward();
     }
   }
 
   @override
   void dispose() {
-    controller.dispose();
+    loop.dispose();
+    intro.dispose();
     super.dispose();
   }
 
@@ -54,19 +73,24 @@ class _LoopingArtState extends State<LoopingArt>
     // pictures keep their shape at very large text sizes.
     child: MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.2,
-      child: AnimatedBuilder(
-        animation: controller,
-        builder: (context, _) {
-          final cycles = controller.value * widget.loops;
-          // Rest frame: a quarter of the way through a loop looks lively.
-          final t = controller.isCompleted ? .25 : cycles % 1;
-          final intro = Curves.easeOutCubic.transform(cycles.clamp(0, 1));
-          return widget.builder(context, t, intro);
-        },
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _both,
+          builder: (context, _) => widget.builder(
+            context,
+            loop.value,
+            Curves.easeOutCubic.transform(intro.value),
+          ),
+        ),
       ),
     ),
   );
 }
+
+const _tau = 2 * math.pi;
+
+/// 0→1→0 over one loop with gentle ends (a smooth "breath").
+double _breath(double t) => .5 - .5 * math.cos(t * _tau);
 
 /// The logo's seven trans-flag bars, moving like a voice.
 class VoiceWaveArt extends StatelessWidget {
@@ -74,7 +98,7 @@ class VoiceWaveArt extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) => LoopingArt(
-    loops: 5,
+    period: const Duration(milliseconds: 3200),
     builder: (context, t, intro) => SizedBox.square(
       dimension: size,
       child: DecoratedBox(
@@ -83,12 +107,16 @@ class VoiceWaveArt extends StatelessWidget {
           borderRadius: BorderRadius.circular(size * .24),
           boxShadow: [
             BoxShadow(
-              color: VoiceLabMark.transPink.withValues(alpha: .28 * intro),
+              color: VoiceLabMark.transPink.withValues(
+                alpha: (.2 + .1 * _breath(t)) * intro,
+              ),
               blurRadius: 60,
               offset: const Offset(-14, 10),
             ),
             BoxShadow(
-              color: VoiceLabMark.transBlue.withValues(alpha: .28 * intro),
+              color: VoiceLabMark.transBlue.withValues(
+                alpha: (.3 - .1 * _breath(t)) * intro,
+              ),
               blurRadius: 60,
               offset: const Offset(14, -10),
             ),
@@ -117,8 +145,12 @@ class _WavePainter extends CustomPainter {
     final w = area / (n + (n - 1) * gapRatio);
     final left = (size.width - area) / 2, cy = size.height / 2;
     for (var i = 0; i < n; i++) {
-      final wobble = math.sin((t * 2 + i * .17) * 2 * math.pi);
-      final h = (base[i] * (.78 + .22 * wobble)).clamp(.18, 1.0) * intro;
+      // Two whole waves per loop (seamless), rippling out from the centre
+      // like a voice, plus a slower swell for variety.
+      final d = (i - n ~/ 2).abs();
+      final ripple = math.sin((2 * t - d * .12) * _tau);
+      final swell = math.sin((t + i * .09) * _tau);
+      final h = base[i] * (.8 + .14 * ripple + .06 * swell) * intro;
       final half = math.max(w / 2, area * h / 2);
       final x = left + i * w * (1 + gapRatio);
       canvas.drawRRect(
@@ -126,7 +158,7 @@ class _WavePainter extends CustomPainter {
           Rect.fromLTRB(x, cy - half, x + w, cy + half),
           Radius.circular(w / 2),
         ),
-        Paint()..color = colours[(i - n ~/ 2).abs()],
+        Paint()..color = colours[d],
       );
     }
   }
@@ -135,7 +167,7 @@ class _WavePainter extends CustomPainter {
   bool shouldRepaint(_WavePainter old) => old.t != t || old.intro != intro;
 }
 
-/// A pitch line drifting through the user's target band, like Live.
+/// A pitch line scrolling through the user's target band, like Live.
 class PitchLineArt extends StatelessWidget {
   const PitchLineArt({
     super.key,
@@ -153,10 +185,12 @@ class PitchLineArt extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final target = band ?? const RangeValues(150, 200);
     return LoopingArt(
-      period: const Duration(seconds: 4),
-      loops: 3,
+      period: const Duration(seconds: 8),
       builder: (context, t, intro) {
-        final hz = _pitchAt(target, t, 1);
+        // The readout updates in steps, like the app's twice-a-second
+        // readout, instead of flickering every frame.
+        final step = (t * 16).floor() / 16;
+        final hz = _pitchAt(target, step, 1);
         return _ArtFrame(
           height: height,
           child: Stack(
@@ -201,16 +235,18 @@ class PitchLineArt extends StatelessWidget {
   }
 }
 
-/// A playful pitch contour that mostly stays inside [target].
+/// A playful pitch contour that mostly stays inside [target]. Whole-number
+/// frequencies make it repeat exactly once per loop, so scrolling never
+/// jumps when the loop restarts.
 double _pitchAt(RangeValues target, double t, double x) {
   final mid = (target.start + target.end) / 2;
   final span = target.end - target.start;
-  final p = (x + t) * 2 * math.pi;
+  final p = (x + t) * _tau;
   return mid +
       span *
-          (.42 * math.sin(p * 1.3) +
-              .22 * math.sin(p * 3.1 + 1) +
-              .12 * math.sin(p * 6.7 + 2));
+          (.4 * math.sin(p * 2) +
+              .2 * math.sin(p * 5 + 1) +
+              .1 * math.sin(p * 11 + 2));
 }
 
 class _PitchPainter extends CustomPainter {
@@ -230,7 +266,7 @@ class _PitchPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final lo = target.start - 70, hi = target.end + 70;
+    final lo = target.start - 60, hi = target.end + 60;
     double y(double hz) => size.height * (1 - (hz - lo) / (hi - lo));
     final gridPaint = Paint()
       ..color = grid
@@ -248,39 +284,33 @@ class _PitchPainter extends CustomPainter {
       canvas.drawLine(rect.topLeft, rect.topRight, edge);
       canvas.drawLine(rect.bottomLeft, rect.bottomRight, edge);
     }
+    final stroke = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
     final path = Path();
     final end = size.width * reveal;
-    var started = false;
-    for (double x = 0; x <= end; x += 2) {
-      // A short pause in the middle, like taking a breath.
-      final fx = x / size.width;
-      if ((fx + t) % 1 > .46 && (fx + t) % 1 < .52) {
-        started = false;
+    var drawing = false;
+    for (double x = 0; x <= end; x += 1.5) {
+      // Two short breaths per loop scroll by with the line.
+      final phase = (x / size.width + t) * 2 % 1;
+      if (phase > .44 && phase < .5) {
+        drawing = false;
         continue;
       }
-      final py = y(_pitchAt(target, t, fx));
-      if (!started) {
-        path.moveTo(x, py);
-        started = true;
-      } else {
-        path.lineTo(x, py);
-      }
+      final py = y(_pitchAt(target, t, x / size.width));
+      drawing ? path.lineTo(x, py) : path.moveTo(x, py);
+      drawing = true;
     }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = line
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-    if (reveal >= 1) {
-      canvas.drawCircle(
-        Offset(size.width, y(_pitchAt(target, t, 1))),
-        5,
-        Paint()..color = line,
-      );
+    canvas.drawPath(path, stroke);
+    // The "now" dot at the right edge, with a soft halo.
+    final nowPhase = (1 + t) * 2 % 1;
+    if (reveal >= 1 && !(nowPhase > .44 && nowPhase < .5)) {
+      final dot = Offset(size.width - 2, y(_pitchAt(target, t, 1)));
+      canvas.drawCircle(dot, 9, Paint()..color = line.withValues(alpha: .2));
+      canvas.drawCircle(dot, 5, Paint()..color = line);
     }
   }
 
@@ -289,75 +319,86 @@ class _PitchPainter extends CustomPainter {
       old.t != t || old.reveal != reveal || old.band != band;
 }
 
-/// Session results: three bars rising to too low / in range / too high.
+/// Session results: bars easing between two plausible sessions.
 class ResultsArt extends StatelessWidget {
   const ResultsArt({super.key, this.height = 190});
   final double height;
+  static const _a = [18.0, 71.0, 11.0], _b = [9.0, 82.0, 9.0];
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    const shares = [18, 71, 11];
     const labels = ['Too low', 'In range', 'Too high'];
     final tones = [colors.outline, colors.primary, colors.tertiary];
     return LoopingArt(
-      loops: 1,
-      period: const Duration(milliseconds: 1600),
-      builder: (context, t, intro) => _ArtFrame(
-        height: height,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (var i = 0; i < 3; i++)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${(shares[i] * intro).round()}%',
-                          style: text.titleMedium!.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+      period: const Duration(seconds: 6),
+      builder: (context, t, intro) {
+        // Hold each result for a moment, glide smoothly between them.
+        final mix = Curves.easeInOutCubic.transform(
+          ((_breath(t) - .15) / .7).clamp(0, 1),
+        );
+        final shares = [
+          for (var i = 0; i < 3; i++) _a[i] + (_b[i] - _a[i]) * mix,
+        ];
+        return _ArtFrame(
+          height: height,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${(shares[i] * intro).round()}%',
+                            style: text.titleMedium!.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Flexible(
-                          child: FractionallySizedBox(
-                            heightFactor: (.08 + shares[i] / 80) * intro,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: tones[i].withValues(
-                                  alpha: i == 1 ? 1 : .55,
+                          const SizedBox(height: 6),
+                          Flexible(
+                            child: FractionallySizedBox(
+                              heightFactor: (.08 + shares[i] / 90) * intro,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: tones[i].withValues(
+                                    alpha: i == 1 ? 1 : .55,
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
-                                borderRadius: BorderRadius.circular(6),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          labels[i],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall,
-                        ),
-                      ],
+                          const SizedBox(height: 6),
+                          Text(
+                            labels[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-/// A week of practice days lighting up one by one.
+/// A week of practice days lighting up one by one, then fading to start a
+/// new week.
 class StreakArt extends StatelessWidget {
   const StreakArt({super.key, this.height = 190});
   final double height;
@@ -367,10 +408,16 @@ class StreakArt extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     return LoopingArt(
-      loops: 1,
-      period: const Duration(milliseconds: 2200),
+      period: const Duration(seconds: 9),
       builder: (context, t, intro) {
-        final lit = (intro * 6).floor(); // Six of seven days practised.
+        // 0–7: a day lights up each step; 7–8: hold; 8–9: fade out.
+        final s = t * 9;
+        final fade = s < 8 ? 1.0 : 1 - Curves.easeInOut.transform(s - 8);
+        double day(int i) => Curves.easeOutBack
+            .transform(((s - i - .3) / .7).clamp(0, 1))
+            .clamp(0, 1.15);
+        final lit = [for (var i = 0; i < 7; i++) day(i) > .5].where((v) => v);
+        final count = s >= 8 ? 7 : lit.length;
         return _ArtFrame(
           height: height,
           child: Padding(
@@ -382,16 +429,23 @@ class StreakArt extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.local_fire_department_rounded,
-                        color: VoiceLabMark.transPink,
-                        size: 30 + 6 * intro,
+                      Transform.scale(
+                        scale: 1 + .08 * math.sin(t * 9 * _tau) * fade,
+                        child: const Icon(
+                          Icons.local_fire_department_rounded,
+                          color: VoiceLabMark.transPink,
+                          size: 34,
+                        ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        '$lit day streak',
-                        style: text.titleLarge!.copyWith(
-                          fontWeight: FontWeight.w700,
+                      SizedBox(
+                        width: 150,
+                        child: Text(
+                          '$count day streak',
+                          style: text.titleLarge!.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ],
@@ -405,31 +459,41 @@ class StreakArt extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: Column(
                             children: [
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 220),
-                                width: 30,
-                                height: 30,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: i < lit
-                                      ? (i.isEven
-                                            ? VoiceLabMark.transBlue
-                                            : VoiceLabMark.transPink)
-                                      : Colors.transparent,
-                                  border: Border.all(
-                                    color: i < lit
-                                        ? Colors.transparent
-                                        : colors.outlineVariant,
-                                    width: 2,
-                                  ),
+                              SizedBox.square(
+                                dimension: 30,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: colors.outlineVariant,
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
+                                    Opacity(
+                                      opacity: fade * day(i).clamp(0, 1),
+                                      child: Transform.scale(
+                                        scale: day(i),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: i.isEven
+                                                ? VoiceLabMark.transBlue
+                                                : VoiceLabMark.transPink,
+                                          ),
+                                          child: const Icon(
+                                            Icons.check_rounded,
+                                            size: 18,
+                                            color: VoiceLabMark.ink,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                child: i < lit
-                                    ? const Icon(
-                                        Icons.check_rounded,
-                                        size: 18,
-                                        color: VoiceLabMark.ink,
-                                      )
-                                    : null,
                               ),
                               const SizedBox(height: 4),
                               Text(days[i], style: text.bodySmall),
@@ -440,7 +504,7 @@ class StreakArt extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    '${(42 * intro).round()} minutes this week',
+                    '${count * 6} minutes this week',
                     style: text.bodyMedium!.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -455,7 +519,7 @@ class StreakArt extends StatelessWidget {
   }
 }
 
-/// A phone with a lock: everything stays on the device.
+/// A phone with a lock, inside softly breathing rings.
 class PrivacyArt extends StatelessWidget {
   const PrivacyArt({super.key, this.height = 150});
   final double height;
@@ -463,26 +527,26 @@ class PrivacyArt extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return LoopingArt(
-      loops: 3,
-      period: const Duration(milliseconds: 2600),
-      builder: (context, t, intro) {
-        final pulse = .5 + .5 * math.sin(t * 2 * math.pi);
-        return SizedBox(
-          height: height,
-          child: Center(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                for (final r in [1.0, .72])
-                  Container(
-                    width: height * r * (.9 + .1 * pulse),
-                    height: height * r * (.9 + .1 * pulse),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colors.primary.withValues(alpha: .07 * intro),
-                    ),
-                  ),
+      period: const Duration(milliseconds: 3600),
+      builder: (context, t, intro) => SizedBox(
+        height: height,
+        child: Center(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Two rings breathing out of step with each other.
+              for (final (r, offset) in [(1.0, 0.0), (.72, .5)])
                 Container(
+                  width: height * r * (.88 + .12 * _breath(t + offset)),
+                  height: height * r * (.88 + .12 * _breath(t + offset)),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colors.primary.withValues(alpha: .07 * intro),
+                  ),
+                ),
+              Transform.translate(
+                offset: Offset(0, -3 * math.sin(t * _tau)),
+                child: Container(
                   width: height * .42,
                   height: height * .7,
                   decoration: BoxDecoration(
@@ -496,16 +560,16 @@ class PrivacyArt extends StatelessWidget {
                     size: height * .22,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
-/// A notification bell that swings gently.
+/// A notification bell that rings, settles, and rings again.
 class BellArt extends StatelessWidget {
   const BellArt({super.key, this.size = 120});
   final double size;
@@ -513,11 +577,13 @@ class BellArt extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return LoopingArt(
-      loops: 3,
-      period: const Duration(milliseconds: 1800),
+      period: const Duration(milliseconds: 2400),
       builder: (context, t, intro) {
-        // Ring for the first part of each loop, then rest.
-        final ring = t < .45 ? math.sin(t / .45 * 4 * math.pi) * (1 - t) : 0.0;
+        // Ring during the first 40%: a swing that fades in and out smoothly,
+        // so the loop restarts from stillness.
+        final ring = t < .4
+            ? math.sin(t / .4 * 3 * _tau) * math.sin(t / .4 * math.pi)
+            : 0.0;
         return SizedBox.square(
           dimension: size,
           child: Stack(
@@ -529,6 +595,7 @@ class BellArt extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
+                    transform: GradientRotation(t * _tau),
                     colors: [
                       VoiceLabMark.transBlue.withValues(alpha: .35),
                       VoiceLabMark.transPink.withValues(alpha: .35),
@@ -537,7 +604,7 @@ class BellArt extends StatelessWidget {
                 ),
               ),
               Transform.rotate(
-                angle: ring * .35,
+                angle: ring * .32,
                 alignment: const Alignment(0, -.8),
                 child: Icon(
                   Icons.notifications_rounded,
@@ -553,14 +620,13 @@ class BellArt extends StatelessWidget {
   }
 }
 
-/// Bars bouncing in the flag colours, for the final page.
+/// Bars bouncing in the flag colours with twinkling sparkles.
 class CelebrationArt extends StatelessWidget {
   const CelebrationArt({super.key, this.size = 150});
   final double size;
   @override
   Widget build(BuildContext context) => LoopingArt(
-    loops: 3,
-    period: const Duration(milliseconds: 1500),
+    period: const Duration(milliseconds: 2400),
     builder: (context, t, intro) => SizedBox.square(
       dimension: size,
       child: CustomPaint(painter: _CelebrationPainter(t, intro)),
@@ -571,46 +637,42 @@ class CelebrationArt extends StatelessWidget {
 class _CelebrationPainter extends CustomPainter {
   _CelebrationPainter(this.t, this.intro);
   final double t, intro;
+  static const tones = [
+    VoiceLabMark.transBlue,
+    VoiceLabMark.transPink,
+    Color(0xFFB8C0CC),
+    VoiceLabMark.transPink,
+    VoiceLabMark.transBlue,
+  ];
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    const tones = [
-      VoiceLabMark.transBlue,
-      VoiceLabMark.transPink,
-      VoiceLabMark.white,
-      VoiceLabMark.transPink,
-      VoiceLabMark.transBlue,
-    ];
-    // Sparkles bursting outward.
-    for (var i = 0; i < 14; i++) {
-      final a = i / 14 * 2 * math.pi;
+    // Sparkles orbiting and twinkling. 15 sparkles with a 5-colour pattern
+    // turn a third of the way round per loop, so each loop ends exactly
+    // where the next begins.
+    for (var i = 0; i < 15; i++) {
+      final a = (i / 15 + t / 3) * _tau;
       final r = size.width * (.28 + .2 * intro);
       final p = c + Offset(math.cos(a), math.sin(a)) * r;
+      final twinkle = _breath(t * 2 + i / 5);
       canvas.drawCircle(
         p,
-        2.5 + 1.5 * math.sin((t + i / 14) * 2 * math.pi),
-        Paint()..color = tones[i % 5].withValues(alpha: .9 * intro),
+        1.5 + 2.5 * twinkle,
+        Paint()
+          ..color = tones[i % 5].withValues(alpha: (.4 + .6 * twinkle) * intro),
       );
     }
     final w = size.width * .07;
     for (var i = 0; i < 5; i++) {
-      final h =
-          size.height *
-          (.18 +
-              .2 *
-                  (.5 +
-                      .5 * math.sin((t + (i - 2).abs() * .16) * 2 * math.pi))) *
-          intro;
+      final d = (i - 2).abs();
+      final h = size.height * (.2 + .18 * _breath(t * 2 - d * .15)) * intro;
       final x = c.dx + (i - 2) * w * 1.7 - w / 2;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTRB(x, c.dy - h, x + w, c.dy + h),
           Radius.circular(w / 2),
         ),
-        Paint()
-          ..color = tones[i] == VoiceLabMark.white
-              ? const Color(0xFFB8C0CC)
-              : tones[i],
+        Paint()..color = tones[i],
       );
     }
   }
