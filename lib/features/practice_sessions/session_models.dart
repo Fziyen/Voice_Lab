@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import '../../core/models/analysis_frame.dart';
+import '../../core/models/resonance.dart';
 
 enum SessionDisplay { pitch, resonance, spectrogram, all, reading, custom }
 
@@ -164,6 +165,9 @@ class PitchDistribution {
   final durations = <int>[0, 0, 0];
   final histogram = List<int>.filled(5351, 0); // 65..600 at 0.1 Hz
   int lastEnd = 0, formantUs = 0, rows = 0;
+
+  /// Vowel-normalised resonance shift of every voiced formant frame.
+  final resonanceShifts = <double>[];
   double weighted = 0;
   double? minimum, maximum;
   int get voicedUs => durations.fold(0, (a, b) => a + b);
@@ -196,6 +200,8 @@ class PitchDistribution {
         fs[0] < fs[1] &&
         fs[1] < fs[2]) {
       formantUs += span;
+      final shift = Resonance.shift(fs);
+      if (shift != null) resonanceShifts.add(shift);
     }
   }
 
@@ -235,7 +241,10 @@ class PitchDistribution {
     'median_hz': median,
     'minimum_hz': minimum,
     'maximum_hz': maximum,
+    // Key name kept from earlier versions so old sessions still read.
     'experimental_formant_us': formantUs,
+    'resonance_shift': Resonance.median(resonanceShifts),
+    'resonance_frames': resonanceShifts.length,
     'rows': rows,
     'hz_histogram_1': histogram1Hz,
   };

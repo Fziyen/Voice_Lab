@@ -10,6 +10,7 @@ import '../../core/models/voice_preferences.dart';
 import '../live_analysis/analysis_view_source.dart';
 import '../live_analysis/analysis_charts.dart';
 import '../live_analysis/formant_history_chart.dart';
+import '../live_analysis/resonance_meter.dart';
 import '../guided_vowels/guided_vowel_panel.dart';
 import 'session_models.dart';
 
@@ -96,13 +97,13 @@ class SessionGraphs extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PanelHeading(
-              title: 'Resonance • experimental',
+              title: 'Resonance',
               icon: Icons.waves_rounded,
               trailing: ExpandGraphButton(
                 tooltip: 'Expand resonance graph',
                 onPressed: () => openFullScreenGraph(
                   context,
-                  title: 'Resonance • experimental',
+                  title: 'Resonance',
                   chart: (height) => FormantHistoryChart(
                     controller: source,
                     expanded: true,
@@ -111,6 +112,9 @@ class SessionGraphs extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 8),
+            LiveResonanceMeter(source: source, goal: preferences.goal),
+            const SizedBox(height: 14),
             FormantValues(
               formants: f?.formants,
               retainMissing: retainMissing,
@@ -122,12 +126,12 @@ class SessionGraphs extends StatelessWidget {
                   ? source.active
                         ? 'Unavailable • insufficient supported signal'
                         : 'Unavailable • microphone off'
-                  : 'Estimated • confidence has not been validated',
+                  : 'Measured • from the last voiced moment',
               sizingTexts: formantSignalStates,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const Text(
-              'Estimated formants vary with vowels. Free speech has no validated resonance score or baseline comparison.',
+              'F1–F3 change with every vowel; the meter above compares fairly across vowels.',
             ),
             FormantHistoryChart(
               controller: source,

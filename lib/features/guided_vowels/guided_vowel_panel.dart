@@ -104,7 +104,7 @@ class _GuidedVowelPanelState extends State<GuidedVowelPanel> {
         ),
         const SizedBox(height: 20),
         Text(
-          'Selected /$vowel/ • ${formants == null ? 'Waiting for supported estimates' : 'Experimental estimates'}',
+          'Selected /$vowel/ • ${formants == null ? 'Waiting for supported estimates' : 'Measured'}',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -129,7 +129,7 @@ class _GuidedVowelPanelState extends State<GuidedVowelPanel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Estimate steadiness (experimental)',
+                  'Estimate steadiness',
                   style: Theme.of(
                     context,
                   ).textTheme.labelMedium!.copyWith(color: colors.secondary),

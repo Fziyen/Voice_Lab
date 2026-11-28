@@ -87,5 +87,5 @@ const pitchSignalStates = [
 const formantSignalStates = [
   'Unavailable • insufficient supported signal',
   'Unavailable • microphone off',
-  'Estimated • confidence has not been validated',
+  'Measured • from the last voiced moment',
 ];

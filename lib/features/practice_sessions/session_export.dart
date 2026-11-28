@@ -78,8 +78,8 @@ Future<Uint8List> buildSessionExport(
       'Voice Lab practice session export.\n\n'
       'recording.wav  16-bit PCM audio of the full session.\n'
       'session.json   name, notes, time and the stored on-device summary.\n\n'
-      'Pitch statistics describe this recording only; resonance values are\n'
-      'experimental. This file contains your voice: share it with care.\n',
+      'Pitch and resonance statistics describe this recording only.\n'
+      'This file contains your voice: share it with care.\n',
     );
     final archive = Archive()
       ..addFile(ArchiveFile('recording.wav', wavBytes.length, wavBytes))

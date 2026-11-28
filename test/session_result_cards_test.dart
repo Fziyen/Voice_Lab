@@ -90,7 +90,12 @@ void main() {
     }
     expect(find.text('33.1%'), findsOneWidget);
     expect(find.text('2.22 s', findRichText: true), findsOneWidget);
-    expect(find.text('Experimental'), findsOneWidget);
+    // Sessions saved before the meter existed say so instead of guessing.
+    expect(
+      find.text('Recorded before the resonance meter existed'),
+      findsOneWidget,
+    );
+    expect(find.text('Experimental'), findsNothing);
     expect(find.text('Voiced time'), findsNothing);
     expect(find.text('Pitch boundaries'), findsNothing);
     expect(find.text('Formant ceiling'), findsNothing);
@@ -112,10 +117,7 @@ void main() {
     expect(find.text('test-engine-1'), findsOneWidget);
     expect(find.text('5 kHz'), findsOneWidget);
     expect(find.text('50 / 20 ms'), findsOneWidget);
-    expect(
-      find.textContaining('unavailable pending human validation'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('1,668 recordings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -141,7 +143,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text('No suitable formant estimates in this recording.'),
+      find.text('No clear vowels were measured in this recording.'),
       findsOneWidget,
     );
     expect(find.text('0.0 Hz', findRichText: true), findsNothing);
@@ -275,4 +277,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a session resonance reading shows on the meter', (tester) async {
+    _viewport(tester, const Size(390, 844));
+    final summary = _summary()
+      ..['resonance_shift'] = 0.076
+      ..['resonance_frames'] = 120;
+    await tester.pumpWidget(_cards(_session(summary)));
+    expect(find.text('61'), findsOneWidget);
+    expect(find.textContaining('Brighter'), findsWidgets);
+    expect(find.text('Typical feminine'), findsOneWidget);
+    expect(find.text('Typical masculine'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    final none = _summary()
+      ..['resonance_shift'] = null
+      ..['resonance_frames'] = 3;
+    await tester.pumpWidget(_cards(_session(none)));
+    expect(find.text('Not enough clear vowels for a reading'), findsOneWidget);
+  });
 }

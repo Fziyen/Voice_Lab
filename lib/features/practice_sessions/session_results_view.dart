@@ -195,6 +195,7 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                           );
                           final resonance = ResonanceResultCard(
                             session: s,
+                            goal: widget.preferences.goal,
                             onReview: () => review(SessionDisplay.resonance),
                           );
                           if (constraints.maxWidth >= 760 &&

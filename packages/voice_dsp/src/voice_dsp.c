@@ -10,7 +10,7 @@
 #define RAW_WINDOW 9600
 #define ORDER 18
 struct vd_state {
-  int rate, arate, frame, hop, fill, since, stable, order, lpc_frame, diagnostic_ready;
+  int rate, arate, frame, hop, fill, since, stable, order, lpc_frame, diagnostic_ready, auto_order;
   vd_diagnostics diagnostics;
   vd_phonation phonation;
   double hann[MAX_FRAME];
@@ -35,6 +35,7 @@ vd_state *vd_create_config(int32_t rate, float ceiling, int32_t order, float win
   s->arate = (int)lround(2 * ceiling);
   s->frame = s->arate / 20; s->hop = s->arate / 50;
   s->order = order ? order : 2+s->arate/1000;
+  s->auto_order = order == 0;
   s->lpc_frame = (int)floor(s->arate*(double)window_ms/1000);
   for (int i=0;i<s->frame;++i) s->hann[i]=0.5-0.5*cos(2*PI*i/(s->frame-1));
   vd_reset(s); return s;
@@ -160,13 +161,100 @@ static float pitch(vd_state *s, float *periodicity) {
   }
   *periodicity=0; return 0;
 }
-/* Autocorrelation LPC + spectral envelope peaks, rather than raw FFT peaks.
+/* A voice has a rich harmonic series shaped by the vocal tract; tones with a
+ * handful of partials (with or without noise) have no formants at all, but
+ * LPC would still place poles on their partials. Count distinct harmonics of
+ * f0 up to 3.5 kHz that stand >= 6 dB above the dips either side and within
+ * 35 dB of the strongest bin; at least five are needed (four at very high
+ * pitch, where fewer fit below 3.5 kHz). */
+static int voice_like(const vd_result *r) {
+  if (r->f0_hz<=0) return 0;
+  double binhz=(double)r->analysis_rate/FFT, top=-200;
+  for (int i=1;i<VD_BINS;++i) if (r->spectrum_db[i]>top) top=r->spectrum_db[i];
+  int nmax=(int)floor(3500/r->f0_hz), count=0;
+  if (nmax<5) return 0;
+  for (int k=1;k<=nmax;++k) {
+    double centre=k*r->f0_hz/binhz, half=0.5*r->f0_hz/binhz;
+    int lo=(int)floor(centre-2), hi=(int)ceil(centre+2);
+    if (lo<1 || hi>=VD_BINS-1) break;
+    double peak=-200; for (int i=lo;i<=hi;++i) if (r->spectrum_db[i]>peak) peak=r->spectrum_db[i];
+    int a=(int)lround(centre-half), b=(int)lround(centre+half);
+    if (a<1) a=1; if (b>=VD_BINS) b=VD_BINS-1;
+    double left=r->spectrum_db[a], right=r->spectrum_db[b];
+    for (int i=a;i<lo;++i) if (r->spectrum_db[i]<left) left=r->spectrum_db[i];
+    for (int i=hi+1;i<=b;++i) if (r->spectrum_db[i]<right) right=r->spectrum_db[i];
+    if (peak-fmax(left,right)>=6 && peak>=top-35) ++count;
+  }
+  int need=nmax-1<5 ? nmax-1 : 5;
+  return count>=need;
+}
+/* Roots of the LPC polynomial: z^p + a1 z^(p-1) + ... + ap, found with
+ * Laguerre's method and deflation, then polished on the full polynomial.
+ * Returns the number of roots found (p on success). */
+typedef struct { double re, im; } vd_cpx;
+static vd_cpx c_add(vd_cpx a, vd_cpx b) { return (vd_cpx){a.re+b.re, a.im+b.im}; }
+static vd_cpx c_sub(vd_cpx a, vd_cpx b) { return (vd_cpx){a.re-b.re, a.im-b.im}; }
+static vd_cpx c_mul(vd_cpx a, vd_cpx b) { return (vd_cpx){a.re*b.re-a.im*b.im, a.re*b.im+a.im*b.re}; }
+static vd_cpx c_div(vd_cpx a, vd_cpx b) {
+  double d=b.re*b.re+b.im*b.im; if (d<1e-300) d=1e-300;
+  return (vd_cpx){(a.re*b.re+a.im*b.im)/d, (a.im*b.re-a.re*b.im)/d};
+}
+static double c_abs(vd_cpx a) { return hypot(a.re, a.im); }
+static vd_cpx c_sqrt(vd_cpx a) {
+  double m=c_abs(a); double r=sqrt(fmax(0,(m+a.re)/2)), i=sqrt(fmax(0,(m-a.re)/2));
+  return (vd_cpx){r, a.im<0 ? -i : i};
+}
+/* c[0..m] ascending powers. Refines *x towards a root. */
+static int laguerre(const vd_cpx *c, int m, vd_cpx *x) {
+  static const double frac[9]={0,.5,.25,.75,.13,.38,.62,.88,1};
+  for (int iter=1; iter<=80; ++iter) {
+    vd_cpx b=c[m], d={0,0}, f={0,0};
+    double err=c_abs(b), ax=c_abs(*x);
+    for (int j=m-1;j>=0;--j) {
+      f=c_add(c_mul(*x,f),d); d=c_add(c_mul(*x,d),b); b=c_add(c_mul(*x,b),c[j]);
+      err=c_abs(b)+ax*err;
+    }
+    if (c_abs(b)<=err*1e-14) return 1;
+    vd_cpx g=c_div(d,b), g2=c_mul(g,g), h=c_sub(g2,c_mul((vd_cpx){2,0},c_div(f,b)));
+    vd_cpx sq=c_sqrt(c_mul((vd_cpx){m-1,0},c_sub(c_mul((vd_cpx){m,0},h),g2)));
+    vd_cpx gp=c_add(g,sq), gm=c_sub(g,sq);
+    if (c_abs(gp)<c_abs(gm)) gp=gm;
+    vd_cpx dx = fmax(c_abs(gp),0)>0 ? c_div((vd_cpx){m,0},gp)
+        : (vd_cpx){(1+ax)*cos(iter),(1+ax)*sin(iter)};
+    vd_cpx x1=c_sub(*x,dx);
+    if (x->re==x1.re && x->im==x1.im) return 1;
+    if (iter%10) *x=x1; else *x=c_sub(*x,c_mul((vd_cpx){frac[iter/10],0},dx));
+  }
+  return 0;
+}
+static int lpc_roots(const double *a, int p, vd_cpx *roots) {
+  vd_cpx c[ORDER+1], w[ORDER+1];
+  for (int i=0;i<=p;++i) { c[i]=(vd_cpx){a[p-i],0}; w[i]=c[i]; }
+  for (int j=p;j>=1;--j) {
+    vd_cpx x={.9*cos(PI*(j-.5)/p),.9*sin(PI*(j-.5)/p)};
+    if (!laguerre(w,j,&x)) return 0;
+    if (fabs(x.im)<=2e-12*fabs(x.re)) x.im=0;
+    roots[j-1]=x;
+    vd_cpx b=w[j];
+    for (int k=j-1;k>=0;--k) { vd_cpx t2=w[k]; w[k]=b; b=c_add(c_mul(x,b),t2); }
+  }
+  for (int j=0;j<p;++j) if (!laguerre(c,p,&roots[j])) return 0;
+  return p;
+}
+/* Autocorrelation LPC; formants from the LPC poles (Experimental note kept
+ * in docs). The envelope and its peaks are still computed for diagnostics.
  * Experimental: order depends on analysis rate; 50Hz pre-emphasis; Hamming.
  * Reject low prediction residual, weak/broad peaks, implausible triples.
  * Grid bandwidth is an envelope estimate, not a fitted pole bandwidth. */
 static int formants(vd_state *s, vd_result *r) {
-  int order=s->order, n=s->lpc_frame, start=(s->frame-n)/2;
+  /* Automatic order follows the measured pitch, not any assumption about the
+   * speaker: above 160 Hz the harmonics are sparse enough that the usual
+   * order (2 + rate/1000) fits individual harmonics as false resonances, so
+   * two fewer coefficients are used. Validated on the Hillenbrand corpus. */
+  int order=s->auto_order && r->f0_hz>=160 ? s->order-2 : s->order;
+  int n=s->lpc_frame, start=(s->frame-n)/2;
   vd_diagnostics *d=&s->diagnostics;
+  d->lpc_order=order;
   d->status=VD_LPC_LOW_ENERGY;
   double x[MAX_FRAME], ac[ORDER+1]={0}, a[ORDER+1]={1}, tmp[ORDER+1];
   double pre=exp(-2*PI*50/s->arate), mean=0;
@@ -221,8 +309,36 @@ static int formants(vd_state *s, vd_result *r) {
     if (count && i*10-found[count-1]<150) continue;
     found[count++]=(float)(i*10);
   }
-  if (count!=3 || found[0]>1200 || found[1]>3500 || found[2]>5000) return 0;
-  r->f1_hz=found[0]; r->f2_hz=found[1]; r->f3_hz=found[2]; d->status=VD_LPC_READY; return 1;
+  (void)found; (void)count;
+  /* Pole-based selection: resonances are the LPC poles in the upper half
+   * plane. Poles separate formants that merge into one envelope peak (close
+   * F1/F2 in back vowels, high voices), and give a real bandwidth. Keep
+   * narrow resonances (bandwidth <= 500 Hz) between 90 Hz and the ceiling,
+   * ordered by frequency; a candidate within 1.15 x F0 of the bottom is the
+   * voice source, not a formant. Then require a plausible ordered triple. */
+  vd_cpx roots[ORDER];
+  if (lpc_roots(a,order,roots)!=order) return 0;
+  double pf[ORDER]; int pc=0;
+  double source=r->f0_hz>0 ? 1.15*r->f0_hz : 0;
+  for (int i=0;i<order;++i) {
+    if (roots[i].im<=0) continue;
+    double mag=c_abs(roots[i]);
+    if (mag<=0 || mag>=1) continue;
+    double freq=atan2(roots[i].im,roots[i].re)*s->arate/(2*PI);
+    double bw=-log(mag)*s->arate/PI;
+    if (freq<90 || freq>s->ceiling-50 || bw>500 || freq<source) continue;
+    pf[pc++]=freq;
+  }
+  for (int i=1;i<pc;++i) { double v=pf[i]; int j=i-1; while (j>=0 && pf[j]>v) { pf[j+1]=pf[j]; --j; } pf[j+1]=v; }
+  float picked[3]; int n3=0;
+  for (int i=0;i<pc && n3<3;++i) {
+    if (n3==0 && (pf[i]<150 || pf[i]>1200)) continue;
+    if (n3 && pf[i]-picked[n3-1]<100) continue;
+    picked[n3++]=(float)pf[i];
+  }
+  if (n3!=3 || picked[1]>3500 || picked[2]>5000) return 0;
+  r->f1_hz=roundf(picked[0]); r->f2_hz=roundf(picked[1]); r->f3_hz=roundf(picked[2]);
+  d->status=VD_LPC_READY; return 1;
 }
 /* Exact-frequency Hann DFT, recurrence avoids per-sample trig/allocation. */
 static double harmonic_amplitude(vd_state *s, double frequency, double mean) {
@@ -343,7 +459,11 @@ static void analyse(vd_state *s, vd_result *r, int64_t centre) {
   s->previous_pitch=f;
   if (s->stable<2) { r->flags|=VD_UNVOICED; return; }
   r->f0_hz=f;
-  if (s->stable>=4 && r->periodicity>0.9 && formants(s,r)) r->flags&=~VD_FORMANTS_UNAVAILABLE;
+  /* Formants need a steady pitch (2 agreeing frames), clear periodicity and a
+   * voice-like harmonic series. Two frames rather than four keeps short
+   * spoken vowels measurable (Hillenbrand corpus: coverage 28%->71% men). */
+  if (s->stable>=2 && r->periodicity>0.9 && voice_like(r) && formants(s,r))
+    r->flags&=~VD_FORMANTS_UNAVAILABLE;
   phonation(s,r);
 }
 /* Streaming windowed-sinc resampler. 96 input taps, Blackman window,

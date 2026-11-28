@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 import 'voice_dsp_bindings_generated.dart' as native;
 
-const dspEngineVersion = 'voice_dsp 0.0.4 / C ABI v1';
+const dspEngineVersion = 'voice_dsp 0.1.0 / C ABI v1';
 const phonationAlgorithmVersion = 'phonation-v1';
 
 /// Copied LPC diagnostic peak. Envelope width is NOT a fitted pole bandwidth.

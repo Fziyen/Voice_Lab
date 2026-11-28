@@ -58,6 +58,20 @@ Future<List<List<AnalysisFrame>>> _syntheticSpeech() async {
   final n = (rate * seconds).round();
   final pcm = ByteData(n * 2);
   var phase = 0.0;
+  // A vocal tract: three formant resonators for an open vowel, 6% brighter
+  // than the adult average, so formants and the resonance meter look real.
+  const formants = [700.0 * 1.06, 1220.0 * 1.06, 2600.0 * 1.06];
+  const bandwidths = [90.0, 110.0, 160.0];
+  final b1 = <double>[], b2 = <double>[], gain = <double>[];
+  for (var k = 0; k < 3; k++) {
+    final r = math.exp(-math.pi * bandwidths[k] / rate);
+    b1.add(2 * r * math.cos(2 * math.pi * formants[k] / rate));
+    b2.add(-r * r);
+    gain.add(1 - b1[k] - b2[k]);
+  }
+  final y1 = [0.0, 0.0, 0.0], y2 = [0.0, 0.0, 0.0];
+  var peak = 1e-9;
+  final raw = Float64List(n);
   for (var i = 0; i < n; i++) {
     final t = i / rate;
     final voiced = (t % 1.9) < 1.55;
@@ -71,11 +85,22 @@ Future<List<List<AnalysisFrame>>> _syntheticSpeech() async {
     phase += 2 * math.pi * f0 / rate;
     var v = 0.0;
     if (voiced) {
-      for (var h = 1; h <= 8; h++) {
-        v += math.sin(h * phase) / (h * 1.3);
+      // A glottal-like source: many harmonics, falling 12 dB per octave.
+      for (var h = 1; h * f0 < 4500; h++) {
+        v += math.sin(h * phase) / (h * h);
       }
     }
-    pcm.setInt16(i * 2, (v * .2 * 32767).round(), Endian.little);
+    for (var k = 0; k < 3; k++) {
+      final out = gain[k] * v + b1[k] * y1[k] + b2[k] * y2[k];
+      y2[k] = y1[k];
+      y1[k] = out;
+      v = out;
+    }
+    raw[i] = v;
+    peak = math.max(peak, v.abs());
+  }
+  for (var i = 0; i < n; i++) {
+    pcm.setInt16(i * 2, (raw[i] / peak * .5 * 32767).round(), Endian.little);
   }
   final worker = await AnalysisWorker.create(
     const CaptureFormat(rate, 1, 'Synthetic preview voice'),

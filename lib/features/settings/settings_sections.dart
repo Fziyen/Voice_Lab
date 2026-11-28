@@ -299,7 +299,7 @@ class VoiceSettingsScreen extends StatelessWidget {
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Show formant tracks'),
-            subtitle: const Text('Experimental dots over the spectrogram'),
+            subtitle: const Text('Formant dots over the spectrogram'),
             value: preferences.showFormants,
             onChanged: onFormantsChanged,
           ),
@@ -428,7 +428,7 @@ class VoiceSettingsScreen extends StatelessWidget {
                   'Pitch: YIN on a 50 ms window every 20 ms, 65–600 Hz. Pitches above 600 Hz are reported as unavailable rather than an octave low.',
                   'Pitch line: every 20 ms frame is drawn. A segment starts once two frames agree; a 3-frame median removes isolated octave errors and 25 ms smoothing removes jitter. Jumps over seven semitones need three consistent frames. Gaps up to 150 ms are bridged; longer pauses break the line.',
                   'Numeric readouts update every 0.5 s and hold the last value for up to 1.5 s during pauses. Stop, clipping and capture loss clear immediately.',
-                  'Resonance: experimental LPC formants with a 5 kHz ceiling. Formants are acoustic estimates, not measures of gender or vocal size. Periodicity is an uncalibrated statistic, not a confidence percentage.',
+                  'Resonance: formants from the poles of a pitch-adaptive LPC model (5 kHz ceiling), only on voice-like frames. Validated on 1,668 Hillenbrand (1995) recordings: 90–98% within 10% of hand-checked values. The meter is a vowel-normalised log-mean shift (12 vowel templates), median of the last 3 s. Formants describe sound, not gender or vocal size. Periodicity is an uncalibrated statistic, not a confidence percentage.',
                   'Live input uses the system default microphone.',
                   'Keyboard: Tab / Shift+Tab move between controls. In recording review, Alt+P plays or pauses and Alt+Left/Right seeks 15 seconds.',
                 ]) ...[

@@ -1,9 +1,14 @@
-# Resonance research decisions — 2026-10-11
+# Resonance research decisions
 
-Production remains experimental F1/F2/F3 + actual STFT + selected-vowel context.
-There is no resonance, gender, vocal-size, passing or improvement score. Current
-evidence is synthetic only. [Formant failures](FORMANT_VALIDATION.md) constrain
-any higher-level interpretation before UI claims can be expanded.
+**Update 2026-11-28:** formants are now validated on 1,668 human recordings and the
+app shows a vowel-normalised resonance meter (log-mean formant shift against 12
+vowel templates). Method, results and limits: [FORMANT_VALIDATION.md](FORMANT_VALIDATION.md).
+It is a description of sound, not a gender, vocal-size, passing or improvement
+score. The 2026-10-11 decisions below are kept for context; the comparison table's
+"formant ratios or frequency normalization" row is the approach now used, and the
+other approaches remain research-only.
+
+## 2026-10-11 decisions
 
 ## Candidate comparison approaches
 

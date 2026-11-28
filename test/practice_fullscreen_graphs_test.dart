@@ -38,7 +38,7 @@ void main() {
     ),
     (
       'Expand resonance graph',
-      'Resonance • experimental',
+      'Resonance',
       (Widget w) => w is FormantHistoryChart,
     ),
     (

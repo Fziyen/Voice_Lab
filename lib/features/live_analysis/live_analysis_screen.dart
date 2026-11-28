@@ -9,6 +9,7 @@ import '../pitch_match/pitch_match_panel.dart';
 import '../pitch_match/pitch_match_logic.dart';
 import '../settings/settings_sections.dart';
 import 'formant_history_chart.dart';
+import 'resonance_meter.dart';
 import '../../core/audio/record_audio_capture_service.dart';
 import '../../core/models/voice_preferences.dart';
 import '../guided_vowels/guided_vowel_panel.dart';
@@ -383,13 +384,9 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
                 )
               : null,
         ),
-        const SizedBox(height: 8),
-        StatusPill(
-          label: 'Experimental',
-          icon: Icons.science_outlined,
-          color: Theme.of(context).colorScheme.tertiary,
-        ),
         if (readouts) ...[
+          const SizedBox(height: 12),
+          LiveResonanceMeter(source: controller, goal: voiceGoal),
           const SizedBox(height: 14),
           ListenableBuilder(
             listenable: controller,
@@ -412,7 +409,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
                       ? controller.active
                             ? 'Unavailable • insufficient supported signal'
                             : 'Unavailable • microphone off'
-                      : 'Estimated • confidence has not been validated',
+                      : 'Measured • from the last voiced moment',
                   sizingTexts: formantSignalStates,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -491,7 +488,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
             ),
             const SizedBox(height: 8),
             Text(
-              '0–5 kHz • −90 to −15 dBFS${showFormants ? ' • amber formant dots (experimental)' : ''}',
+              '0–5 kHz • −90 to −15 dBFS${showFormants ? ' • amber formant dots' : ''}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -506,7 +503,8 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         paragraphs: [
           'Pitch is how high or low your voice sounds, measured as the frequency your vocal folds vibrate at. The line shows the last eight seconds; it breaks where you pause.',
           'The coloured bands are rough practice guides, not a verdict on anyone\'s voice. Set your own range in Settings.',
-          'Resonance (F1–F3) is experimental. It depends heavily on which vowel you say and on your microphone, so compare the same vowel only — Guided vowels helps with that.',
+          'Resonance is how bright or dark your voice sounds, from the first three formants (F1–F3). The meter compares fairly across vowels by matching each sound to the closest of 12 vowel patterns, then measuring how far your formants sit above or below it. It uses the last three seconds of speech, so keep talking or hold a vowel.',
+          'Tested on 1,668 recordings of men, women and children: when a reading is shown, 90–98% of formants are within 10% of hand-checked measurements. The "typical" marks are adult averages from that study. Use the same microphone and a quiet room for fair comparisons.',
           'All analysis happens on this device. Live analysis is never saved.',
         ],
       ),
@@ -848,7 +846,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
           child: Text(
-            '−90 to −15 dBFS${showFormants ? ' • amber formant dots (experimental)' : ''}',
+            '−90 to −15 dBFS${showFormants ? ' • amber formant dots' : ''}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
@@ -869,13 +867,20 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
             ),
             Expanded(
               child: Text(
-                'Resonance • experimental',
+                'Resonance',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
           ],
         ),
       ),
+      // The meter only when the graph keeps most of the screen.
+      if (MediaQuery.sizeOf(context).height >= 560 &&
+          MediaQuery.textScalerOf(context).scale(1) <= 1.5)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: LiveResonanceMeter(source: controller, goal: voiceGoal),
+        ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: ListenableBuilder(

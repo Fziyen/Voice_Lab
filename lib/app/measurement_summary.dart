@@ -42,7 +42,7 @@ class MeasurementSummaryButton extends StatelessWidget {
                       ? source.active
                             ? 'Microphone active.'
                             : 'Microphone inactive.'
-                      : 'Recorded audio position: ${(source.timelineUs! / 1000000).toStringAsFixed(2)} seconds.'}\n\n$pitch${f == null ? '' : '\nPeriodicity: ${f.periodicity.toStringAsFixed(2)} — uncalibrated reliability statistic.'}\n\n$formants\n\nSpectrogram: frequency magnitudes from 0 to 5,000 hertz. ${f == null ? 'Current spectral measurement unavailable.' : 'Current spectral measurement available.'}\n\nFormants are experimental vowel-related estimates. Missing values are unavailable. This snapshot stays fixed while you read.',
+                      : 'Recorded audio position: ${(source.timelineUs! / 1000000).toStringAsFixed(2)} seconds.'}\n\n$pitch${f == null ? '' : '\nPeriodicity: ${f.periodicity.toStringAsFixed(2)} — uncalibrated reliability statistic.'}\n\n$formants\n\nSpectrogram: frequency magnitudes from 0 to 5,000 hertz. ${f == null ? 'Current spectral measurement unavailable.' : 'Current spectral measurement available.'}\n\nFormants are vowel-related resonance frequencies measured from your voice. Missing values are unavailable. This snapshot stays fixed while you read.',
                 ),
               ],
             ),

@@ -39,7 +39,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - **Pitch**: a large live readout (Hz plus the nearest note) and an eight-second pitch graph with a dot for every detected pitch, joined by a line. It shows whether you're below, in or above your range.
 - **Graphs that use the whole screen**: in practice and expanded views the pitch graph runs edge to edge, with faint Hz labels inside it and a line every 50 Hz (25 or 100 Hz in Settings). Small graphs use a line every 100 Hz.
 - **Bands that stop**: the feminine guide ends around 280 Hz and the masculine guide starts around 85 Hz; pitches beyond them aren't labelled as either.
-- **Resonance (experimental)**: estimated F1, F2 and F3 formant tracks over time.
+- **Resonance meter**: one darker ↔ brighter reading (0–100) from your formants, compared fairly across vowels, with typical masculine and feminine marks. F1, F2 and F3 and their tracks over time are underneath. Tested on 1,668 human recordings (see [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md)).
 - **Spectrogram**: your sound from 0 to 5 kHz, with optional formant dots on top.
 - **Expand any graph** (pitch, resonance or spectrogram) to full screen while the microphone keeps running.
 
@@ -215,7 +215,8 @@ docs/                       # Specification, research, validation reports, scree
 1. **Capture**: microphone PCM arrives through an interchangeable capture adapter and is buffered, with gaps detected rather than hidden.
 2. **Analyse**: a background isolate feeds 10 ms slices to the shared **C engine** (`packages/voice_dsp`):
    - **Pitch (F0)**: YIN with alias rejection, about 49 frames per second, 65–600 Hz.
-   - **Formants**: LPC estimates of F1–F3 (experimental).
+   - **Formants**: F1–F3 from the poles of a pitch-adaptive LPC model, only on voice-like frames.
+   - **Resonance**: each formant triple is matched to the closest of 12 vowel patterns; the meter shows how far your formants sit above or below it (median of the last 3 s).
    - **Spectrum**: Hann-windowed STFT for the spectrogram.
 3. **Smooth**: the pitch line needs two agreeing frames to start, then gets a three-frame median and light smoothing. Big jumps need confirming. The line breaks at real pauses instead of joining across silence.
 4. **Display**: graphs scroll on a shared display clock and use the same scales, axis numbers and styling everywhere. Readouts update about twice a second so they stay readable.
@@ -229,7 +230,7 @@ More detail: [`docs/architecture.md`](docs/architecture.md) · [`docs/dsp-valida
 
 - **Pitch** is how fast your vocal folds vibrate. It's one part of how a voice is heard, not the whole picture.
 - **Pitch ranges and bands** (lower / middle / higher, or "your target") are editable practice guides. They describe frequency, **not gender or identity**.
-- **Resonance (formants)** changes a lot with the vowel you say and with your microphone. Compare the same vowel only; *Guided vowels* helps with that.
+- **Resonance** describes how bright or dark the sound is. The meter adjusts for which vowel you say, but your microphone and room still matter, so compare readings made the same way. The typical marks are adult averages from a research study, not targets.
 - **Missing values are left blank on purpose.** Silence, clipping, noise or uncertain estimates are never filled in with a guess.
 - If an exercise feels uncomfortable, stop. Never force or strain your voice.
 
@@ -243,6 +244,7 @@ More detail: [`docs/architecture.md`](docs/architecture.md) · [`docs/dsp-valida
 | [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md) | Change log, verification results and open issues |
 | [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) | Accessibility approach and checks |
 | [`docs/PRACTICE_SESSIONS.md`](docs/PRACTICE_SESSIONS.md) | Recording, analysis and replay design |
+| [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) | How formants and the resonance meter were validated on human speech |
 | [`docs/RESONANCE_RESEARCH.md`](docs/RESONANCE_RESEARCH.md) | Background on formants and their limits |
 | [`docs/PLATFORM_COMPATIBILITY.md`](docs/PLATFORM_COMPATIBILITY.md) | Per-platform build and microphone status |
 | [`docs/RELEASING.md`](docs/RELEASING.md) | Step-by-step App Store and Google Play release guide |
@@ -260,7 +262,7 @@ Voice Lab is under active development.
 - ✅ Release-ready configuration for the App Store and Google Play (`dev.fziyen.voicelab`). Release Android App Bundle and iOS release builds verified; see [`docs/RELEASING.md`](docs/RELEASING.md) for the signing and upload steps.
 - ⏳ Windows is a target but hasn't been built yet (it needs a Windows host with Visual Studio C++).
 - ⚠️ Accuracy has been measured on synthetic voices only. Real-voice and real-microphone validation is still open.
-- ⚠️ Resonance is experimental and has no validated score.
+- ✅ Formants and the resonance meter are validated on 1,668 human recordings (men, women and children): 90–98% of formants within 10% of hand-checked values.
 
 ## License
 

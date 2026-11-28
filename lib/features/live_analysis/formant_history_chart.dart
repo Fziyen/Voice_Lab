@@ -38,7 +38,7 @@ class _FormantHistoryChartState extends State<FormantHistoryChart>
     final colors = Theme.of(context).colorScheme;
     final graph = Semantics(
       label:
-          'Experimental F1, F2 and F3 estimated formant frequency history, last eight seconds. Missing measurements leave gaps. Numerical values above.',
+          'F1, F2 and F3 formant frequency history, last eight seconds. Missing measurements leave gaps. Numerical values above.',
       child: RepaintBoundary(
         child: SizedBox(
           height: expanded
