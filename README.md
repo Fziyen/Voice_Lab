@@ -70,7 +70,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - Tapping a reminder opens Practice. Everything is scheduled on your device and keeps working after a restart.
 
 ### Comfortable to use
-- A clean light theme and an **AMOLED black** dark theme (pure black, so OLED pixels switch off). It follows your system by default, with high-contrast support.
+- Light, a deep **Dark** theme and **AMOLED black** (pure #000000, so OLED pixels switch off). It follows your system by default, with high-contrast support.
 - **Choose your app icon** in Settings → Appearance: the trans flag icon (default), or plain dark or light versions.
 - Keyboard navigation on desktop and screen-reader labels throughout.
 - Works with large text, narrow phones, landscape and wide desktop windows.

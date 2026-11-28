@@ -24,26 +24,38 @@ class FakeIcons implements AppIconService {
 }
 
 void main() {
-  test('the dark theme is pitch black for OLED screens', () {
-    final t = VoiceLabTheme.dark;
+  test('AMOLED black is pure #000000 everywhere but thin tracks', () {
+    final t = VoiceLabTheme.amoled;
+    const black = Color(0xff000000);
     expect(t.brightness, Brightness.dark);
-    // Background and cards are #000000 so OLED pixels switch off.
-    expect(t.scaffoldBackgroundColor, const Color(0xff000000));
-    expect(t.colorScheme.surface, const Color(0xff000000));
-    expect(t.cardTheme.color ?? t.colorScheme.surface, const Color(0xff000000));
-    // Cards are still outlined so they read as cards.
+    expect(t.scaffoldBackgroundColor, black);
+    expect(t.colorScheme.surface, black);
+    expect(t.colorScheme.surfaceContainer, black);
+    expect(t.colorScheme.surfaceContainerHigh, black);
+    expect(t.cardTheme.color, black);
+    // Cards are outlined so they still read as cards.
     final shape = t.cardTheme.shape as RoundedRectangleBorder;
-    expect(shape.side.color, isNot(const Color(0xff000000)));
+    expect(shape.side.color, isNot(black));
   });
 
-  test('an earlier "amoled" choice reads as the dark theme', () {
-    final saved = jsonDecode(
-      const VoicePreferences(appearance: AppAppearance.dark).encode(),
-    )..['appearance'] = 'amoled';
+  test('Dark stays a separate, deep grey theme', () {
+    final t = VoiceLabTheme.dark;
+    expect(t.brightness, Brightness.dark);
+    expect(t.scaffoldBackgroundColor, isNot(const Color(0xff000000)));
+    // Darker than the previous Primer default (#0d1117).
     expect(
-      VoicePreferences.decode(jsonEncode(saved)).appearance,
-      AppAppearance.dark,
+      t.scaffoldBackgroundColor.computeLuminance(),
+      lessThan(const Color(0xff0d1117).computeLuminance()),
     );
+  });
+
+  test('the AMOLED choice is saved and read back', () {
+    const p = VoicePreferences(appearance: AppAppearance.amoled);
+    expect(
+      VoicePreferences.decode(p.encode()).appearance,
+      AppAppearance.amoled,
+    );
+    expect(jsonDecode(p.encode())['appearance'], 'amoled');
   });
 
   Future<void> pump(WidgetTester tester, AppIconService service) async {

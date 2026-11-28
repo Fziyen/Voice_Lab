@@ -24,20 +24,23 @@ abstract final class LabColors {
   static const lightMuted = Color(0xff59636e);
 
   // Dark
-  static const darkBackground = Color(0xff0d1117);
-  static const darkSurface = Color(0xff151b23);
-  static const darkSubtle = Color(0xff212830);
-  static const darkBorder = Color(0xff3d444d);
+  // A deep dark grey theme (darker than Primer's default dark).
+  static const darkBackground = Color(0xff07090c);
+  static const darkSurface = Color(0xff0d1014);
+  static const darkSubtle = Color(0xff171b20);
+  static const darkBorder = Color(0xff2f353d);
   static const darkBorderStrong = Color(0xff656c76);
   static const darkText = Color(0xfff0f6fc);
   static const darkMuted = Color(0xff9198a1);
 
-  // AMOLED black (the app's dark theme): background and cards are pure
-  // black so OLED pixels switch off; small controls (inputs, chips, the
-  // selected tab) use a near-black fill, and borders separate cards.
+  // AMOLED black: every background, card and fill is #000000 so OLED pixels
+  // switch off. Borders separate cards; only thin tracks (switches,
+  // sliders, progress, the selected tab marker) keep a faint shade so they
+  // stay visible.
   static const amoledBackground = Color(0xff000000);
   static const amoledSurface = Color(0xff000000);
-  static const amoledSubtle = Color(0xff121417);
+  static const amoledSubtle = Color(0xff000000);
+  static const amoledTrack = Color(0xff1f2328);
   static const amoledBorder = Color(0xff2d333b);
 
   // Data accents

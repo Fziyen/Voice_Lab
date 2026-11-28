@@ -152,13 +152,17 @@ class _VoiceLabAppState extends State<VoiceLabApp> with WidgetsBindingObserver {
     navigatorKey: navigatorKey,
     debugShowCheckedModeBanner: false,
     theme: VoiceLabTheme.light,
-    darkTheme: VoiceLabTheme.dark,
+    darkTheme: preferences?.appearance == AppAppearance.amoled
+        ? VoiceLabTheme.amoled
+        : VoiceLabTheme.dark,
     highContrastTheme: VoiceLabTheme.highContrastLight,
-    highContrastDarkTheme: VoiceLabTheme.highContrastDark,
+    highContrastDarkTheme: preferences?.appearance == AppAppearance.amoled
+        ? VoiceLabTheme.highContrastAmoled
+        : VoiceLabTheme.highContrastDark,
     themeMode: switch (preferences?.appearance ?? AppAppearance.system) {
       AppAppearance.system => ThemeMode.system,
       AppAppearance.light => ThemeMode.light,
-      AppAppearance.dark => ThemeMode.dark,
+      AppAppearance.dark || AppAppearance.amoled => ThemeMode.dark,
     },
     themeAnimationDuration:
         WidgetsBinding

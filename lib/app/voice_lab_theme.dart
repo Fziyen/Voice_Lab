@@ -6,13 +6,15 @@ import 'design_tokens.dart';
 /// and the active state; `secondary` (orange) marks resonance; `tertiary`
 /// (amber) marks experimental labels. Meaning is always repeated in text.
 abstract final class VoiceLabTheme {
-  /// AMOLED black: the background and cards are pure #000000, so OLED
-  /// pixels are switched off (deeper, and easier on the battery). Cards are
-  /// told apart by hairline borders rather than a lighter fill.
-  static ThemeData get dark => _build(Brightness.dark, amoled: true);
+  static ThemeData get dark => _build(Brightness.dark);
   static ThemeData get light => _build(Brightness.light);
+
+  /// AMOLED black: backgrounds, cards and fills are pure #000000 so OLED
+  /// pixels switch off. Cards are told apart by hairline borders.
+  static ThemeData get amoled => _build(Brightness.dark, amoled: true);
   static ThemeData get highContrastLight => _contrast(light);
   static ThemeData get highContrastDark => _contrast(dark);
+  static ThemeData get highContrastAmoled => _contrast(amoled);
   static ThemeData _contrast(ThemeData base) {
     final scheme = base.colorScheme.copyWith(
       onSurfaceVariant: base.colorScheme.onSurface,
@@ -61,6 +63,8 @@ abstract final class VoiceLabTheme {
         ? LabColors.darkBorderStrong
         : LabColors.lightBorderStrong;
     final pitch = dark ? LabColors.pitchDark : LabColors.pitchLight;
+    // Thin tracks and markers need a visible shade even on pure black.
+    final track = amoled ? LabColors.amoledTrack : subtle;
     final scheme =
         ColorScheme.fromSeed(
           seedColor: LabColors.pitchLight,
@@ -310,7 +314,7 @@ abstract final class VoiceLabTheme {
           shape: WidgetStatePropertyAll(corners),
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) =>
-                states.contains(WidgetState.selected) ? subtle : background,
+                states.contains(WidgetState.selected) ? track : background,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected) ? ink : muted,
@@ -362,7 +366,7 @@ abstract final class VoiceLabTheme {
               : strong,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? ink : subtle,
+          (states) => states.contains(WidgetState.selected) ? ink : track,
         ),
         thumbColor: WidgetStateProperty.resolveWith(
           (states) =>
@@ -391,7 +395,7 @@ abstract final class VoiceLabTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: background,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: subtle,
+        indicatorColor: track,
         indicatorShape: corners,
         elevation: 0,
         height: 64,
@@ -413,7 +417,7 @@ abstract final class VoiceLabTheme {
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: background,
-        indicatorColor: subtle,
+        indicatorColor: track,
         indicatorShape: corners,
         selectedIconTheme: IconThemeData(color: ink, size: 22),
         unselectedIconTheme: IconThemeData(color: muted, size: 22),
@@ -434,12 +438,12 @@ abstract final class VoiceLabTheme {
       sliderTheme: SliderThemeData(
         activeTrackColor: ink,
         thumbColor: ink,
-        inactiveTrackColor: subtle,
+        inactiveTrackColor: track,
         overlayColor: ink.withValues(alpha: .08),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: pitch,
-        linearTrackColor: subtle,
+        linearTrackColor: track,
       ),
       dividerTheme: DividerThemeData(color: border, space: 1, thickness: 1),
       tooltipTheme: TooltipThemeData(

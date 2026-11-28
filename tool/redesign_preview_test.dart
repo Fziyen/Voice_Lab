@@ -192,6 +192,7 @@ void main() {
     for (final (prefix, size, appearance) in [
       ('phone-dark', const Size(390, 844), AppAppearance.dark),
       ('phone-light', const Size(390, 844), AppAppearance.light),
+      ('phone-amoled', const Size(390, 844), AppAppearance.amoled),
       ('desktop-dark', const Size(1440, 960), AppAppearance.dark),
       ('desktop-light', const Size(1440, 960), AppAppearance.light),
     ]) {

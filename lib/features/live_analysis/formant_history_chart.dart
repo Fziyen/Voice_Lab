@@ -141,8 +141,8 @@ class _FormantPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(area, const Radius.circular(6)),
       Paint()
-        // No wash on the black theme, so OLED pixels stay off.
-        ..color = colors.brightness == Brightness.dark
+        // No wash on AMOLED black, so OLED pixels stay off.
+        ..color = colors.surface.toARGB32() == 0xff000000
             ? Colors.transparent
             : colors.onSurface.withValues(alpha: ChartStyle.plotAlpha),
     );
