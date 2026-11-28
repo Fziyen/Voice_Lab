@@ -238,4 +238,10 @@ Voice Lab is under active development.
 
 ## License
 
-[MIT](LICENSE) © 2026 Lena Fziyen
+Copyright © 2026 Lena Fziyen. Released under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+**You may** use, copy, change and share Voice Lab, and build your own projects on it, for any **noncommercial** purpose: personal use, study, hobby projects, research, and use by charities, schools and public institutions.
+
+**You may not** sell it, charge for copies or access, or use it (or anything based on it) to make money.
+
+Anyone you share it with must get a copy of the license and the `Required Notice` line at the top of [`LICENSE`](LICENSE).

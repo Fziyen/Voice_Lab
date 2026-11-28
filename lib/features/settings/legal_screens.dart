@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../app/design_tokens.dart';
 
-const appLegalese = '© 2026 Lena Fziyen · MIT License';
+const appLegalese = '© 2026 Lena Fziyen · Free for noncommercial use';
 
 /// The bundled privacy policy, readable offline inside the app (Google Play
 /// requires the policy to be reachable in-app as well as in the listing).

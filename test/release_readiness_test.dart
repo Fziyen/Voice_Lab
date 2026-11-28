@@ -48,5 +48,9 @@ void main() {
     expect(plist, contains('ITSAppUsesNonExemptEncryption'));
     expect(File('ios/Runner/PrivacyInfo.xcprivacy').existsSync(), isTrue);
     expect(File('LICENSE').readAsStringSync(), contains('Lena Fziyen'));
+    expect(
+      File('LICENSE').readAsStringSync(),
+      contains('PolyForm Noncommercial License 1.0.0'),
+    );
   });
 }

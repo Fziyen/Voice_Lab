@@ -382,7 +382,7 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.description_outlined,
-            title: 'Open-source licenses',
+            title: 'Licenses',
             subtitle: appLegalese,
             onTap: () => showOpenSourceLicenses(context),
           ),
