@@ -89,4 +89,8 @@ abstract final class FeatureColors {
   /// The spectrogram.
   static Color spectrum(BuildContext c) =>
       _dark(c) ? LabColors.spectrumDark : LabColors.spectrumLight;
+
+  /// The practice streak flame (white text stays readable on it).
+  static Color flame(BuildContext c) =>
+      _dark(c) ? const Color(0xffe8590c) : const Color(0xffd4460f);
 }

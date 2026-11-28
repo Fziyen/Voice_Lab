@@ -367,8 +367,94 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The streak isn't on the page any more; the flame shows the count.
+    expect(find.textContaining('3-day streak'), findsNothing);
+    expect(find.text('3'), findsOneWidget);
+    await tester.tap(find.byTooltip('Practice streak'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('3-day streak'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'streak calendar opens from the flame and closes on tap outside',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final now = DateTime(2026, 11, 27, 15);
+      await tester.pumpWidget(
+        menuApp(
+          home: HomeScreen(
+            repository: MenuSessionRepository(),
+            now: () => now,
+            loadPracticeLog: () async => [
+              // Today, yesterday, then a gap, then a 4-day run in October.
+              PracticeRecord('a', now, 60000000),
+              PracticeRecord('b', DateTime(2026, 11, 26, 9), 60000000),
+              for (var d = 10; d < 14; d++)
+                PracticeRecord('oct$d', DateTime(2026, 10, d, 9), 60000000),
+            ],
+            onAnalyse: () {},
+            onVowels: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final flame = tester.getRect(find.byTooltip('Practice streak'));
+      // Top-right corner of Home.
+      expect(flame.right, greaterThan(300));
+      expect(flame.top, lessThan(120));
+      await tester.tap(find.byTooltip('Practice streak'));
+      // Mid-animation it is growing out of the button.
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.text('2-day streak'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('best 4 days'), findsOneWidget);
+      expect(find.text('November 2026'), findsOneWidget);
+      expect(find.text('2 days practised'), findsOneWidget);
+      // Back through the months to the October run.
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      expect(find.text('October 2026'), findsOneWidget);
+      expect(find.text('4 days practised'), findsOneWidget);
+      // Tapping inside keeps it open; tapping outside closes it.
+      await tester.tap(find.text('October 2026'));
+      await tester.pumpAndSettle();
+      expect(find.text('October 2026'), findsOneWidget);
+      await tester.tapAt(const Offset(40, 780));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.text('October 2026'),
+        findsOneWidget,
+        reason: 'still closing',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('October 2026'), findsNothing);
+      expect(find.byTooltip('Practice streak'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('no streak shows an unlit flame and an invitation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      menuApp(
+        home: HomeScreen(
+          repository: MenuSessionRepository(),
+          loadPracticeLog: () async => const [],
+          onAnalyse: () {},
+          onVowels: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Practice streak'));
+    await tester.pumpAndSettle();
+    expect(find.text('No streak yet'), findsOneWidget);
+    expect(find.text('Record today to start one.'), findsOneWidget);
   });
 
   testWidgets('Home no longer lists the goals chosen during setup', (

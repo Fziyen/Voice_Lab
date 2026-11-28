@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'home_tool_tile.dart';
+import 'streak.dart';
+import 'streak_button.dart';
 import '../practice/practice_hub_screen.dart' show ToolGrid;
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
@@ -148,22 +150,37 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: LabSpace.sm),
-              Semantics(
-                header: true,
-                child: Text(
-                  greeting,
-                  key: const ValueKey('home-greeting'),
-                  style: theme.textTheme.headlineLarge,
-                ),
-              ),
-              const SizedBox(height: LabSpace.xs),
-              Text(
-                last == null
-                    ? 'A few minutes a day goes a long way.'
-                    : 'Your last session was ${_relativeDay(last.toLocal(), now)}.',
-                style: theme.textTheme.bodyLarge!.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            greeting,
+                            key: const ValueKey('home-greeting'),
+                            style: theme.textTheme.headlineLarge,
+                          ),
+                        ),
+                        const SizedBox(height: LabSpace.xs),
+                        Text(
+                          last == null
+                              ? 'A few minutes a day goes a long way.'
+                              : 'Your last session was ${_relativeDay(last.toLocal(), now)}.',
+                          style: theme.textTheme.bodyLarge!.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: LabSpace.sm),
+                  // The streak lives behind this flame instead of on the page.
+                  StreakButton(stats: StreakStats.from(practiced, now)),
+                ],
               ),
               const SizedBox(height: LabSpace.xl),
               HomeToolTile(
@@ -287,8 +304,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Practice minutes for the last seven days and the daily streak, counting
-/// every recording (saved or discarded).
+/// Practice minutes for the last seven days, counting every recording
+/// (saved or discarded). The streak is behind the flame button.
 class _WeekCard extends StatelessWidget {
   const _WeekCard({
     required this.sessions,
@@ -319,14 +336,6 @@ class _WeekCard extends StatelessWidget {
       practiced.add(day);
       final index = days.indexOf(day);
       if (index >= 0) minutes[index] += e.durationUs / 6e7;
-    }
-    var streak = 0;
-    var cursor = practiced.contains(today)
-        ? today
-        : today.subtract(const Duration(days: 1));
-    while (practiced.contains(cursor)) {
-      streak++;
-      cursor = cursor.subtract(const Duration(days: 1));
     }
     final total = minutes.fold<double>(0, (a, b) => a + b);
     final peak = math.max(1.0, minutes.reduce(math.max));
@@ -368,8 +377,7 @@ class _WeekCard extends StatelessWidget {
               Text(
                 sessions.isEmpty
                     ? 'No practice yet. Every recording counts toward your streak, saved or not.'
-                    : '${total.round()} min practised'
-                          '${streak > 0 ? ' · $streak-day streak' : ''}',
+                    : '${total.round()} min practised',
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: LabSpace.md),

@@ -58,7 +58,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - **Reference recordings**: keep private recordings of your vowels to compare against later.
 
 ### Progress
-- **Daily streak and weekly minutes** on Home. *Every* recording counts, whether you save it or not.
+- **Daily streak** behind the flame button at the top of Home: tap it for a streak calendar (current and best streak, practised days by month). Weekly minutes are on Home. *Every* recording counts, whether you save it or not.
 - **History**: median pitch per session with the lowest–highest spread and your target band, plus export to a zip (WAV + JSON).
 
 ### Practice reminders
