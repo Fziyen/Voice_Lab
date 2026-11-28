@@ -46,7 +46,8 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - **Results right away**: average, median, lowest and highest pitch, plus **how much of the time you were too low, in your range or too high**.
 - **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows.
 - **Save or discard.** Keep the sessions you want, or discard a recording and its audio.
-- Optional session goal (5–30 min) and a keep-screen-awake setting.
+- Optional session goal (5–30 min).
+- **The screen never dozes off mid-practice**: it stays on whenever the microphone is in use or a recording is playing back, then sleeps normally again.
 
 ### Exercises
 - **Pitch match**: hear a reference tone, then hum or sing it back. It shows how far off you are in cents and counts a match when you hold within tolerance for one second.
@@ -62,7 +63,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - **Add several at once**, for example every two hours from 9:00 to 21:00 on weekdays.
 - **Your own words**: write a message for any reminder, or use the gentle built-in ones.
 - **Skip days you've already practised** (optional), switch single times on and off, and send a test notification.
-- **Two buttons on every reminder**: *Remind me later* snoozes it (15 minutes by default, 5 minutes to 1 hour in Settings) without opening the app, and *Start* opens a practice session straight away.
+- **Two buttons on every reminder**: *Remind me later* snoozes it (15 minutes by default, 5 minutes to 1 hour in Settings) without opening the app, and *Begin practice* takes you straight to a practice session.
 - Tapping a reminder opens Practice. Everything is scheduled on your device and keeps working after a restart.
 
 ### Comfortable to use

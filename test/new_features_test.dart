@@ -314,11 +314,12 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
     expect(jsonDecode(stored!)['goalMinutes'], 10);
-    await tester.ensureVisible(find.byType(Switch));
-    await tester.tap(find.byType(Switch));
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.pumpAndSettle();
-    expect(jsonDecode(stored!)['keepAwake'], isFalse);
+    // Keeping the screen on is automatic now, so there's no switch.
+    expect(find.byType(Switch), findsNothing);
+    expect(
+      find.textContaining('The screen stays on while the microphone'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

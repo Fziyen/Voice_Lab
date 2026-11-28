@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:record/record.dart';
 import 'audio_capture_service.dart';
 import 'audio_operation_trace.dart';
+import 'screen_awake.dart';
 
 /// record 6.2.1 PCM16 path audited against locked native implementation sources.
 /// This is the OUTPUT PCM format, not the device's native hardware format.
@@ -125,6 +126,8 @@ class RecordAudioCaptureService implements InputSelectableCapture {
     final pcm = await _recorder.startStream(config);
     traceAudioOperation('record.stream.ready');
     _capturing = true;
+    // Any microphone use keeps the screen on until Stop.
+    ScreenAwake.hold(this);
     return CaptureSession(
       CaptureFormat(
         48000,
@@ -159,12 +162,14 @@ class RecordAudioCaptureService implements InputSelectableCapture {
       rethrow;
     } finally {
       _capturing = false;
+      ScreenAwake.release(this);
     }
   }
 
   @override
   Future<void> dispose() async {
     if (_disposed) return;
+    ScreenAwake.release(this);
     await _recorder.dispose();
     _disposed = true;
     _capturing = false;

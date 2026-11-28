@@ -203,17 +203,9 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
               ],
             ),
             const SizedBox(height: LabSpace.md),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Keep screen awake while recording'),
-              subtitle: const Text(
-                'Prevents the display from sleeping during a practice recording.',
-              ),
-              value: p.keepAwake,
-              onChanged: (v) {
-                setState(() => p.keepAwake = v);
-                unawaited(_save());
-              },
+            Text(
+              'The screen stays on while the microphone is in use or a recording is playing.',
+              style: theme.textTheme.bodySmall,
             ),
             if (saveError != null)
               Text(

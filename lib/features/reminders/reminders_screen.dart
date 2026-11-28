@@ -351,7 +351,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                           ),
                           const SizedBox(height: LabSpace.sm),
                           Text(
-                            'Every reminder has two buttons: Remind me later shows it again after this long, and Start opens a practice session.',
+                            'Every reminder has two buttons: Remind me later shows it again after this long, and Begin practice takes you to a practice session.',
                             style: theme.textTheme.bodySmall,
                           ),
                         ],

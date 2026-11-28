@@ -216,7 +216,7 @@ class LocalReminderNotifier implements ReminderNotifier {
   static const snoozeId = 8888888;
   static const _category = 'practice_reminder';
   static const snoozeActionId = 'snooze', startActionId = 'start';
-  static const snoozeLabel = 'Remind me later', startLabel = 'Start';
+  static const snoozeLabel = 'Remind me later', startLabel = 'Begin practice';
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(

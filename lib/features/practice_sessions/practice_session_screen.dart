@@ -3,7 +3,7 @@ import '../../app/adaptive_control_dock.dart';
 import 'package:flutter/material.dart';
 import '../../app/lab_select.dart';
 import '../../app/analysis_widgets.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import '../../core/audio/screen_awake.dart';
 import '../../core/models/voice_preferences.dart';
 import 'practice_session_controller.dart';
 import 'practice_recording_controls.dart';
@@ -94,27 +94,17 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
         : 'Complete the one-time audio setup before recording.',
   );
 
-  /// Keeps the display on only while a recording is open, if enabled.
+  /// Keeps the display on while a recording is open, including while it's
+  /// paused (the microphone itself also holds it while capturing).
   void _syncWakelock() {
-    final c = widget.controller;
-    final want =
-        widget.practicePreferences.keepAwake &&
-        [
-          PracticeState.starting,
-          PracticeState.recording,
-          PracticeState.paused,
-        ].contains(c.state);
+    final want = [
+      PracticeState.starting,
+      PracticeState.recording,
+      PracticeState.paused,
+    ].contains(widget.controller.state);
     if (want == _awake) return;
     _awake = want;
-    unawaited(_setWakelock(want));
-  }
-
-  static Future<void> _setWakelock(bool enable) async {
-    try {
-      await WakelockPlus.toggle(enable: enable);
-    } catch (_) {
-      // Unsupported platform or test host: recording works without it.
-    }
+    want ? ScreenAwake.hold(this) : ScreenAwake.release(this);
   }
 
   void _checkGoal() {
@@ -307,7 +297,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(changed);
-    if (_awake) unawaited(_setWakelock(false));
+    ScreenAwake.release(this);
     replay?.dispose();
     readingScroll.dispose();
     super.dispose();

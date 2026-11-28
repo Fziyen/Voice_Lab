@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import '../../core/audio/screen_awake.dart';
 import '../../core/models/analysis_frame.dart';
 import '../live_analysis/analysis_view_source.dart';
 import '../live_analysis/pitch_trace.dart';
@@ -21,7 +22,9 @@ abstract interface class SessionAudioPlayer {
 
 class LocalSessionPlayer implements SessionAudioPlayer {
   final _player = AudioPlayer();
+  late final _awake = ScreenAwake.whilePlaying(_player);
   LocalSessionPlayer() {
+    _awake; // Listening back keeps the screen on while it plays.
     _player.positionUpdater = TimerPositionUpdater(
       interval: const Duration(milliseconds: 100),
       getPosition: _player.getCurrentPosition,
@@ -48,7 +51,11 @@ class LocalSessionPlayer implements SessionAudioPlayer {
   @override
   Future<void> volume(double value) => _player.setVolume(value);
   @override
-  Future<void> dispose() => _player.dispose();
+  Future<void> dispose() async {
+    await _awake.cancel();
+    ScreenAwake.release(_player);
+    await _player.dispose();
+  }
 }
 
 typedef ReplayReader =

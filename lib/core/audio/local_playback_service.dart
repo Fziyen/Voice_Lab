@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
+import 'screen_awake.dart';
 
 abstract interface class LocalPlaybackService {
   Stream<void> get completed;
@@ -11,7 +13,15 @@ abstract interface class LocalPlaybackService {
 /// Saved local WAVs only. No URL/asset/bytes source, cache or temp WAV writer.
 class AudioplayersLocalPlayback implements LocalPlaybackService {
   AudioPlayer? _player;
-  AudioPlayer get _audio => _player ??= AudioPlayer();
+  StreamSubscription<PlayerState>? _awake;
+  AudioPlayer get _audio => _player ??= _create();
+  AudioPlayer _create() {
+    final p = AudioPlayer();
+    // Listening to a recording keeps the screen on while it plays.
+    _awake = ScreenAwake.whilePlaying(p);
+    return p;
+  }
+
   @override
   Stream<void> get completed => _audio.onPlayerComplete;
   @override
@@ -30,6 +40,9 @@ class AudioplayersLocalPlayback implements LocalPlaybackService {
 
   @override
   Future<void> dispose() async {
+    await _awake?.cancel();
+    _awake = null;
+    if (_player != null) ScreenAwake.release(_player!);
     await _player?.dispose();
     _player = null;
   }
