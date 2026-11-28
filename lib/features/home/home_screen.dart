@@ -227,18 +227,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: LabSpace.xl),
               recentSession(context),
-              if (widget.goals.isNotEmpty) ...[
-                const SizedBox(height: LabSpace.xl),
-                const SectionLabel('You said you want to work on'),
-                Wrap(
-                  spacing: LabSpace.sm,
-                  runSpacing: LabSpace.sm,
-                  children: [
-                    for (final goal in widget.goals)
-                      StatusPill(label: goal.label),
-                  ],
-                ),
-              ],
               const SizedBox(height: LabSpace.xl),
               Text(
                 'Everything stays on this device. The microphone only turns on when you press Start.',

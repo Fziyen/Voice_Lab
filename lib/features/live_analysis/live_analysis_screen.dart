@@ -18,7 +18,6 @@ import 'analysis_charts.dart';
 import 'live_analysis_controller.dart';
 import 'microphone_control.dart';
 import '../onboarding/introduction_screen.dart';
-import '../../app/measurement_summary.dart';
 import '../onboarding/personal_goals_screen.dart';
 import '../settings/recording_storage_screen.dart';
 
@@ -459,10 +458,6 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
 
   Widget livePage() => page([
     columns(pitchCard(), spectrumCard()),
-    Align(
-      alignment: Alignment.centerLeft,
-      child: MeasurementSummaryButton(source: controller),
-    ),
 
     if (showSpectrogram) ...[
       const SizedBox(height: 14),

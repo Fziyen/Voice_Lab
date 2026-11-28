@@ -120,14 +120,21 @@ void main() {
           expect(find.textContaining('599.9'), findsNothing);
           source.publish(testFrame());
           await tester.pump();
-          await tester.ensureVisible(find.text('Inspect measurements'));
-          await tester.tap(find.text('Inspect measurements'));
-          await tester.pumpAndSettle();
-          expect(find.textContaining('Periodicity: 0.99'), findsOneWidget);
+          // Live no longer has the measurement snapshot button; practice does.
           expect(
-            find.textContaining('uncalibrated reliability statistic'),
-            findsOneWidget,
+            find.text('Inspect measurements'),
+            practice ? findsOneWidget : findsNothing,
           );
+          if (practice) {
+            await tester.ensureVisible(find.text('Inspect measurements'));
+            await tester.tap(find.text('Inspect measurements'));
+            await tester.pumpAndSettle();
+            expect(find.textContaining('Periodicity: 0.99'), findsOneWidget);
+            expect(
+              find.textContaining('uncalibrated reliability statistic'),
+              findsOneWidget,
+            );
+          }
           await tester.pumpWidget(const SizedBox());
           await source.shutdown();
           source.dispose();
