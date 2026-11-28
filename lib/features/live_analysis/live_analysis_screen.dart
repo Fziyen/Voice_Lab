@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'live_scroll_clock.dart';
 import '../../app/analysis_widgets.dart';
+import '../../app/design_tokens.dart';
 import '../../app/stable_analysis_text.dart';
 import '../../app/paced_readout.dart';
 import '../../app/adaptive_control_dock.dart';
@@ -286,6 +287,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         PanelHeading(
           title: 'Pitch',
           icon: Icons.multiline_chart_rounded,
+          accent: FeatureColors.pitch(context),
           trailing: compact
               ? null
               : IconButton(
@@ -468,6 +470,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
             PanelHeading(
               title: 'Spectrogram',
               icon: Icons.graphic_eq_rounded,
+              accent: FeatureColors.spectrum(context),
               trailing: IconButton(
                 tooltip: 'Expand spectrogram',
                 onPressed: () => setExpanded(true, spectrogram: true),

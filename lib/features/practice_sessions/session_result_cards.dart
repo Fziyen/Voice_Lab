@@ -46,7 +46,11 @@ class PitchResultCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelHeading(title: 'Pitch', icon: Icons.graphic_eq_rounded),
+          PanelHeading(
+            title: 'Pitch',
+            icon: Icons.graphic_eq_rounded,
+            accent: FeatureColors.pitch(context),
+          ),
           const SizedBox(height: 6),
           const Text('A snapshot of your voiced sound.'),
           const SizedBox(height: 20),

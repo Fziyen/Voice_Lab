@@ -232,6 +232,7 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                               key: replaySectionKey,
                               title: 'Recording review',
                               icon: Icons.headphones_rounded,
+                              accent: FeatureColors.pitch(context),
                             ),
                             const SizedBox(height: 6),
                             Text(

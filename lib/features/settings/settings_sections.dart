@@ -168,8 +168,9 @@ class VoiceSettingsScreen extends StatelessWidget {
     required String title,
     String? subtitle,
     VoidCallback? onTap,
+    Color? color,
   }) => ListTile(
-    leading: Icon(icon),
+    leading: Icon(icon, color: color),
     title: Text(title),
     subtitle: subtitle == null ? null : Text(subtitle),
     trailing: const Icon(Icons.chevron_right_rounded),
@@ -321,6 +322,7 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.flag_outlined,
+            color: FeatureColors.pitch(context),
             title: 'Personal practice goals',
             subtitle: preferences.practiceGoals.isEmpty
                 ? 'Choose what you want to work on'
@@ -331,6 +333,7 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.notifications_none_rounded,
+            color: FeatureColors.match(context),
             title: 'Practice reminders',
             subtitle: 'Choose the days and times to be reminded',
             onTap: () => Navigator.of(context).push(
@@ -341,6 +344,7 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.menu_book_outlined,
+            color: FeatureColors.growth(context),
             title: 'Reading text & pitch bands',
             subtitle: 'Change the passage and where the bands sit',
             onTap: () => Navigator.of(context).push(
@@ -356,6 +360,7 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.folder_outlined,
+            color: FeatureColors.pitch(context),
             title: 'Manage practice recordings',
             subtitle: 'Saved sessions and unfinished drafts',
             onTap: onStorage,
@@ -364,6 +369,7 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.graphic_eq_rounded,
+            color: FeatureColors.resonance(context),
             title: 'Manage or delete local references',
             subtitle: 'Your private vowel recordings',
             onTap: onReferences,
@@ -372,6 +378,7 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.settings_voice_outlined,
+            color: FeatureColors.resonance(context),
             title: 'Configure reference microphone',
             subtitle: 'Pick an input for reference recordings',
             onTap: onReferences,
@@ -398,6 +405,7 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.privacy_tip_outlined,
+            color: FeatureColors.spectrum(context),
             title: 'Privacy policy',
             subtitle: 'Nothing is collected; recordings stay on this device',
             onTap: () => Navigator.of(context).push(

@@ -273,7 +273,8 @@ abstract final class VoiceLabTheme {
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 44),
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          foregroundColor: ink,
+          // Link-style actions in the app's blue, like EasyJSON's links.
+          foregroundColor: pitch,
           shape: corners,
           textStyle: t.labelLarge!.copyWith(
             fontSize: 14,
@@ -377,14 +378,15 @@ abstract final class VoiceLabTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: background,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: subtle,
+        // The current destination is picked out in blue.
+        indicatorColor: pitch.withValues(alpha: dark ? .2 : .1),
         indicatorShape: corners,
         elevation: 0,
         height: 64,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             size: 22,
-            color: states.contains(WidgetState.selected) ? ink : muted,
+            color: states.contains(WidgetState.selected) ? pitch : muted,
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
@@ -393,19 +395,19 @@ abstract final class VoiceLabTheme {
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w600
                 : FontWeight.w500,
-            color: states.contains(WidgetState.selected) ? ink : muted,
+            color: states.contains(WidgetState.selected) ? pitch : muted,
           ),
         ),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: background,
-        indicatorColor: subtle,
+        indicatorColor: pitch.withValues(alpha: dark ? .2 : .1),
         indicatorShape: corners,
-        selectedIconTheme: IconThemeData(color: ink, size: 22),
+        selectedIconTheme: IconThemeData(color: pitch, size: 22),
         unselectedIconTheme: IconThemeData(color: muted, size: 22),
         selectedLabelTextStyle: t.labelLarge!.copyWith(
           fontWeight: FontWeight.w600,
-          color: ink,
+          color: pitch,
         ),
         unselectedLabelTextStyle: t.labelLarge!.copyWith(color: muted),
       ),

@@ -92,35 +92,35 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
               'Pitch match',
               'Hear a note, then sing it back',
               Icons.music_note_rounded,
-              colors.primary,
+              FeatureColors.match(context),
               widget.onPitchMatch,
             ),
             (
               'Reading practice',
               'Read a passage aloud and play it back',
               Icons.menu_book_outlined,
-              colors.primary,
+              FeatureColors.growth(context),
               () => widget.onSession(SessionDisplay.reading),
             ),
             (
               'Guided vowels',
               'Explore resonance on held vowels',
               Icons.waves_rounded,
-              colors.secondary,
+              FeatureColors.resonance(context),
               widget.onVowels,
             ),
             (
               'Spectrogram',
               'Your sound across frequencies',
               Icons.graphic_eq_rounded,
-              colors.secondary,
+              FeatureColors.spectrum(context),
               () => widget.onSession(SessionDisplay.spectrogram),
             ),
             (
               'Reference recordings',
               'Keep private recordings of your vowels',
               Icons.folder_outlined,
-              colors.onSurfaceVariant,
+              FeatureColors.resonance(context),
               widget.onReferences,
             ),
           ],
@@ -135,6 +135,7 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
               PanelHeading(
                 title: 'Warm-up line',
                 icon: Icons.format_quote_rounded,
+                accent: FeatureColors.growth(context),
                 trailing: IconButton(
                   tooltip: 'Next practice sentence',
                   onPressed: () =>
@@ -166,9 +167,10 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelHeading(
+          PanelHeading(
             title: 'Session options',
             icon: Icons.timer_outlined,
+            accent: FeatureColors.pitch(context),
           ),
           const SizedBox(height: LabSpace.xs),
           const SizedBox(height: LabSpace.md),

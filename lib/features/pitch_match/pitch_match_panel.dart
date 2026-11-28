@@ -155,9 +155,10 @@ class _PitchMatchPanelState extends State<PitchMatchPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelHeading(
+          PanelHeading(
             title: 'Pitch match',
             icon: Icons.music_note_rounded,
+            accent: FeatureColors.match(context),
           ),
           const SizedBox(height: LabSpace.sm),
           Text(

@@ -84,12 +84,16 @@ class HomeToolTile extends StatelessWidget {
               child: Container(
                 width: 34,
                 height: 34,
+                // A soft tint of the tool's colour makes each tool easy to
+                // find again; text stays ink.
                 decoration: BoxDecoration(
-                  color: colors.surfaceContainer,
-                  border: Border.all(color: colors.outlineVariant),
+                  color: accent.withValues(
+                    alpha: theme.brightness == Brightness.dark ? .16 : .09,
+                  ),
+                  border: Border.all(color: accent.withValues(alpha: .28)),
                   borderRadius: BorderRadius.circular(LabRadius.control),
                 ),
-                child: Icon(icon, size: 18, color: colors.onSurface),
+                child: Icon(icon, size: 18, color: accent),
               ),
             ),
             const SizedBox(width: LabSpace.md),

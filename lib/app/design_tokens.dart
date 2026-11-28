@@ -44,6 +44,38 @@ abstract final class LabColors {
   static const dangerLight = Color(0xffcf222e);
   static const dangerDark = Color(0xfff85149);
 
+  // Feature accents (Primer purple and teal) for icons, never for buttons.
+  static const matchLight = Color(0xff8250df);
+  static const matchDark = Color(0xffa371f7);
+  static const spectrumLight = Color(0xff1b7c83);
+  static const spectrumDark = Color(0xff39c5cf);
+
   // Kept for existing references.
   static const lightSurface = lightBackground;
+}
+
+/// One colour per kind of feature, used on icons and small labels so each
+/// tool is recognisable at a glance. Buttons, cards and body text stay
+/// monochrome. Every colour meets AA contrast on both themes' surfaces.
+abstract final class FeatureColors {
+  static bool _dark(BuildContext c) =>
+      Theme.of(c).brightness == Brightness.dark;
+
+  /// Pitch, Live analysis and anything about the pitch line.
+  static Color pitch(BuildContext c) => Theme.of(c).colorScheme.primary;
+
+  /// Resonance, formants and vowels.
+  static Color resonance(BuildContext c) => Theme.of(c).colorScheme.secondary;
+
+  /// Pitch match.
+  static Color match(BuildContext c) =>
+      _dark(c) ? LabColors.matchDark : LabColors.matchLight;
+
+  /// Reading aloud, progress and history.
+  static Color growth(BuildContext c) =>
+      _dark(c) ? LabColors.successDark : LabColors.successLight;
+
+  /// The spectrogram.
+  static Color spectrum(BuildContext c) =>
+      _dark(c) ? LabColors.spectrumDark : LabColors.spectrumLight;
 }

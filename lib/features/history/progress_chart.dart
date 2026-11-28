@@ -94,7 +94,11 @@ class _ProgressOverviewState extends State<ProgressOverview> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelHeading(title: 'Progress', icon: Icons.insights_rounded),
+          PanelHeading(
+            title: 'Progress',
+            icon: Icons.insights_rounded,
+            accent: FeatureColors.growth(context),
+          ),
           const SizedBox(height: LabSpace.lg),
           Wrap(
             spacing: LabSpace.md,

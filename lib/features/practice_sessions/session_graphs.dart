@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../live_analysis/live_scroll_clock.dart';
 import '../../app/lab_select.dart';
 import '../../app/analysis_widgets.dart';
+import '../../app/design_tokens.dart';
 import '../../app/stable_analysis_text.dart';
 import '../../app/paced_readout.dart';
 import '../../app/page_widgets.dart';
@@ -42,6 +43,7 @@ class SessionGraphs extends StatelessWidget {
             PanelHeading(
               title: 'Pitch',
               icon: Icons.multiline_chart_rounded,
+              accent: FeatureColors.pitch(context),
               trailing: ExpandGraphButton(
                 tooltip: 'Expand pitch graph',
                 onPressed: () => openFullScreenPitch(
@@ -99,6 +101,7 @@ class SessionGraphs extends StatelessWidget {
             PanelHeading(
               title: 'Resonance',
               icon: Icons.waves_rounded,
+              accent: FeatureColors.resonance(context),
               trailing: ExpandGraphButton(
                 tooltip: 'Expand resonance graph',
                 onPressed: () => openFullScreenGraph(
@@ -147,6 +150,7 @@ class SessionGraphs extends StatelessWidget {
             PanelHeading(
               title: 'Spectrogram',
               icon: Icons.graphic_eq_rounded,
+              accent: FeatureColors.spectrum(context),
               trailing: ExpandGraphButton(
                 tooltip: 'Expand spectrogram',
                 onPressed: () => openFullScreenGraph(
