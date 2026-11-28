@@ -247,10 +247,10 @@ Voice Lab is under active development.
 
 ## License
 
-Copyright © 2026 Lena Fziyen. Released under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+Copyright © 2026 Lena Fziyen. Released under the [MIT License with the Commons Clause](LICENSE).
 
-**You may** use, copy, change and share Voice Lab, and build your own projects on it, for any **noncommercial** purpose: personal use, study, hobby projects, research, and use by charities, schools and public institutions.
+**You may** use Voice Lab for anything, including at work or in a business, and copy it, change it, fork it and share your version for free.
 
-**You may not** sell it, charge for copies or access, or use it (or anything based on it) to make money.
+**You may not** sell Voice Lab or a version of it: you can't charge for copies, for access, or for hosting or support of a product whose value comes entirely or mostly from Voice Lab.
 
-Anyone you share it with must get a copy of the license and the `Required Notice` line at the top of [`LICENSE`](LICENSE).
+When you share it, keep the [`LICENSE`](LICENSE) file (copyright notice and Commons Clause) with it.

@@ -62,7 +62,7 @@ void main() {
     expect(File('LICENSE').readAsStringSync(), contains('Lena Fziyen'));
     expect(
       File('LICENSE').readAsStringSync(),
-      contains('PolyForm Noncommercial License 1.0.0'),
+      contains('Commons Clause'),
     );
   });
 }
