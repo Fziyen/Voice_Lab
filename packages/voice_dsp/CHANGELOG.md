@@ -1,3 +1,9 @@
+## 0.1.1
+
+* Octave-up guard in YIN: when a fraction of the real period passes the threshold first (strong harmonics, common in close vowels), a clearly deeper trough at 2–4× that lag is used. Gross pitch errors (> 20%) on the Hillenbrand corpus: 39 → 13 of 1,520 readings.
+* Background-noise floor (follows quiet frames, creeps up 0.5 dB/s). Formants need the frame at least 15 dB above it; otherwise the new `VD_NOISY` flag (32) is set and formants are withheld, instead of reporting F2/F3 that noise has pushed off. Pitch is unaffected.
+* ABI v1 unchanged apart from the additive flag.
+
 ## 0.1.0
 
 * Formants are taken from the LPC polynomial's poles (Laguerre root finding) instead of envelope peaks, with real bandwidths; resonances wider than 500 Hz or below 1.15 × F0 are ignored.

@@ -1,9 +1,13 @@
-# Formant and resonance validation — 2026-11-28
+# Voice analysis validation: pitch, formants and resonance — 2026-11-28
 
-**Status: validated on human speech** (engine `voice_dsp 0.1.0`). F1–F3 and the
-resonance meter were measured against the hand-checked formants of a public
-research corpus of 1,668 human recordings. Summary figures:
-[`validation/hillenbrand-2026-11-28.json`](validation/hillenbrand-2026-11-28.json).
+**Status: validated on human speech** (engine `voice_dsp 0.1.1`). Pitch, F1–F3 and
+the resonance meter were measured against the hand-checked values of a public
+research corpus of 1,668 human recordings, both as recorded and under simulated
+phone-microphone, room and noise conditions. Summary figures:
+[`validation/hillenbrand-2026-11-28.json`](validation/hillenbrand-2026-11-28.json)
+(formant development) and
+[`validation/hillenbrand-conditions-2026-11-28.json`](validation/hillenbrand-conditions-2026-11-28.json)
+(final engine, all conditions).
 Earlier synthetic-only notes are kept in git history.
 
 ## Corpus
@@ -33,7 +37,47 @@ which git ignores), then from `packages/voice_dsp`:
 dart run tool/evaluate_h95.dart --data ../../build/validation-data/h95 --output ../../build/h95.json
 ```
 
-## Results
+## Pitch on human speech
+
+Native F0 (median of frames within ±30 ms of the steady state) against the corpus's
+steady-state F0, final engine 0.1.1:
+
+| Group | Coverage | Median error | Within 5% | Gross errors (> 20%) |
+|---|---|---|---|---|
+| Men | 79% | 0.7% | 97.6% | 2 |
+| Women | 95% | 0.5% | 97.3% | 6 |
+| Children | 92% | 0.5% | 97.4% | 5 |
+
+Engine 0.1.1 added an octave-up guard: when a strong harmonic (often F1 sitting near
+2–4 × F0 in close vowels like "heed", "hid", "who'd") lets a fraction of the period
+pass YIN's threshold first, a clearly deeper trough at a whole multiple is used. Gross
+errors fell from 39 to 13 with no synthetic regression.
+
+## Recording conditions (simulated on the same recordings)
+
+Real phone microphones, rooms and noise were simulated on the corpus with fixed
+seeds (`--condition`): **phone** (high-pass 150 Hz + low-pass 7 kHz), **room**
+(reverberation, RT60 ≈ 0.4 s), **noise20** / **noise10** (pink noise 20 / 10 dB below
+the vowel) and **phone_room** (all of phone, room and 20 dB noise). Within-10%
+for F1/F2/F3, within-5% for F0, women shown (men and children in the JSON):
+
+| Condition | F1 / F2 / F3 within 10% | F0 within 5% | Resonance meter vs clean (90% of speakers within) |
+|---|---|---|---|
+| Clean | 96 / 95 / 93% | 97% | — |
+| Phone microphone | 96 / 95 / 93% | 97% | ±0.9 points |
+| Room echo | 95 / 95 / 94% | 97% | ±4.3 points |
+| Noise, 20 dB | 97 / 93 / 81% | 97% | ±7.9 points (median +1.6) |
+| Phone + room + noise | 95 / 93 / 81% | 96% | ±9.2 points (median +2.1) |
+| Noise, 10 dB | withheld: "too noisy" | 94% | no reading |
+
+A phone microphone's response and a normal room barely change anything. Noise mostly
+affects F3 (the weakest formant). Engine 0.1.1 therefore measures the background from
+frames without voice (silence, breaths, gaps between words; a held vowel never counts)
+and withholds formants when the voice is less than 15 dB above it, flagging the frame
+`VD_NOISY` so the app says "Too noisy for resonance • try a quieter spot" instead of
+showing numbers noise has pushed off. Pitch keeps working.
+
+## Formant results
 
 "Coverage" is the share of recordings with a reading at the steady state; "within
 10%" is the share of those readings within 10% of the hand-checked value.
@@ -43,6 +87,9 @@ dart run tool/evaluate_h95.dart --data ../../build/validation-data/h95 --output 
 | Men (130 Hz) | 28% → **71%** | 96 / 93 / 88% | **98 / 98 / 96%** | 1.7 / 1.2 / 0.9% |
 | Women (220 Hz) | 57% → **91%** | 90 / 78 / 64% | **96 / 95 / 93%** | 1.8 / 1.2 / 1.3% |
 | Children (236 Hz) | 45% → **84%** | 89 / 80 / 70% | **93 / 92 / 91%** | 1.7 / 1.5 / 1.4% |
+
+With engine 0.1.1 (steadier pitch) coverage rose slightly further to 74% / 92% / 85%
+with the same accuracy.
 
 Synthetic regression (`tool/acoustic_regression.py`, 213 fixtures): 0 failures; formant
 frames reported on tone/noise fixtures that have no vocal tract fell from 247 to 71.
@@ -94,8 +141,9 @@ Measured with the app's own estimates on the corpus:
 ## Limits
 
 - The corpus is studio-quality read speech from American English speakers recorded
-  in 1995. Phone microphones, rooms, noise and other languages/accents can shift
-  readings; compare sessions made the same way.
+  in 1995. Phone microphones, rooms and noise were *simulated* on it (above); individual
+  phone models, automatic gain control and other languages/accents have not been
+  measured. Compare sessions made the same way.
 - Open vowels are the hardest at higher pitch: all three formants within 10% for
   "hod"/"hawed" in 80–84% (women) and 71% (children) of readings, against 85–97%
   for most other vowels. A sustained vowel or a few seconds of speech (the meter's

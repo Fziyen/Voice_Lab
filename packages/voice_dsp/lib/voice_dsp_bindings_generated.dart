@@ -207,6 +207,8 @@ const int VD_FORMANTS_UNAVAILABLE = 8;
 
 const int VD_WARMING = 16;
 
+const int VD_NOISY = 32;
+
 const int VD_MAX_LPC_ORDER = 18;
 
 const int VD_ENVELOPE_BINS = 801;

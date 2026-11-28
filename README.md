@@ -262,8 +262,8 @@ Voice Lab is under active development.
 - ✅ 264 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Release-ready configuration for the App Store and Google Play (`dev.fziyen.voicelab`). Release Android App Bundle and iOS release builds verified; see [`docs/RELEASING.md`](docs/RELEASING.md) for the signing and upload steps.
 - ⏳ Windows is a target but hasn't been built yet (it needs a Windows host with Visual Studio C++).
-- ⚠️ Accuracy has been measured on synthetic voices only. Real-voice and real-microphone validation is still open.
-- ✅ Formants and the resonance meter are validated on 1,668 human recordings (men, women and children): 90–98% of formants within 10% of hand-checked values.
+- ✅ Pitch, formants and the resonance meter are validated on 1,668 human recordings of men, women and children: pitch 97% within 5%, formants 90–98% within 10% of hand-checked values ([details](docs/FORMANT_VALIDATION.md)).
+- ✅ Tested under simulated phone-microphone, room-echo and background-noise conditions: phone and room barely change readings; in heavy noise resonance says "too noisy" rather than guessing, while pitch keeps working.
 
 ## License
 

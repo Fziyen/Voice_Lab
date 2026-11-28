@@ -88,4 +88,5 @@ const formantSignalStates = [
   'Unavailable • insufficient supported signal',
   'Unavailable • microphone off',
   'Measured • from the last voiced moment',
+  'Too noisy for resonance • try a quieter spot',
 ];

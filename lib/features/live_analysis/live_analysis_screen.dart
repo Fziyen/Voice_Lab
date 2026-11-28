@@ -407,7 +407,9 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
                 const SizedBox(height: 8),
                 StableAnalysisText(
                   controller.current?.formants == null
-                      ? controller.active
+                      ? controller.current?.noisy == true
+                            ? 'Too noisy for resonance • try a quieter spot'
+                            : controller.active
                             ? 'Unavailable • insufficient supported signal'
                             : 'Unavailable • microphone off'
                       : 'Measured • from the last voiced moment',

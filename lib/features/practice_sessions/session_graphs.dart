@@ -126,7 +126,9 @@ class SessionGraphs extends StatelessWidget {
             const SizedBox(height: 8),
             StableAnalysisText(
               f?.formants == null
-                  ? source.active
+                  ? f?.noisy == true
+                        ? 'Too noisy for resonance • try a quieter spot'
+                        : source.active
                         ? 'Unavailable • insufficient supported signal'
                         : 'Unavailable • microphone off'
                   : 'Measured • from the last voiced moment',

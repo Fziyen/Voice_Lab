@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 import 'voice_dsp_bindings_generated.dart' as native;
 
-const dspEngineVersion = 'voice_dsp 0.1.0 / C ABI v1';
+const dspEngineVersion = 'voice_dsp 0.1.1 / C ABI v1';
 const phonationAlgorithmVersion = 'phonation-v1';
 
 /// Copied LPC diagnostic peak. Envelope width is NOT a fitted pole bandwidth.
@@ -116,6 +116,9 @@ class AnalysisFrame {
   final PhonationFrame? phonation;
   bool get silent => flags & native.VD_SILENCE != 0;
   bool get clipped => flags & native.VD_CLIPPED != 0;
+
+  /// Voiced, but too close to the background noise for formants.
+  bool get noisy => flags & native.VD_NOISY != 0;
   String get signalLabel => clipped
       ? 'Clipping — reduce input level'
       : silent

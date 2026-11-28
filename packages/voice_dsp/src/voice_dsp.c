@@ -17,6 +17,8 @@ struct vd_state {
   int64_t input_count;
   double next_output;
   float ceiling, previous_pitch;
+  /* Background level: the last 50 frames heard WITHOUT voice. */
+  float level_history[50]; int level_count, level_pos;
   float history[HISTORY], window[MAX_FRAME], raw[RAW_WINDOW];
   double raw_energy; int raw_fill, raw_clipped;
   double re[FFT], im[FFT], yin[MAX_FRAME], envelope[801];
@@ -43,6 +45,7 @@ vd_state *vd_create_config(int32_t rate, float ceiling, int32_t order, float win
 void vd_reset(vd_state *s) {
   if (!s) return;
   s->fill = s->since = s->stable = s->diagnostic_ready = 0; s->input_count = 0;
+  s->level_count = s->level_pos = 0;
   memset(&s->diagnostics, 0, sizeof(s->diagnostics));
   memset(&s->phonation, 0, sizeof(s->phonation));
   s->next_output = TAPS / 2; s->previous_pitch = 0;
@@ -127,6 +130,25 @@ static float pitch(vd_state *s, float *periodicity) {
         if(yin_depth(s,best)<depth*0.2 &&
            depth-yin_depth(s,best)>0.01 &&
            s->yin[best]<=s->yin[best-1] && s->yin[best]<=s->yin[best+1])lag=best;
+      }
+      /* Octave-up guard for real voices: a strong harmonic (often F1 near
+       * 2-4 x F0 in close vowels) can make a fraction of the real period
+       * pass the threshold first. If that trough is only moderate (>= 0.05)
+       * and a whole multiple k*lag (k = 2..4) is clearly deeper (at most half
+       * the depth and >= 0.03 lower),
+       * the longer period is the voice's. A truly periodic signal at `lag`
+       * has equally deep multiples, so it keeps its pitch. Measured on the
+       * Hillenbrand corpus (see docs/FORMANT_VALIDATION.md). */
+      {
+        double here=yin_depth(s,lag); int best=lag; double bestDepth=here;
+        for (int k=2;k<=4;++k) {
+          int centre=k*lag; if (centre-2<minlag || centre+2>maxlag) break;
+          int m=centre-2; for (int j=centre-2;j<=centre+2;++j) if (s->yin[j]<s->yin[m]) m=j;
+          if (s->yin[m]>s->yin[m-1] || s->yin[m]>s->yin[m+1]) continue;
+          double dk=yin_depth(s,m);
+          if (here>=0.05 && dk<=here*0.5 && here-dk>=0.03 && dk<bestDepth) { best=m; bestDepth=dk; }
+        }
+        lag=best;
       }
       /* Above-ceiling alias rejection. A fundamental above 600 Hz has a period
        * shorter than minlag, so the first in-range trough is a whole multiple of
@@ -420,6 +442,21 @@ static void phonation(vd_state *s, const vd_result *r) {
   if(isfinite(peak) && peak>=0 && peak<200){p->cpp_db=(float)peak;p->valid_mask|=VD_PHONATION_CPP;}
   p->status=VD_PHONATION_READY;
 }
+/* Background level from frames without voice (silence, breath, the gaps
+ * between words). Held vowels never feed it, so a long "aaa" can't become
+ * its own noise floor; until a quiet moment is heard, the room counts as
+ * clear. The floor is the quietest of the last 50 such frames. */
+static void background(vd_state *s, float rms_db) {
+  s->level_history[s->level_pos] = rms_db;
+  s->level_pos = (s->level_pos + 1) % 50;
+  if (s->level_count < 50) ++s->level_count;
+}
+static double background_floor(const vd_state *s) {
+  double floor_db = s->level_history[0];
+  for (int i = 1; i < s->level_count; ++i)
+    if (s->level_history[i] < floor_db) floor_db = s->level_history[i];
+  return floor_db;
+}
 static void analyse(vd_state *s, vd_result *r, int64_t centre) {
   memset(r,0,sizeof(*r));
   memset(&s->diagnostics,0,sizeof(s->diagnostics));
@@ -448,11 +485,11 @@ static void analyse(vd_state *s, vd_result *r, int64_t centre) {
     r->spectrum_db[i]=(float)fmax(-100,20*log10(fmax(amplitude,1e-10)));
   }
   r->flags=VD_FORMANTS_UNAVAILABLE;
-  if (r->rms_db<-55) { r->flags|=VD_SILENCE; s->stable=0; s->previous_pitch=0; return; }
+  if (r->rms_db<-55) { background(s,r->rms_db); r->flags|=VD_SILENCE; s->stable=0; s->previous_pitch=0; return; }
   if (s->raw_clipped>s->raw_fill/100) { r->flags|=VD_CLIPPED; s->stable=0; s->previous_pitch=0; return; }
-  if(filtered_energy/s->frame<3.16227766e-6) { r->flags|=VD_UNVOICED; s->stable=0; s->previous_pitch=0; return; }
+  if(filtered_energy/s->frame<3.16227766e-6) { background(s,r->rms_db); r->flags|=VD_UNVOICED; s->stable=0; s->previous_pitch=0; return; }
   float f=pitch(s,&r->periodicity);
-  if (!f) { r->flags|=VD_UNVOICED; s->stable=0; s->previous_pitch=0; return; }
+  if (!f) { background(s,r->rms_db); r->flags|=VD_UNVOICED; s->stable=0; s->previous_pitch=0; return; }
   /* Two stable frames to acquire/reacquire; no stale smoothing over gaps. */
   if (s->previous_pitch>0 && fabs(f-s->previous_pitch)/f<0.12) ++s->stable;
   else s->stable=1;
@@ -462,7 +499,13 @@ static void analyse(vd_state *s, vd_result *r, int64_t centre) {
   /* Formants need a steady pitch (2 agreeing frames), clear periodicity and a
    * voice-like harmonic series. Two frames rather than four keeps short
    * spoken vowels measurable (Hillenbrand corpus: coverage 28%->71% men). */
-  if (s->stable>=2 && r->periodicity>0.9 && voice_like(r) && formants(s,r))
+  /* Formants need the voice at least 15 dB above the background: with
+   * heavier noise F2/F3 readings go wrong (Hillenbrand corpus with 10 dB
+   * pink noise: F3 within 10% fell below 50%), so say "too noisy" instead.
+   * Pitch is unaffected and still reported. */
+  int clear = s->level_count == 0 || r->rms_db - background_floor(s) >= 15;
+  if (s->stable>=2 && !clear) r->flags|=VD_NOISY;
+  if (s->stable>=2 && r->periodicity>0.9 && voice_like(r) && clear && formants(s,r))
     r->flags&=~VD_FORMANTS_UNAVAILABLE;
   phonation(s,r);
 }

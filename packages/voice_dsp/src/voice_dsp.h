@@ -25,6 +25,8 @@ extern "C" {
 #define VD_CLIPPED 4
 #define VD_FORMANTS_UNAVAILABLE 8
 #define VD_WARMING 16
+/* Voiced, but too close to the background noise for formants. */
+#define VD_NOISY 32
 #define VD_MAX_LPC_ORDER 18
 #define VD_ENVELOPE_BINS 801
 #define VD_LPC_SIGNAL_GATE 1

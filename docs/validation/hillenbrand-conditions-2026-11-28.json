@@ -1,0 +1,677 @@
+{
+  "date": "2026-11-28",
+  "engine": "voice_dsp 0.1.1",
+  "corpus": "Hillenbrand et al. (1995), 1,668 recordings; reference = hand-checked steady-state F0 and F1-F3",
+  "conditions": {
+    "clean": "as recorded",
+    "phone": "phone-microphone response: 2nd-order high-pass 150 Hz + low-pass 7 kHz",
+    "room": "Schroeder reverberator, RT60 about 0.4 s, 35% wet",
+    "noise20": "pink noise 20 dB below the vowel",
+    "phone_room": "room + phone + pink noise at 20 dB",
+    "noise10": "pink noise 10 dB below the vowel (formants are withheld as too noisy)"
+  },
+  "method": "packages/voice_dsp/tool/evaluate_h95.dart --condition <name>; fixed random seeds; estimate = median of frames within +/-30 ms of the steady state",
+  "results": {
+    "clean": {
+      "men": {
+        "tokens": 540,
+        "median_reference_f0_hz": 130,
+        "F1": {
+          "measurable": 540,
+          "coverage_pct": "74.4",
+          "median_abs_error_hz": 8,
+          "median_rel_error_pct": "1.6",
+          "within_10pct_of_estimates_pct": "98.5",
+          "within_10pct_of_measurable_pct": "73.3"
+        },
+        "F2": {
+          "measurable": 540,
+          "coverage_pct": "74.4",
+          "median_abs_error_hz": 18,
+          "median_rel_error_pct": "1.2",
+          "within_10pct_of_estimates_pct": "97.8",
+          "within_10pct_of_measurable_pct": "72.8"
+        },
+        "F3": {
+          "measurable": 532,
+          "coverage_pct": "74.1",
+          "median_abs_error_hz": 23,
+          "median_rel_error_pct": "1.0",
+          "within_10pct_of_estimates_pct": "96.2",
+          "within_10pct_of_measurable_pct": "71.2"
+        },
+        "F0": {
+          "measurable": 540,
+          "coverage_pct": "78.7",
+          "median_rel_error_pct": "0.7",
+          "within_5pct_of_estimates_pct": "97.6",
+          "gross_errors_over_20pct": 2
+        }
+      },
+      "women": {
+        "tokens": 576,
+        "median_reference_f0_hz": 220,
+        "F1": {
+          "measurable": 576,
+          "coverage_pct": "92.5",
+          "median_abs_error_hz": 10,
+          "median_rel_error_pct": "1.7",
+          "within_10pct_of_estimates_pct": "95.9",
+          "within_10pct_of_measurable_pct": "88.7"
+        },
+        "F2": {
+          "measurable": 574,
+          "coverage_pct": "92.5",
+          "median_abs_error_hz": 22,
+          "median_rel_error_pct": "1.2",
+          "within_10pct_of_estimates_pct": "95.3",
+          "within_10pct_of_measurable_pct": "88.2"
+        },
+        "F3": {
+          "measurable": 560,
+          "coverage_pct": "92.3",
+          "median_abs_error_hz": 34,
+          "median_rel_error_pct": "1.2",
+          "within_10pct_of_estimates_pct": "93.2",
+          "within_10pct_of_measurable_pct": "86.1"
+        },
+        "F0": {
+          "measurable": 576,
+          "coverage_pct": "95.1",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "97.3",
+          "gross_errors_over_20pct": 6
+        }
+      },
+      "children": {
+        "tokens": 552,
+        "median_reference_f0_hz": 236,
+        "F1": {
+          "measurable": 552,
+          "coverage_pct": "85.1",
+          "median_abs_error_hz": 10,
+          "median_rel_error_pct": "1.7",
+          "within_10pct_of_estimates_pct": "93.4",
+          "within_10pct_of_measurable_pct": "79.5"
+        },
+        "F2": {
+          "measurable": 544,
+          "coverage_pct": "84.9",
+          "median_abs_error_hz": 28,
+          "median_rel_error_pct": "1.5",
+          "within_10pct_of_estimates_pct": "92.2",
+          "within_10pct_of_measurable_pct": "78.3"
+        },
+        "F3": {
+          "measurable": 535,
+          "coverage_pct": "85.2",
+          "median_abs_error_hz": 42,
+          "median_rel_error_pct": "1.4",
+          "within_10pct_of_estimates_pct": "90.6",
+          "within_10pct_of_measurable_pct": "77.2"
+        },
+        "F0": {
+          "measurable": 552,
+          "coverage_pct": "91.5",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "97.4",
+          "gross_errors_over_20pct": 5
+        }
+      }
+    },
+    "phone": {
+      "men": {
+        "tokens": 540,
+        "median_reference_f0_hz": 130,
+        "F1": {
+          "measurable": 540,
+          "coverage_pct": "73.9",
+          "median_abs_error_hz": 8,
+          "median_rel_error_pct": "1.7",
+          "within_10pct_of_estimates_pct": "98.2",
+          "within_10pct_of_measurable_pct": "72.6"
+        },
+        "F2": {
+          "measurable": 540,
+          "coverage_pct": "73.9",
+          "median_abs_error_hz": 18,
+          "median_rel_error_pct": "1.2",
+          "within_10pct_of_estimates_pct": "97.7",
+          "within_10pct_of_measurable_pct": "72.2"
+        },
+        "F3": {
+          "measurable": 532,
+          "coverage_pct": "73.5",
+          "median_abs_error_hz": 23,
+          "median_rel_error_pct": "1.0",
+          "within_10pct_of_estimates_pct": "96.2",
+          "within_10pct_of_measurable_pct": "70.7"
+        },
+        "F0": {
+          "measurable": 540,
+          "coverage_pct": "78.3",
+          "median_rel_error_pct": "0.7",
+          "within_5pct_of_estimates_pct": "96.9",
+          "gross_errors_over_20pct": 4
+        }
+      },
+      "women": {
+        "tokens": 576,
+        "median_reference_f0_hz": 220,
+        "F1": {
+          "measurable": 576,
+          "coverage_pct": "92.2",
+          "median_abs_error_hz": 10,
+          "median_rel_error_pct": "1.7",
+          "within_10pct_of_estimates_pct": "95.7",
+          "within_10pct_of_measurable_pct": "88.2"
+        },
+        "F2": {
+          "measurable": 574,
+          "coverage_pct": "92.2",
+          "median_abs_error_hz": 22,
+          "median_rel_error_pct": "1.2",
+          "within_10pct_of_estimates_pct": "95.3",
+          "within_10pct_of_measurable_pct": "87.8"
+        },
+        "F3": {
+          "measurable": 560,
+          "coverage_pct": "92.0",
+          "median_abs_error_hz": 35,
+          "median_rel_error_pct": "1.2",
+          "within_10pct_of_estimates_pct": "93.2",
+          "within_10pct_of_measurable_pct": "85.7"
+        },
+        "F0": {
+          "measurable": 576,
+          "coverage_pct": "94.8",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "96.9",
+          "gross_errors_over_20pct": 8
+        }
+      },
+      "children": {
+        "tokens": 552,
+        "median_reference_f0_hz": 236,
+        "F1": {
+          "measurable": 552,
+          "coverage_pct": "85.3",
+          "median_abs_error_hz": 10,
+          "median_rel_error_pct": "1.7",
+          "within_10pct_of_estimates_pct": "93.2",
+          "within_10pct_of_measurable_pct": "79.5"
+        },
+        "F2": {
+          "measurable": 544,
+          "coverage_pct": "85.1",
+          "median_abs_error_hz": 28,
+          "median_rel_error_pct": "1.4",
+          "within_10pct_of_estimates_pct": "92.7",
+          "within_10pct_of_measurable_pct": "78.9"
+        },
+        "F3": {
+          "measurable": 535,
+          "coverage_pct": "85.4",
+          "median_abs_error_hz": 42,
+          "median_rel_error_pct": "1.4",
+          "within_10pct_of_estimates_pct": "89.9",
+          "within_10pct_of_measurable_pct": "76.8"
+        },
+        "F0": {
+          "measurable": 552,
+          "coverage_pct": "91.1",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "97.4",
+          "gross_errors_over_20pct": 5
+        }
+      }
+    },
+    "room": {
+      "men": {
+        "tokens": 540,
+        "median_reference_f0_hz": 130,
+        "F1": {
+          "measurable": 540,
+          "coverage_pct": "70.6",
+          "median_abs_error_hz": 9,
+          "median_rel_error_pct": "1.8",
+          "within_10pct_of_estimates_pct": "97.1",
+          "within_10pct_of_measurable_pct": "68.5"
+        },
+        "F2": {
+          "measurable": 540,
+          "coverage_pct": "70.6",
+          "median_abs_error_hz": 19,
+          "median_rel_error_pct": "1.3",
+          "within_10pct_of_estimates_pct": "97.4",
+          "within_10pct_of_measurable_pct": "68.7"
+        },
+        "F3": {
+          "measurable": 532,
+          "coverage_pct": "70.1",
+          "median_abs_error_hz": 21,
+          "median_rel_error_pct": "0.9",
+          "within_10pct_of_estimates_pct": "97.1",
+          "within_10pct_of_measurable_pct": "68.0"
+        },
+        "F0": {
+          "measurable": 540,
+          "coverage_pct": "76.9",
+          "median_rel_error_pct": "0.7",
+          "within_5pct_of_estimates_pct": "95.4",
+          "gross_errors_over_20pct": 5
+        }
+      },
+      "women": {
+        "tokens": 576,
+        "median_reference_f0_hz": 220,
+        "F1": {
+          "measurable": 576,
+          "coverage_pct": "88.0",
+          "median_abs_error_hz": 11,
+          "median_rel_error_pct": "2.0",
+          "within_10pct_of_estimates_pct": "94.9",
+          "within_10pct_of_measurable_pct": "83.5"
+        },
+        "F2": {
+          "measurable": 574,
+          "coverage_pct": "88.0",
+          "median_abs_error_hz": 22,
+          "median_rel_error_pct": "1.4",
+          "within_10pct_of_estimates_pct": "94.7",
+          "within_10pct_of_measurable_pct": "83.3"
+        },
+        "F3": {
+          "measurable": 560,
+          "coverage_pct": "87.9",
+          "median_abs_error_hz": 34,
+          "median_rel_error_pct": "1.2",
+          "within_10pct_of_estimates_pct": "93.7",
+          "within_10pct_of_measurable_pct": "82.3"
+        },
+        "F0": {
+          "measurable": 576,
+          "coverage_pct": "93.2",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "96.8",
+          "gross_errors_over_20pct": 9
+        }
+      },
+      "children": {
+        "tokens": 552,
+        "median_reference_f0_hz": 236,
+        "F1": {
+          "measurable": 552,
+          "coverage_pct": "83.0",
+          "median_abs_error_hz": 11,
+          "median_rel_error_pct": "2.0",
+          "within_10pct_of_estimates_pct": "90.6",
+          "within_10pct_of_measurable_pct": "75.2"
+        },
+        "F2": {
+          "measurable": 544,
+          "coverage_pct": "82.7",
+          "median_abs_error_hz": 28,
+          "median_rel_error_pct": "1.5",
+          "within_10pct_of_estimates_pct": "93.6",
+          "within_10pct_of_measurable_pct": "77.4"
+        },
+        "F3": {
+          "measurable": 535,
+          "coverage_pct": "83.0",
+          "median_abs_error_hz": 44,
+          "median_rel_error_pct": "1.4",
+          "within_10pct_of_estimates_pct": "91.0",
+          "within_10pct_of_measurable_pct": "75.5"
+        },
+        "F0": {
+          "measurable": 552,
+          "coverage_pct": "90.2",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "97.2",
+          "gross_errors_over_20pct": 5
+        }
+      }
+    },
+    "noise20": {
+      "men": {
+        "tokens": 540,
+        "median_reference_f0_hz": 130,
+        "F1": {
+          "measurable": 540,
+          "coverage_pct": "73.0",
+          "median_abs_error_hz": 8,
+          "median_rel_error_pct": "1.7",
+          "within_10pct_of_estimates_pct": "98.2",
+          "within_10pct_of_measurable_pct": "71.7"
+        },
+        "F2": {
+          "measurable": 540,
+          "coverage_pct": "73.0",
+          "median_abs_error_hz": 21,
+          "median_rel_error_pct": "1.4",
+          "within_10pct_of_estimates_pct": "95.2",
+          "within_10pct_of_measurable_pct": "69.4"
+        },
+        "F3": {
+          "measurable": 532,
+          "coverage_pct": "72.6",
+          "median_abs_error_hz": 35,
+          "median_rel_error_pct": "1.4",
+          "within_10pct_of_estimates_pct": "87.8",
+          "within_10pct_of_measurable_pct": "63.7"
+        },
+        "F0": {
+          "measurable": 540,
+          "coverage_pct": "77.8",
+          "median_rel_error_pct": "0.7",
+          "within_5pct_of_estimates_pct": "97.1",
+          "gross_errors_over_20pct": 3
+        }
+      },
+      "women": {
+        "tokens": 576,
+        "median_reference_f0_hz": 220,
+        "F1": {
+          "measurable": 576,
+          "coverage_pct": "91.7",
+          "median_abs_error_hz": 10,
+          "median_rel_error_pct": "1.8",
+          "within_10pct_of_estimates_pct": "97.2",
+          "within_10pct_of_measurable_pct": "89.1"
+        },
+        "F2": {
+          "measurable": 574,
+          "coverage_pct": "91.6",
+          "median_abs_error_hz": 25,
+          "median_rel_error_pct": "1.4",
+          "within_10pct_of_estimates_pct": "93.3",
+          "within_10pct_of_measurable_pct": "85.5"
+        },
+        "F3": {
+          "measurable": 560,
+          "coverage_pct": "91.4",
+          "median_abs_error_hz": 61,
+          "median_rel_error_pct": "2.1",
+          "within_10pct_of_estimates_pct": "80.5",
+          "within_10pct_of_measurable_pct": "73.6"
+        },
+        "F0": {
+          "measurable": 576,
+          "coverage_pct": "94.8",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "97.3",
+          "gross_errors_over_20pct": 6
+        }
+      },
+      "children": {
+        "tokens": 552,
+        "median_reference_f0_hz": 236,
+        "F1": {
+          "measurable": 552,
+          "coverage_pct": "83.9",
+          "median_abs_error_hz": 12,
+          "median_rel_error_pct": "1.9",
+          "within_10pct_of_estimates_pct": "95.5",
+          "within_10pct_of_measurable_pct": "80.1"
+        },
+        "F2": {
+          "measurable": 544,
+          "coverage_pct": "83.6",
+          "median_abs_error_hz": 30,
+          "median_rel_error_pct": "1.6",
+          "within_10pct_of_estimates_pct": "87.7",
+          "within_10pct_of_measurable_pct": "73.3"
+        },
+        "F3": {
+          "measurable": 535,
+          "coverage_pct": "83.9",
+          "median_abs_error_hz": 79,
+          "median_rel_error_pct": "2.6",
+          "within_10pct_of_estimates_pct": "72.6",
+          "within_10pct_of_measurable_pct": "60.9"
+        },
+        "F0": {
+          "measurable": 552,
+          "coverage_pct": "91.1",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "97.2",
+          "gross_errors_over_20pct": 6
+        }
+      }
+    },
+    "phone_room": {
+      "men": {
+        "tokens": 540,
+        "median_reference_f0_hz": 130,
+        "F1": {
+          "measurable": 540,
+          "coverage_pct": "67.6",
+          "median_abs_error_hz": 10,
+          "median_rel_error_pct": "2.0",
+          "within_10pct_of_estimates_pct": "96.2",
+          "within_10pct_of_measurable_pct": "65.0"
+        },
+        "F2": {
+          "measurable": 540,
+          "coverage_pct": "67.6",
+          "median_abs_error_hz": 21,
+          "median_rel_error_pct": "1.5",
+          "within_10pct_of_estimates_pct": "95.6",
+          "within_10pct_of_measurable_pct": "64.6"
+        },
+        "F3": {
+          "measurable": 532,
+          "coverage_pct": "67.1",
+          "median_abs_error_hz": 33,
+          "median_rel_error_pct": "1.4",
+          "within_10pct_of_estimates_pct": "88.2",
+          "within_10pct_of_measurable_pct": "59.2"
+        },
+        "F0": {
+          "measurable": 540,
+          "coverage_pct": "73.7",
+          "median_rel_error_pct": "0.7",
+          "within_5pct_of_estimates_pct": "95.5",
+          "gross_errors_over_20pct": 6
+        }
+      },
+      "women": {
+        "tokens": 576,
+        "median_reference_f0_hz": 220,
+        "F1": {
+          "measurable": 576,
+          "coverage_pct": "86.8",
+          "median_abs_error_hz": 12,
+          "median_rel_error_pct": "2.0",
+          "within_10pct_of_estimates_pct": "95.2",
+          "within_10pct_of_measurable_pct": "82.6"
+        },
+        "F2": {
+          "measurable": 574,
+          "coverage_pct": "86.8",
+          "median_abs_error_hz": 26,
+          "median_rel_error_pct": "1.5",
+          "within_10pct_of_estimates_pct": "93.0",
+          "within_10pct_of_measurable_pct": "80.7"
+        },
+        "F3": {
+          "measurable": 560,
+          "coverage_pct": "86.6",
+          "median_abs_error_hz": 59,
+          "median_rel_error_pct": "2.0",
+          "within_10pct_of_estimates_pct": "81.0",
+          "within_10pct_of_measurable_pct": "70.2"
+        },
+        "F0": {
+          "measurable": 576,
+          "coverage_pct": "92.2",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "95.9",
+          "gross_errors_over_20pct": 14
+        }
+      },
+      "children": {
+        "tokens": 552,
+        "median_reference_f0_hz": 236,
+        "F1": {
+          "measurable": 552,
+          "coverage_pct": "81.7",
+          "median_abs_error_hz": 13,
+          "median_rel_error_pct": "2.1",
+          "within_10pct_of_estimates_pct": "91.6",
+          "within_10pct_of_measurable_pct": "74.8"
+        },
+        "F2": {
+          "measurable": 544,
+          "coverage_pct": "81.4",
+          "median_abs_error_hz": 28,
+          "median_rel_error_pct": "1.5",
+          "within_10pct_of_estimates_pct": "89.4",
+          "within_10pct_of_measurable_pct": "72.8"
+        },
+        "F3": {
+          "measurable": 535,
+          "coverage_pct": "82.1",
+          "median_abs_error_hz": 81,
+          "median_rel_error_pct": "2.6",
+          "within_10pct_of_estimates_pct": "70.4",
+          "within_10pct_of_measurable_pct": "57.8"
+        },
+        "F0": {
+          "measurable": 552,
+          "coverage_pct": "90.0",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "96.2",
+          "gross_errors_over_20pct": 10
+        }
+      }
+    },
+    "noise10": {
+      "men": {
+        "tokens": 540,
+        "median_reference_f0_hz": 130,
+        "F1": {
+          "measurable": 540,
+          "coverage_pct": "1.7",
+          "median_abs_error_hz": 13,
+          "median_rel_error_pct": "2.1",
+          "within_10pct_of_estimates_pct": "100.0",
+          "within_10pct_of_measurable_pct": "1.7"
+        },
+        "F2": {
+          "measurable": 540,
+          "coverage_pct": "1.7",
+          "median_abs_error_hz": 57,
+          "median_rel_error_pct": "6.1",
+          "within_10pct_of_estimates_pct": "55.6",
+          "within_10pct_of_measurable_pct": "0.9"
+        },
+        "F3": {
+          "measurable": 532,
+          "coverage_pct": "1.7",
+          "median_abs_error_hz": 223,
+          "median_rel_error_pct": "8.3",
+          "within_10pct_of_estimates_pct": "55.6",
+          "within_10pct_of_measurable_pct": "0.9"
+        },
+        "F0": {
+          "measurable": 540,
+          "coverage_pct": "62.2",
+          "median_rel_error_pct": "0.7",
+          "within_5pct_of_estimates_pct": "96.7",
+          "gross_errors_over_20pct": 5
+        }
+      },
+      "women": {
+        "tokens": 576,
+        "median_reference_f0_hz": 220,
+        "F1": {
+          "measurable": 576,
+          "coverage_pct": "0.5",
+          "median_abs_error_hz": 13,
+          "median_rel_error_pct": "2.9",
+          "within_10pct_of_estimates_pct": "66.7",
+          "within_10pct_of_measurable_pct": "0.3"
+        },
+        "F2": {
+          "measurable": 574,
+          "coverage_pct": "0.5",
+          "median_abs_error_hz": 49,
+          "median_rel_error_pct": "3.0",
+          "within_10pct_of_estimates_pct": "100.0",
+          "within_10pct_of_measurable_pct": "0.5"
+        },
+        "F3": {
+          "measurable": 560,
+          "coverage_pct": "0.5",
+          "median_abs_error_hz": 1454,
+          "median_rel_error_pct": "54.0",
+          "within_10pct_of_estimates_pct": "33.3",
+          "within_10pct_of_measurable_pct": "0.2"
+        },
+        "F0": {
+          "measurable": 576,
+          "coverage_pct": "84.2",
+          "median_rel_error_pct": "0.5",
+          "within_5pct_of_estimates_pct": "94.0",
+          "gross_errors_over_20pct": 22
+        }
+      },
+      "children": {
+        "tokens": 552,
+        "median_reference_f0_hz": 236,
+        "F1": {
+          "measurable": 552,
+          "coverage_pct": "0.4",
+          "median_abs_error_hz": 3,
+          "median_rel_error_pct": "0.6",
+          "within_10pct_of_estimates_pct": "100.0",
+          "within_10pct_of_measurable_pct": "0.4"
+        },
+        "F2": {
+          "measurable": 544,
+          "coverage_pct": "0.4",
+          "median_abs_error_hz": 59,
+          "median_rel_error_pct": "3.1",
+          "within_10pct_of_estimates_pct": "100.0",
+          "within_10pct_of_measurable_pct": "0.4"
+        },
+        "F3": {
+          "measurable": 535,
+          "coverage_pct": "0.4",
+          "median_abs_error_hz": 1083,
+          "median_rel_error_pct": "54.5",
+          "within_10pct_of_estimates_pct": "50.0",
+          "within_10pct_of_measurable_pct": "0.2"
+        },
+        "F0": {
+          "measurable": 552,
+          "coverage_pct": "77.7",
+          "median_rel_error_pct": "0.4",
+          "within_5pct_of_estimates_pct": "95.8",
+          "gross_errors_over_20pct": 11
+        }
+      }
+    }
+  },
+  "resonance_meter_change_vs_clean_points": {
+    "phone": {
+      "median": 0.1,
+      "p90_abs": 0.9
+    },
+    "room": {
+      "median": 0.1,
+      "p90_abs": 4.3
+    },
+    "noise20": {
+      "median": 1.6,
+      "p90_abs": 7.9
+    },
+    "phone_room": {
+      "median": 2.1,
+      "p90_abs": 9.2
+    },
+    "noise10": "no reading (too noisy)"
+  }
+}

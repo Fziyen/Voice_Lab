@@ -38,7 +38,9 @@ class LiveResonanceMeter extends StatelessWidget {
     builder: (context, _) => ResonanceMeter(
       shift: rollingShift(source, windowUs),
       goal: goal,
-      waiting: source.active
+      waiting: source.current?.noisy == true
+          ? 'Too noisy for a reading • try a quieter spot'
+          : source.active
           ? 'Keep speaking or hold a vowel…'
           : source.timelineUs != null
           ? 'No resonance reading at this point'
