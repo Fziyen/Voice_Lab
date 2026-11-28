@@ -276,6 +276,11 @@ class VoiceSettingsScreen extends StatelessWidget {
             ],
             onChanged: (v) => onGridStepChanged?.call(v),
           ),
+          const SizedBox(height: LabSpace.xs),
+          Text(
+            'For full-screen pitch graphs. Small graphs use a line every 100 Hz.',
+            style: theme.textTheme.bodySmall,
+          ),
           const SizedBox(height: LabSpace.sm),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,

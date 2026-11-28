@@ -21,6 +21,13 @@ abstract final class ChartStyle {
   /// horizontal lines every [defaultGridStep] Hz (adjustable in Settings).
   static const dotRadius = 2.4, connectorWidth = 2.0;
   static const pitchGridAlpha = .13;
+
+  /// Hz and time labels inside pitch graphs: there if you look, never in
+  /// the way.
+  static const faintLabelAlpha = .32;
+
+  /// Small (card) pitch graphs always use this spacing.
+  static const compactGridStep = 100;
   static const defaultGridStep = 50;
 
   /// Evenly spaced ticks from [start] to [end] that leave at least

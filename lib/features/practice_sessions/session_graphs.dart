@@ -66,7 +66,7 @@ class SessionGraphs extends StatelessWidget {
             AnalysisChart(
               controller: source,
               height: ChartStyle.compactHeight,
-              gridStep: preferences.pitchGridStep,
+              gridStep: ChartStyle.compactGridStep,
               showPitchBands: preferences.showPitchBands,
               pitchPartition: categories == null
                   ? null

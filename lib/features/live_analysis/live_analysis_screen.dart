@@ -343,7 +343,8 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
               controller: controller,
               goal: goal,
               showPitchBands: showPitchBands,
-              gridStep: gridStep,
+              // Small graph: a line every 100 Hz keeps it uncluttered.
+              gridStep: ChartStyle.compactGridStep,
               height: ChartStyle.height(constraints.maxWidth),
             ),
           ),

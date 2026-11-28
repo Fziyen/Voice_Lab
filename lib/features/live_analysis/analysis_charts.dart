@@ -219,14 +219,29 @@ class _ChartPainter extends CustomPainter {
         }
       }
     } else {
+      // Band names and the target caption, kept clear of the Hz and time
+      // labels.
+      final reserved = <Rect>[];
       if (showPitchBands) {
         for (final band in PitchBand.values) {
-          final bandLow = pitchPartition == null
+          // Practice categories move the inner boundaries, but the outer
+          // bands still stop: very low isn't "more masculine" and very high
+          // isn't "more feminine", it's just outside the usual ranges.
+          final p = pitchPartition;
+          final bandLow = p == null
               ? band.lower
-              : [65.0, pitchPartition!.start, pitchPartition!.end][band.index];
-          final bandHigh = pitchPartition == null
+              : [
+                  math.min(PitchBand.masculine.lower, p.start),
+                  p.start,
+                  p.end,
+                ][band.index];
+          final bandHigh = p == null
               ? band.upper
-              : [pitchPartition!.start, pitchPartition!.end, 600.0][band.index];
+              : [
+                  p.start,
+                  p.end,
+                  math.max(PitchBand.feminine.upper, p.end),
+                ][band.index];
           canvas.drawRect(
             Rect.fromLTRB(area.left, y(bandHigh), area.right, y(bandLow)),
             Paint()
@@ -249,13 +264,12 @@ class _ChartPainter extends CustomPainter {
           }
           if (y(low) - y(high) > text(band.label).height + 6) {
             final caption = text(band.label);
-            caption.paint(
-              canvas,
-              Offset(
-                area.right - caption.width - 8,
-                (y(high) + y(low) - caption.height) / 2,
-              ),
+            final at = Offset(
+              area.right - caption.width - 8,
+              (y(high) + y(low) - caption.height) / 2,
             );
+            caption.paint(canvas, at);
+            reserved.add((at & caption.size).inflate(3));
           }
         }
       }
@@ -283,10 +297,9 @@ class _ChartPainter extends CustomPainter {
         );
         if (target.height > text('Your target').height + 6) {
           final caption = text('Your target');
-          caption.paint(
-            canvas,
-            Offset(area.right - caption.width - 8, target.top + 4),
-          );
+          final at = Offset(area.right - caption.width - 8, target.top + 4);
+          caption.paint(canvas, at);
+          reserved.add((at & caption.size).inflate(3));
         }
       }
       // Grid behind the voice: a line every [gridStep] Hz.
@@ -297,6 +310,8 @@ class _ChartPainter extends CustomPainter {
         final py = y(tick.toDouble());
         canvas.drawLine(Offset(area.left, py), Offset(area.right, py), grid);
       }
+      // Faint labels go under the voice, so the line and dots always win.
+      _pitchOverlay(canvas, area, now, spanUs.toDouble(), y, reserved);
       final trace = controller.pitchTrace;
       final path = pitchTracePath(trace, x, y);
       canvas.drawPath(
@@ -338,9 +353,18 @@ class _ChartPainter extends CustomPainter {
         );
         canvas.drawCircle(head, 4, Paint()..color = colors.primary);
       }
+      if (controller.timelineUs != null) {
+        // Replay cursor.
+        canvas.drawLine(
+          Offset(area.right - 1, area.top),
+          Offset(area.right - 1, area.bottom),
+          Paint()
+            ..color = colors.tertiary
+            ..strokeWidth = 2,
+        );
+      }
     }
     if (!spectrogram) {
-      _pitchOverlay(canvas, area, now, spanUs.toDouble(), y);
       canvas.restore();
       _emptyCaptions(canvas, area, frames.isEmpty);
       return;
@@ -417,30 +441,29 @@ class _ChartPainter extends CustomPainter {
     return [for (var v = first; v <= maxPitch; v += gridStep) v];
   }
 
-  /// Hz labels on the grid lines and the time markers, drawn inside the
-  /// plot on a soft backing so they stay readable over bands and the line.
+  /// Hz labels on the grid lines and the time markers: plain, barely
+  /// visible text inside the plot, drawn beneath the pitch line and never on
+  /// top of the band names or each other.
   void _pitchOverlay(
     Canvas canvas,
     Rect area,
     int now,
     double spanUs,
     double Function(double) y,
+    List<Rect> reserved,
   ) {
-    final taken = <Rect>[];
-    final backing = Paint()..color = colors.surface.withValues(alpha: .78);
+    final taken = [...reserved];
+    final faint = labelStyle.copyWith(
+      color: colors.onSurface.withValues(alpha: ChartStyle.faintLabelAlpha),
+    );
+    TextPainter text(String value) => TextPainter(
+      text: TextSpan(text: value, style: faint),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
     void tag(TextPainter p, Offset at) {
-      final box = Rect.fromLTWH(
-        at.dx - 3,
-        at.dy - 1,
-        p.width + 6,
-        p.height + 2,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(box, const Radius.circular(3)),
-        backing,
-      );
       p.paint(canvas, at);
-      taken.add(box);
+      taken.add(Rect.fromLTWH(at.dx - 3, at.dy - 1, p.width + 6, p.height + 2));
     }
 
     final ticks = _pitchTicks;
@@ -469,15 +492,6 @@ class _ChartPainter extends CustomPainter {
       // Never stack one label on another.
       if (taken.any((r) => r.overlaps(box))) continue;
       tag(caption, at);
-    }
-    if (controller.timelineUs != null) {
-      canvas.drawLine(
-        Offset(area.right - 1, area.top),
-        Offset(area.right - 1, area.bottom),
-        Paint()
-          ..color = colors.tertiary
-          ..strokeWidth = 2,
-      );
     }
     final replay = controller.timelineUs != null;
     final times = [
