@@ -1,6 +1,6 @@
 # Voice Lab Privacy Policy
 
-Effective date: 27 November 2026
+Effective date: 28 November 2026
 
 Voice Lab ("the app") is made by Lena Fziyen. This policy explains what the app does with your information. The short version: **Voice Lab does not collect, share or sell any personal data. Your voice and recordings stay on your device.**
 
@@ -15,11 +15,15 @@ Depending on what you use, the app stores the following in its private storage o
 - Practice recordings you make, and their measurements (pitch, formant estimates, waveform)
 - Reference vowel recordings you choose to keep
 - Your settings (theme, pitch range, practice goals and display options)
+- Your practice reminder times, days and any reminder messages you write
 - A practice log of when you practised and for how long, used for your streak (no audio)
 
 This data never leaves your device through the app. It is removed when you delete it in the app (History, or Settings → Recordings & privacy → Delete all local practice data) or when you uninstall the app.
 
 On Android, the app opts out of Google cloud backup and device-to-device transfer. On iOS, your device's own backups (iCloud or computer), if you have turned them on, may include app data as part of your personal backup. Voice Lab itself never sends it anywhere.
+
+### Notifications (practice reminders)
+If you turn on practice reminders, the app asks for permission to show notifications and schedules them with your device's own notification system, at the times and on the days you choose. Reminders are created and delivered on your device; no server is involved and nothing is sent anywhere. Reminders are off until you turn them on, and you can change or turn them off at any time in Settings → Practice reminders, or in your device's settings.
 
 ### Exporting
 If you choose Export on a saved session, the app creates a zip file (audio and measurements) and opens your system's save dialog. You decide where it goes. Nothing is exported unless you ask.

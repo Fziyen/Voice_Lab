@@ -37,6 +37,18 @@ void main() {
     expect(gradle, contains('applicationId = "dev.fziyen.voicelab"'));
     expect(gradle, isNot(contains('com.example')));
     expect(manifest, contains('android:allowBackup="false"'));
+    // Reminders: restored after reboot; inexact, so no exact-alarm permission
+    // (which Google Play restricts).
+    expect(manifest, contains('RECEIVE_BOOT_COMPLETED'));
+    expect(manifest, contains('ScheduledNotificationBootReceiver'));
+    expect(manifest, isNot(contains('EXACT_ALARM')));
+    expect(gradle, contains('isCoreLibraryDesugaringEnabled = true'));
+    expect(
+      File(
+        'android/app/src/main/res/drawable/ic_notification.xml',
+      ).existsSync(),
+      isTrue,
+    );
     expect(
       project,
       contains('PRODUCT_BUNDLE_IDENTIFIER = dev.fziyen.voicelab;'),

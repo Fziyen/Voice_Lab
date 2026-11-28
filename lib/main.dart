@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'features/reminders/reminder_service.dart';
 import 'features/practice_sessions/session_repository.dart';
 import 'app/voice_lab_theme.dart';
 import 'core/models/voice_preferences.dart';
@@ -8,7 +10,12 @@ import 'features/onboarding/introduction_screen.dart';
 import 'features/live_analysis/live_analysis_controller.dart';
 import 'app/voice_lab_shell.dart';
 
-void main() => runApp(const VoiceLabApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const VoiceLabApp());
+  // Reminders never delay or block the first frame.
+  unawaited(Reminders.instance.start());
+}
 
 class VoiceLabApp extends StatefulWidget {
   const VoiceLabApp({
@@ -123,6 +130,16 @@ class _VoiceLabAppState extends State<VoiceLabApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAccessibilityFeatures() => setState(() {});
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A new day, a time-zone change or practice elsewhere: keep reminders
+    // current. Does nothing until reminders have started.
+    if (state == AppLifecycleState.resumed) {
+      unawaited(Reminders.instance.refresh());
+    }
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);

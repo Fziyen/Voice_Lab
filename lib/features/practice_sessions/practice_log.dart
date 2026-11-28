@@ -22,6 +22,18 @@ class PracticeLog {
   static const keepDays = 400;
   static Future<void> _pending = Future.value();
 
+  /// Completes once every write started so far has finished (or failed).
+  static Future<void> get idle => _pending.catchError((Object _) {});
+
+  /// Whether any practice was recorded on [now]'s calendar day.
+  Future<bool> practisedOn(DateTime now) async {
+    await idle;
+    return (await load()).any((e) {
+      final t = e.created.toLocal();
+      return t.year == now.year && t.month == now.month && t.day == now.day;
+    });
+  }
+
   Future<String?> _read() =>
       read != null ? read!() : SharedPreferencesAsync().getString(key);
   Future<void> _write(String value) => write != null

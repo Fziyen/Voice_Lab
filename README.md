@@ -51,6 +51,13 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - **Daily streak and weekly minutes** on Home. *Every* recording counts, whether you save it or not.
 - **History**: median pitch per session with the lowest–highest spread and your target band, plus export to a zip (WAV + JSON).
 
+### Practice reminders
+- **As many reminder times as you like**, each on its own days: every day, weekdays, weekends or any mix.
+- **Add several at once**, for example every two hours from 9:00 to 21:00 on weekdays.
+- **Your own words**: write a message for any reminder, or use the gentle built-in ones.
+- **Skip days you've already practised** (optional), switch single times on and off, and send a test notification.
+- Tapping a reminder opens Practice. Everything is scheduled on your device and keeps working after a restart.
+
 ### Comfortable to use
 - Clean light and dark themes (follows your system by default) and high-contrast support.
 - Keyboard navigation on desktop and screen-reader labels throughout.
@@ -94,6 +101,7 @@ _Screenshots are rendered from the real app widgets with a synthetic test voice 
 - **The microphone is only on when you press Start.** It stops when you leave the screen or switch apps.
 - **Live analysis is never saved.** Practice recordings stay on your device until you discard or delete them.
 - The streak log stores only *when* you practised and *for how long*, never audio or measurements.
+- Practice reminders are off until you turn them on, and are scheduled by your device's own notification system.
 - A one-time local-audio agreement explains all of this before the first recording.
 
 See [`docs/PRIVACY_AUDIT.md`](docs/PRIVACY_AUDIT.md) for the full review.
@@ -169,6 +177,7 @@ lib/
     ├── live_analysis/      # Live screen, pitch / formant / spectrogram charts
     ├── practice/           # Practice hub
     ├── practice_sessions/  # Recording, analysis, results, replay, practice log
+    ├── reminders/          # Practice reminder settings, scheduling and screen
     ├── pitch_match/        # Reference tone + matching
     ├── guided_vowels/      # Vowel resonance exploration
     ├── reference_samples/  # Private vowel reference recordings

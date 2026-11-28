@@ -14,6 +14,7 @@ import '../features/live_analysis/live_analysis_controller.dart';
 import '../features/live_analysis/live_analysis_screen.dart';
 import '../features/practice/practice_hub_screen.dart';
 import '../features/reference_samples/reference_samples_screen.dart';
+import '../features/reminders/reminder_service.dart';
 
 /// One navigation owner; the workspace retains its existing controller/state.
 /// Every destination change stops input. Home navigation never starts the mic.
@@ -110,6 +111,8 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       }
       practice?.dispose();
       openingSession = false;
+      // Practice today may silence the rest of today's reminders.
+      unawaited(Reminders.instance.refresh());
       if (mounted) setState(() => historyRevision++);
     }
   }
@@ -176,7 +179,24 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       : null;
 
   @override
+  void initState() {
+    super.initState();
+    Reminders.instance.taps.addListener(_openFromReminder);
+    if (Reminders.instance.consumeLaunchTap()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) select(2);
+      });
+    }
+  }
+
+  /// Tapping a practice reminder opens Practice (unless a recording is open).
+  void _openFromReminder() {
+    if (mounted && !openingSession) select(2);
+  }
+
+  @override
   void dispose() {
+    Reminders.instance.taps.removeListener(_openFromReminder);
     if (widget.controller == null) {
       controller.dispose();
     } else {

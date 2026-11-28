@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'legal_screens.dart';
 import '../../app/lab_select.dart';
 import '../practice_sessions/practice_settings_screen.dart';
+import '../reminders/reminders_screen.dart';
 import '../../core/models/analysis_frame.dart' show dspEngineVersion;
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
@@ -308,6 +309,16 @@ class VoiceSettingsScreen extends StatelessWidget {
                 ? 'Choose what you want to work on'
                 : preferences.practiceGoals.map((g) => g.label).join(' · '),
             onTap: onPersonalGoals,
+          ),
+          const Divider(indent: 56),
+          _row(
+            context,
+            icon: Icons.notifications_none_rounded,
+            title: 'Practice reminders',
+            subtitle: 'Choose the days and times to be reminded',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const RemindersScreen()),
+            ),
           ),
           const Divider(indent: 56),
           _row(
