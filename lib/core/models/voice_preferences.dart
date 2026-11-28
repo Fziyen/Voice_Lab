@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'local_audio_agreement.dart';
 
-enum AppAppearance { system, light, dark }
+/// `amoled` is a dark theme with a pure black background.
+enum AppAppearance { system, light, dark, amoled }
 
 enum PracticeGoal {
   pitch('Explore pitch'),

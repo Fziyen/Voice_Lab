@@ -75,6 +75,7 @@ flutter:
   assets:
     - assets/practice/rainbow_passage.txt
     - assets/legal/privacy_policy.md
+    - assets/app_icons/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

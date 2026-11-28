@@ -32,6 +32,12 @@ abstract final class LabColors {
   static const darkText = Color(0xfff0f6fc);
   static const darkMuted = Color(0xff9198a1);
 
+  // AMOLED black: true black canvas, cards a hair lighter.
+  static const amoledBackground = Color(0xff000000);
+  static const amoledSurface = Color(0xff0b0d10);
+  static const amoledSubtle = Color(0xff16191d);
+  static const amoledBorder = Color(0xff2a2f36);
+
   // Data accents
   static const pitchLight = Color(0xff0969da);
   static const pitchDark = Color(0xff4493f8);

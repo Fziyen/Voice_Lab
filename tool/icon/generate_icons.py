@@ -18,10 +18,22 @@ BAR_COLOURS = {0: WHITE, 1: TRANS_PINK, 2: TRANS_BLUE, 3: TRANS_BLUE}
 BARS = [0.26, 0.48, 0.74, 1.0, 0.74, 0.48, 0.26]
 
 
-def draw_mark(size, box, transparent=False, mono=False):
+# App icon variants the user can choose in Settings. "default" keeps the
+# trans flag colours; the other two are plain.
+VARIANTS = {
+    "default": {"background": INK, "bars": None},
+    "dark": {"background": INK, "bars": WHITE},
+    "light": {"background": WHITE, "bars": INK},
+}
+
+
+def draw_mark(size, box, transparent=False, mono=False, variant="default"):
     """Bars centred in `box` (fraction of the canvas they may occupy)."""
     s = size * 4  # supersample for smooth edges
-    img = Image.new("RGBA", (s, s), (0, 0, 0, 0) if transparent else INK + (255,))
+    style = VARIANTS[variant]
+    img = Image.new(
+        "RGBA", (s, s), (0, 0, 0, 0) if transparent else style["background"] + (255,)
+    )
     d = ImageDraw.Draw(img)
     area = s * box
     n = len(BARS)
@@ -33,7 +45,11 @@ def draw_mark(size, box, transparent=False, mono=False):
     for i, h in enumerate(BARS):
         x0 = left + i * (bar_w + gap)
         half = area * h / 2
-        colour = WHITE if mono else BAR_COLOURS[abs(i - n // 2)]
+        colour = (
+            WHITE
+            if mono
+            else style["bars"] or BAR_COLOURS[abs(i - n // 2)]
+        )
         d.rounded_rectangle(
             [x0, cy - half, x0 + bar_w, cy + half],
             radius=bar_w / 2,
@@ -166,8 +182,84 @@ def store():
     feature_graphic()
 
 
+def ios_alternates():
+    """Single-size (1024 px) alternate app icon sets; Xcode generates every
+    size from them (ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES)."""
+    base = "ios/Runner/Assets.xcassets"
+    for variant, name in (("dark", "AppIconDark"), ("light", "AppIconLight")):
+        folder = os.path.join(base, f"{name}.appiconset")
+        os.makedirs(folder, exist_ok=True)
+        save_rgb(draw_mark(1024, 0.56, variant=variant), os.path.join(folder, "icon-1024.png"))
+        json.dump(
+            {
+                "images": [
+                    {
+                        "filename": "icon-1024.png",
+                        "idiom": "universal",
+                        "platform": "ios",
+                        "size": "1024x1024",
+                    }
+                ],
+                "info": {"author": "xcode", "version": 1},
+            },
+            open(os.path.join(folder, "Contents.json"), "w"),
+            indent=2,
+        )
+
+
+def android_alternates():
+    """ic_launcher_dark / ic_launcher_light, legacy, round and adaptive."""
+    res = "android/app/src/main/res"
+    densities = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
+    for variant in ("dark", "light"):
+        name = f"ic_launcher_{variant}"
+        for density, scale in densities.items():
+            folder = os.path.join(res, f"mipmap-{density}")
+            legacy = round(48 * scale)
+            rounded(draw_mark(legacy, 0.56, variant=variant), 0.18).save(
+                os.path.join(folder, f"{name}.png"), optimize=True
+            )
+            circle(draw_mark(legacy, 0.5, variant=variant)).save(
+                os.path.join(folder, f"{name}_round.png"), optimize=True
+            )
+            layer = round(108 * scale)
+            draw_mark(layer, 0.40, transparent=True, variant=variant).save(
+                os.path.join(folder, f"{name}_foreground.png"), optimize=True
+            )
+        anydpi = os.path.join(res, "mipmap-anydpi-v26")
+        colour = "#1F2328" if variant == "dark" else "#FFFFFF"
+        xml = f"""<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/{name}_background" />
+    <foreground android:drawable="@mipmap/{name}_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+</adaptive-icon>
+"""
+        for suffix in ("", "_round"):
+            open(os.path.join(anydpi, f"{name}{suffix}.xml"), "w").write(xml)
+        open(os.path.join(res, "values", f"{name}_background.xml"), "w").write(
+            f"""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="{name}_background">{colour}</color>
+</resources>
+"""
+        )
+
+
+def flutter_previews():
+    """Small previews for the App icon picker in Settings."""
+    os.makedirs("assets/app_icons", exist_ok=True)
+    for variant in VARIANTS:
+        rounded(draw_mark(192, 0.56, variant=variant), 0.22).save(
+            f"assets/app_icons/{variant}.png", optimize=True
+        )
+
+
 if __name__ == "__main__":
     ios()
+    ios_alternates()
     android()
+    android_alternates()
+    flutter_previews()
     store()
     print("Icons written.")

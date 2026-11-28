@@ -8,8 +8,14 @@ import 'design_tokens.dart';
 abstract final class VoiceLabTheme {
   static ThemeData get dark => _build(Brightness.dark);
   static ThemeData get light => _build(Brightness.light);
+
+  /// Pure black canvas for OLED screens: black pixels are switched off,
+  /// which saves battery and looks deeper. Cards are a hair lighter so
+  /// they still read as cards.
+  static ThemeData get amoled => _build(Brightness.dark, amoled: true);
   static ThemeData get highContrastLight => _contrast(light);
   static ThemeData get highContrastDark => _contrast(dark);
+  static ThemeData get highContrastAmoled => _contrast(amoled);
   static ThemeData _contrast(ThemeData base) {
     final scheme = base.colorScheme.copyWith(
       onSurfaceVariant: base.colorScheme.onSurface,
@@ -30,16 +36,30 @@ abstract final class VoiceLabTheme {
     );
   }
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData _build(Brightness brightness, {bool amoled = false}) {
     final dark = brightness == Brightness.dark;
     final ink = dark ? LabColors.darkText : LabColors.lightText;
     final muted = dark ? LabColors.darkMuted : LabColors.lightMuted;
-    final background = dark
+    final background = amoled
+        ? LabColors.amoledBackground
+        : dark
         ? LabColors.darkBackground
         : LabColors.lightBackground;
-    final surface = dark ? LabColors.darkSurface : LabColors.lightBackground;
-    final subtle = dark ? LabColors.darkSubtle : LabColors.lightCanvas;
-    final border = dark ? LabColors.darkBorder : LabColors.lightBorder;
+    final surface = amoled
+        ? LabColors.amoledSurface
+        : dark
+        ? LabColors.darkSurface
+        : LabColors.lightBackground;
+    final subtle = amoled
+        ? LabColors.amoledSubtle
+        : dark
+        ? LabColors.darkSubtle
+        : LabColors.lightCanvas;
+    final border = amoled
+        ? LabColors.amoledBorder
+        : dark
+        ? LabColors.darkBorder
+        : LabColors.lightBorder;
     final strong = dark
         ? LabColors.darkBorderStrong
         : LabColors.lightBorderStrong;
@@ -50,14 +70,12 @@ abstract final class VoiceLabTheme {
           brightness: brightness,
         ).copyWith(
           primary: pitch,
-          onPrimary: dark ? LabColors.darkBackground : Colors.white,
+          onPrimary: dark ? background : Colors.white,
           primaryContainer: pitch.withValues(alpha: dark ? .18 : .1),
           onPrimaryContainer: dark ? LabColors.darkText : LabColors.lightText,
           secondary: dark ? LabColors.resonanceDark : LabColors.resonanceLight,
-          onSecondary: dark ? LabColors.darkBackground : Colors.white,
-          secondaryContainer: dark
-              ? LabColors.darkSubtle
-              : LabColors.lightSubtle,
+          onSecondary: dark ? background : Colors.white,
+          secondaryContainer: dark ? subtle : LabColors.lightSubtle,
           onSecondaryContainer: ink,
           tertiary: dark
               ? LabColors.experimentalDark
@@ -68,9 +86,7 @@ abstract final class VoiceLabTheme {
           surfaceContainerLow: surface,
           surfaceContainer: subtle,
           surfaceContainerHigh: subtle,
-          surfaceContainerHighest: dark
-              ? LabColors.darkSubtle
-              : LabColors.lightSubtle,
+          surfaceContainerHighest: dark ? subtle : LabColors.lightSubtle,
           onSurface: ink,
           onSurfaceVariant: muted,
           outline: strong,
@@ -378,15 +394,14 @@ abstract final class VoiceLabTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: background,
         surfaceTintColor: Colors.transparent,
-        // The current destination is picked out in blue.
-        indicatorColor: pitch.withValues(alpha: dark ? .2 : .1),
+        indicatorColor: subtle,
         indicatorShape: corners,
         elevation: 0,
         height: 64,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             size: 22,
-            color: states.contains(WidgetState.selected) ? pitch : muted,
+            color: states.contains(WidgetState.selected) ? ink : muted,
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
@@ -395,19 +410,19 @@ abstract final class VoiceLabTheme {
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w600
                 : FontWeight.w500,
-            color: states.contains(WidgetState.selected) ? pitch : muted,
+            color: states.contains(WidgetState.selected) ? ink : muted,
           ),
         ),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: background,
-        indicatorColor: pitch.withValues(alpha: dark ? .2 : .1),
+        indicatorColor: subtle,
         indicatorShape: corners,
-        selectedIconTheme: IconThemeData(color: pitch, size: 22),
+        selectedIconTheme: IconThemeData(color: ink, size: 22),
         unselectedIconTheme: IconThemeData(color: muted, size: 22),
         selectedLabelTextStyle: t.labelLarge!.copyWith(
           fontWeight: FontWeight.w600,
-          color: pitch,
+          color: ink,
         ),
         unselectedLabelTextStyle: t.labelLarge!.copyWith(color: muted),
       ),

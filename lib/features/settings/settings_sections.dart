@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'legal_screens.dart';
+import 'app_icon_picker.dart';
+import '../../core/platform/app_icon_service.dart';
 import '../../app/lab_select.dart';
 import '../practice_sessions/practice_settings_screen.dart';
 import '../reminders/reminders_screen.dart';
@@ -38,6 +40,7 @@ class SettingsSections extends StatelessWidget {
                 (AppAppearance.system, 'System theme'),
                 (AppAppearance.light, 'Light theme'),
                 (AppAppearance.dark, 'Dark theme'),
+                (AppAppearance.amoled, 'AMOLED black'),
               ],
               onChanged: onAppearanceChanged,
             ),
@@ -134,6 +137,7 @@ class VoiceSettingsScreen extends StatelessWidget {
     required this.onReferences,
     required this.onRetry,
     this.onGridStepChanged,
+    this.appIconService,
     this.rangeError,
     this.saveError,
     this.onIntroduction,
@@ -148,6 +152,9 @@ class VoiceSettingsScreen extends StatelessWidget {
       onBandsChanged,
       onSpectrogramChanged;
   final ValueChanged<int>? onGridStepChanged;
+
+  /// For tests; defaults to the platform channel.
+  final AppIconService? appIconService;
   final VoidCallback onApply, onClear, onReferences, onRetry;
   final String? rangeError, saveError;
   final VoidCallback? onIntroduction, onPersonalGoals, onStorage;
@@ -264,9 +271,12 @@ class VoiceSettingsScreen extends StatelessWidget {
               (AppAppearance.system, 'System theme'),
               (AppAppearance.light, 'Light theme'),
               (AppAppearance.dark, 'Dark theme'),
+              (AppAppearance.amoled, 'AMOLED black'),
             ],
             onChanged: onAppearanceChanged,
           ),
+          const SizedBox(height: LabSpace.lg),
+          AppIconPicker(service: appIconService),
           const SizedBox(height: LabSpace.lg),
           LabSelect<int>(
             label: 'Pitch graph lines',
@@ -322,7 +332,6 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.flag_outlined,
-            color: FeatureColors.pitch(context),
             title: 'Personal practice goals',
             subtitle: preferences.practiceGoals.isEmpty
                 ? 'Choose what you want to work on'
@@ -333,7 +342,6 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.notifications_none_rounded,
-            color: FeatureColors.match(context),
             title: 'Practice reminders',
             subtitle: 'Choose the days and times to be reminded',
             onTap: () => Navigator.of(context).push(
@@ -344,7 +352,6 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.menu_book_outlined,
-            color: FeatureColors.growth(context),
             title: 'Reading text & pitch bands',
             subtitle: 'Change the passage and where the bands sit',
             onTap: () => Navigator.of(context).push(
@@ -360,7 +367,6 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.folder_outlined,
-            color: FeatureColors.pitch(context),
             title: 'Manage practice recordings',
             subtitle: 'Saved sessions and unfinished drafts',
             onTap: onStorage,
@@ -369,7 +375,6 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.graphic_eq_rounded,
-            color: FeatureColors.resonance(context),
             title: 'Manage or delete local references',
             subtitle: 'Your private vowel recordings',
             onTap: onReferences,
@@ -378,7 +383,6 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.settings_voice_outlined,
-            color: FeatureColors.resonance(context),
             title: 'Configure reference microphone',
             subtitle: 'Pick an input for reference recordings',
             onTap: onReferences,
@@ -405,7 +409,6 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.privacy_tip_outlined,
-            color: FeatureColors.spectrum(context),
             title: 'Privacy policy',
             subtitle: 'Nothing is collected; recordings stay on this device',
             onTap: () => Navigator.of(context).push(
