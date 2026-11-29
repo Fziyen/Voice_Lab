@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 /// Reserves the largest text layout in a known set of readout states.
 /// Reservation responds to width, theme and text scaling, not incoming audio.
@@ -12,6 +13,7 @@ class StableAnalysisText extends StatefulWidget {
     required this.sizingTexts,
     this.style,
     this.reserveWidth = false,
+    this.textAlign,
   }) : span = null,
        sizingSpans = const [];
   const StableAnalysisText.rich(
@@ -20,6 +22,7 @@ class StableAnalysisText extends StatefulWidget {
     required this.sizingSpans,
     this.style,
     this.reserveWidth = false,
+    this.textAlign,
   }) : text = null,
        sizingTexts = const [];
   final String? text;
@@ -28,6 +31,7 @@ class StableAnalysisText extends StatefulWidget {
   final List<InlineSpan> sizingSpans;
   final TextStyle? style;
   final bool reserveWidth;
+  final TextAlign? textAlign;
   @override
   State<StableAnalysisText> createState() => _StableAnalysisTextState();
 }
@@ -68,10 +72,43 @@ class _StableAnalysisTextState extends State<StableAnalysisText> {
         height: reserved.height,
         width: widget.reserveWidth ? reserved.width : null,
         child: widget.span == null
-            ? Text(widget.text!, style: style)
-            : Text.rich(widget.span!, style: style),
+            ? Text(widget.text!, style: style, textAlign: widget.textAlign)
+            : Text.rich(
+                widget.span!,
+                style: style,
+                textAlign: widget.textAlign,
+              ),
       );
     },
+  );
+}
+
+/// Keeps the space of the largest of [sizing] (laid out invisibly), so a
+/// [child] whose content changes (chips, rows of values) never changes the
+/// height of what's around it. Use for anything that isn't plain text;
+/// for text, use [StableAnalysisText].
+class StableBox extends StatelessWidget {
+  const StableBox({
+    super.key,
+    required this.child,
+    required this.sizing,
+    this.alignment = AlignmentDirectional.topStart,
+  });
+  final Widget child;
+  final List<Widget> sizing;
+  final AlignmentGeometry alignment;
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: alignment,
+    children: [
+      for (final s in sizing)
+        ExcludeSemantics(
+          child: IgnorePointer(
+            child: ExcludeFocus(child: _SizingOnly(child: s)),
+          ),
+        ),
+      child,
+    ],
   );
 }
 
@@ -90,3 +127,20 @@ const formantSignalStates = [
   'Measured • from the last voiced moment',
   'Too noisy for resonance • try a quieter spot',
 ];
+
+/// Lays out its child for size only: never painted, and treated as
+/// offstage, so finders and tools see only the real content.
+class _SizingOnly extends SingleChildRenderObjectWidget {
+  const _SizingOnly({required super.child});
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      RenderOpacity(opacity: 0);
+  @override
+  SingleChildRenderObjectElement createElement() => _SizingOnlyElement(this);
+}
+
+class _SizingOnlyElement extends SingleChildRenderObjectElement {
+  _SizingOnlyElement(super.widget);
+  @override
+  void debugVisitOnstageChildren(ElementVisitor visitor) {}
+}

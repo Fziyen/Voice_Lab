@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import '../../app/analysis_widgets.dart';
+import '../../app/stable_analysis_text.dart';
 import '../../app/design_tokens.dart';
 import '../live_analysis/live_analysis_controller.dart';
 import 'pitch_match_logic.dart';
@@ -244,8 +245,18 @@ class _PitchMatchPanelState extends State<PitchMatchPanel> {
           const SizedBox(height: LabSpace.sm),
           Semantics(
             liveRegion: true,
-            child: Text(
+            // Fixed space for the longest message, so the guidance
+            // changing many times a second doesn't move the page.
+            child: StableAnalysisText(
               status,
+              sizingTexts: const [
+                'Press Start below, then sing or hum the note.',
+                'Listen to the tone…',
+                'Listening • sing or hum the note',
+                'On target • hold it',
+                '2400 cents above • go a little lower',
+                '2400 cents below • go a little higher',
+              ],
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium!.copyWith(
                 color: inTune ? scheme.primary : scheme.onSurface,
@@ -253,33 +264,62 @@ class _PitchMatchPanelState extends State<PitchMatchPanel> {
             ),
           ),
           const SizedBox(height: LabSpace.lg),
-          Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(LabRadius.pill),
-                  child: LinearProgressIndicator(
-                    minHeight: 8,
-                    value: tracker.progress(_nowUs),
-                    semanticsLabel: 'Hold progress',
-                  ),
+          // The pill keeps room for a three-digit count, so the bar never
+          // shrinks as matches add up; on a narrow screen it sits below.
+          LayoutBuilder(
+            builder: (context, box) {
+              final bar = ClipRRect(
+                borderRadius: BorderRadius.circular(LabRadius.pill),
+                child: LinearProgressIndicator(
+                  minHeight: 8,
+                  value: tracker.progress(_nowUs),
+                  semanticsLabel: 'Hold progress',
                 ),
-              ),
-              const SizedBox(width: LabSpace.md),
-              StatusPill(
+              );
+              StatusPill pill(String label) => StatusPill(
                 icon: Icons.check_circle_outline_rounded,
-                label:
-                    '${tracker.matches} ${tracker.matches == 1 ? 'match' : 'matches'}',
+                label: label,
                 color: scheme.primary,
-              ),
-            ],
+              );
+              final count = StableBox(
+                sizing: [pill('999 matches')],
+                child: pill(
+                  '${tracker.matches} ${tracker.matches == 1 ? 'match' : 'matches'}',
+                ),
+              );
+              final narrow =
+                  box.maxWidth <
+                  260 * MediaQuery.textScalerOf(context).scale(1);
+              return narrow
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        bar,
+                        const SizedBox(height: LabSpace.md),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: count,
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: bar),
+                        const SizedBox(width: LabSpace.md),
+                        count,
+                      ],
+                    );
+            },
           ),
           const SizedBox(height: LabSpace.lg),
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: LabSpace.md,
+            runSpacing: LabSpace.sm,
             children: [
               Text('Tolerance', style: theme.textTheme.labelLarge),
-              const SizedBox(width: LabSpace.md),
-              Flexible(
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 0),
                 child: SegmentedButton<double>(
                   showSelectedIcon: false,
                   segments: const [

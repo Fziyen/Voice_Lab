@@ -117,21 +117,28 @@ class MicrophoneControl extends StatelessWidget {
           ),
         ],
       );
-      final button = running
-          ? FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.onSurface,
-                foregroundColor: colors.surface,
-              ),
-              onPressed: busy && !starting ? null : controller.stop,
-              icon: const Icon(Icons.stop_rounded, size: 20),
-              label: const Text('Stop'),
-            )
-          : FilledButton.icon(
-              onPressed: busy ? null : controller.start,
-              icon: const Icon(Icons.mic_rounded, size: 20),
-              label: const Text('Start'),
-            );
+      Widget stopButton() => FilledButton.icon(
+        style: FilledButton.styleFrom(
+          backgroundColor: colors.onSurface,
+          foregroundColor: colors.surface,
+        ),
+        onPressed: busy && !starting ? null : controller.stop,
+        icon: const Icon(Icons.stop_rounded, size: 20),
+        label: const Text('Stop'),
+      );
+      Widget startButton() => FilledButton.icon(
+        onPressed: busy ? null : controller.start,
+        icon: const Icon(Icons.mic_rounded, size: 20),
+        label: const Text('Start'),
+      );
+      // Start and Stop take the same room, so the status text beside the
+      // button never re-wraps when the microphone turns on or off.
+      final plainButton = running ? stopButton() : startButton();
+      final button = StableBox(
+        alignment: Alignment.center,
+        sizing: [startButton(), stopButton()],
+        child: plainButton,
+      );
       return DecoratedBox(
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
@@ -154,7 +161,7 @@ class MicrophoneControl extends StatelessWidget {
                           const SizedBox(height: 8),
                           meter,
                           const SizedBox(height: 10),
-                          button,
+                          plainButton,
                         ],
                       )
                     : Row(

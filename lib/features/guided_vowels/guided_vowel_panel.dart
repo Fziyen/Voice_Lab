@@ -103,8 +103,9 @@ class _GuidedVowelPanelState extends State<GuidedVowelPanel> {
           ),
         ),
         const SizedBox(height: 20),
-        Text(
+        StableAnalysisText(
           'Selected /$vowel/ • ${formants == null ? 'Waiting for supported estimates' : 'Measured'}',
+          sizingTexts: ['Selected /$vowel/ • Waiting for supported estimates'],
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -135,14 +136,27 @@ class _GuidedVowelPanelState extends State<GuidedVowelPanel> {
                   ).textTheme.labelMedium!.copyWith(color: colors.secondary),
                 ),
                 const SizedBox(height: 6),
-                Text(gate.label),
-                if (gate.snapshots > 0) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    '${gate.spanMs} ms observed • ${gate.snapshots} display snapshots',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
+                // Fixed space for the longest state and counter, so the
+                // live check doesn't move everything below it.
+                StableAnalysisText(
+                  gate.label,
+                  sizingTexts: const [
+                    'Unavailable',
+                    'Collecting a one-second window',
+                    'Estimates vary across this window',
+                    'Estimates are steady across this window',
+                  ],
+                ),
+                const SizedBox(height: 4),
+                StableAnalysisText(
+                  gate.snapshots > 0
+                      ? '${gate.spanMs} ms observed • ${gate.snapshots} display snapshots'
+                      : '',
+                  sizingTexts: const [
+                    '9999 ms observed • 999 display snapshots',
+                  ],
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),
@@ -170,12 +184,25 @@ class _GuidedVowelPanelState extends State<GuidedVowelPanel> {
           style: Theme.of(context).textTheme.labelMedium,
         ),
         const SizedBox(height: 6),
-        Text(baselineGate.label),
-        if (baselineGate.snapshots > 0)
-          Text(
-            '${baselineGate.spanMs} ms • ${baselineGate.snapshots} snapshots',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+        StableAnalysisText(
+          baselineGate.label,
+          sizingTexts: const [
+            'Need supported voiced formants',
+            'Need a more periodic signal',
+            'Input level outside the research window',
+            'Wide harmonic spacing relative to F1 — research check withheld',
+            'Collecting a two-second research window',
+            'Formant estimates vary across this window',
+            'Candidate window — accuracy still unvalidated',
+          ],
+        ),
+        StableAnalysisText(
+          baselineGate.snapshots > 0
+              ? '${baselineGate.spanMs} ms • ${baselineGate.snapshots} snapshots'
+              : '',
+          sizingTexts: const ['9999 ms • 999 snapshots'],
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
         const SizedBox(height: 12),
         const SizedBox(
           width: double.infinity,

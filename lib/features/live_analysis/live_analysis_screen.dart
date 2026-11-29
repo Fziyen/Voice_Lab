@@ -266,13 +266,43 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         : hz > g.end
         ? ('Above your range', colors.onSurfaceVariant)
         : ('In your range', colors.primary);
-    final pills = Wrap(
+    Widget row(String n, String? l, Color c) => Wrap(
       spacing: 8,
       runSpacing: 4,
+      // Each pill keeps the room of its widest value, so the row wraps
+      // the same way whichever note or label is showing.
       children: [
-        StatusPill(label: note),
-        if (label != null) StatusPill(label: label, color: color),
+        StableBox(
+          sizing: const [StatusPill(label: 'A#4')],
+          child: StatusPill(label: n),
+        ),
+        if (l != null)
+          StableBox(
+            sizing: [
+              for (final v in [
+                'Below your range',
+                'Above your range',
+                'In your range',
+              ])
+                StatusPill(label: v, color: c),
+            ],
+            child: StatusPill(label: l, color: c),
+          ),
       ],
+    );
+    // Space for the widest combination is always kept, so "In your range"
+    // fitting on one line and "Below your range" wrapping can't make the
+    // card jump.
+    final pills = StableBox(
+      sizing: [
+        for (final l in [
+          'Below your range',
+          'Above your range',
+          'In your range',
+        ])
+          row('A#4', g == null ? null : l, color),
+      ],
+      child: row(note, label, color),
     );
     return hz == null
         ? ExcludeSemantics(child: Opacity(opacity: 0, child: pills))

@@ -485,6 +485,7 @@ class PitchFullView extends StatelessWidget {
                                     ? 'Listening • waiting for voiced sound'
                                     : 'Unavailable • microphone off'),
                             sizingTexts: pitchSignalStates,
+                            reserveWidth: true,
                             style: theme.textTheme.bodySmall,
                           ),
                         ),

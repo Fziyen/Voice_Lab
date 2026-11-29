@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/resonance.dart';
 import '../../core/models/voice_preferences.dart';
 import 'analysis_view_source.dart';
+import '../../app/stable_analysis_text.dart';
 
 /// Rolling resonance reading for a live or replayed source: the median
 /// vowel-normalised shift over the last [windowUs] of voiced frames.
@@ -39,15 +40,23 @@ class LiveResonanceMeter extends StatelessWidget {
       shift: rollingShift(source, windowUs),
       goal: goal,
       waiting: source.current?.noisy == true
-          ? 'Too noisy for a reading • try a quieter spot'
+          ? resonanceWaitingStates[0]
           : source.active
-          ? 'Keep speaking or hold a vowel…'
+          ? resonanceWaitingStates[1]
           : source.timelineUs != null
-          ? 'No resonance reading at this point'
-          : 'Start to see your resonance',
+          ? resonanceWaitingStates[2]
+          : resonanceWaitingStates[3],
     ),
   );
 }
+
+/// Messages the live meter shows instead of a reading.
+const resonanceWaitingStates = [
+  'Too noisy for a reading • try a quieter spot',
+  'Keep speaking or hold a vowel…',
+  'No resonance reading at this point',
+  'Start to see your resonance',
+];
 
 /// Darker ↔ brighter meter for one resonance reading.
 class ResonanceMeter extends StatelessWidget {
@@ -100,8 +109,10 @@ class ResonanceMeter extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(
+                        StableAnalysisText(
                           s == null ? '—' : '${Resonance.score(s).round()}',
+                          sizingTexts: const ['—', '100'],
+                          reserveWidth: true,
                           style:
                               (compact
                                       ? theme.textTheme.headlineSmall
@@ -123,8 +134,18 @@ class ResonanceMeter extends StatelessWidget {
                   constraints: BoxConstraints(maxWidth: box.maxWidth),
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
+                    // Every possible message reserves the same space, so a
+                    // longer one never wraps differently and moves the page.
+                    child: StableAnalysisText(
                       description,
+                      sizingTexts: [
+                        waiting,
+                        ...resonanceWaitingStates,
+                        for (final w in ['Darker', 'In between', 'Brighter'])
+                          for (final p in ['+100', '-100'])
+                            '$w • $p% vs average',
+                      ],
+                      reserveWidth: true,
                       style: theme.textTheme.bodyMedium!.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
