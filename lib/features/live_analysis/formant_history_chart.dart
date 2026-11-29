@@ -168,6 +168,8 @@ class _FormantPainter extends CustomPainter {
         color: colors.onSurface.withValues(alpha: ChartStyle.faintLabelAlpha),
       ),
       scaler: scaler,
+      // The top edge (5000 Hz) needs no number.
+      unlabelled: const {5000},
     );
     canvas.save();
     canvas.clipRect(area);

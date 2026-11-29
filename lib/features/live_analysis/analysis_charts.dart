@@ -408,6 +408,8 @@ class _ChartPainter extends CustomPainter {
         ),
       ),
       scaler: scaler,
+      // The top edge (5000 Hz) needs no number.
+      unlabelled: const {5000},
     );
     _emptyCaptions(canvas, area, frames.isEmpty);
   }
