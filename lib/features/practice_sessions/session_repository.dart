@@ -2,6 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
+import 'package:voice_vault/voice_vault.dart';
+import '../../core/security/playback_files.dart';
+import '../../core/security/recording_migration.dart';
+import '../../core/security/recording_vault.dart';
+import '../../core/security/sealed_storage.dart';
 import 'session_models.dart';
 import 'streaming_session_writer.dart';
 
@@ -13,14 +18,33 @@ class SessionEntry {
   final String? problem;
 }
 
+/// Practice recordings on this device. Every file is sealed (encrypted) with
+/// the recording key; see `core/security`.
 class SessionRepository {
-  SessionRepository(this.root);
+  SessionRepository(this.root, {VaultKey? key})
+    : key = key ?? RecordingVault.key;
   final Directory root;
-  static Future<SessionRepository> local() async => SessionRepository(
-    Directory(
-      '${(await getApplicationSupportDirectory()).path}/practice_sessions',
-    ),
-  );
+  final VaultKey key;
+  static Future<SessionRepository>? _local;
+
+  /// The app's repository: loads the recording key and encrypts any
+  /// recordings left unencrypted by an older version first (once per launch).
+  static Future<SessionRepository> local() => _local ??= () async {
+    try {
+      final key = await RecordingVault.load();
+      final support = await getApplicationSupportDirectory();
+      final root = Directory('${support.path}/practice_sessions');
+      await PlaybackFiles.sweep();
+      await migrateRecordings(key, [
+        root,
+        Directory('${support.path}/voice_lab_reference_samples'),
+      ]);
+      return SessionRepository(root, key: key);
+    } catch (_) {
+      _local = null; // Retry on the next request.
+      rethrow;
+    }
+  }();
   Directory directory(String id, {bool saved = false}) {
     if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id)) {
       throw ArgumentError('Invalid session ID');
@@ -31,16 +55,21 @@ class SessionRepository {
   Future<void> write(PracticeSession session, {bool saved = false}) async {
     final dir = directory(session.id, saved: saved);
     await dir.create(recursive: true);
-    final temp = File('${dir.path}/session.pending');
-    await temp.writeAsString(session.encode(), flush: true);
-    await temp.rename('${dir.path}/session.json');
+    await writeSealed(
+      '${dir.path}/session.json',
+      key,
+      utf8.encode(session.encode()),
+    );
   }
 
   Future<PracticeSession> load(String id, {bool saved = false}) async =>
       PracticeSession.decode(
-        await File(
-          '${directory(id, saved: saved).path}/session.json',
-        ).readAsString(),
+        utf8.decode(
+          await readStoredBytes(
+            '${directory(id, saved: saved).path}/session.json',
+            key,
+          ),
+        ),
       );
   Future<void> save(PracticeSession session) async {
     await write(session);
@@ -66,6 +95,16 @@ class SessionRepository {
         try {
           final session = await load(id, saved: saved);
           entries.add(SessionEntry(id, saved, session, null));
+        } on SealedFileException {
+          entries.add(
+            SessionEntry(
+              id,
+              saved,
+              null,
+              'This recording can’t be decrypted on this device: its key is '
+              'missing or the files are damaged. Delete locally.',
+            ),
+          );
         } catch (_) {
           entries.add(
             SessionEntry(
@@ -100,6 +139,22 @@ class SessionRepository {
     parts.sort((a, b) => a.path.compareTo(b.path));
     final segments = <SessionSegment>[];
     for (final part in parts) {
+      final name = part.uri.pathSegments.last;
+      final previous = original.segments
+          .where((s) => s.file == name)
+          .firstOrNull;
+      if (isSealedFile(part.path)) {
+        // Keep every complete encrypted chunk; drop a torn tail.
+        final bytes = recoverSealedFile(part.path, key);
+        segments.add(
+          SessionSegment(
+            name,
+            bytes ~/ (original.channels * 2),
+            reset: previous?.reset ?? true,
+          ),
+        );
+        continue;
+      }
       final f = await part.open(mode: FileMode.append);
       try {
         final length = await f.length();
@@ -124,12 +179,8 @@ class SessionRepository {
         await f.setPosition(0);
         await f.writeFrom(waveHeader(original.rate, original.channels, bytes));
         await f.flush();
-        final name = part.uri.pathSegments.last;
         // Known finalized boundaries retain pause mapping; unknown final part
         // resets conservatively after an abrupt process termination.
-        final previous = original.segments
-            .where((s) => s.file == name)
-            .firstOrNull;
         segments.add(
           SessionSegment(
             name,

@@ -727,7 +727,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       ),
       const SizedBox(height: 10),
       Text(
-        'Device backups may include local files, and recordings are not app-encrypted. Export happens only when you choose it.',
+        'Recordings are stored encrypted on this device. Export happens only when you choose it.',
         style: theme.textTheme.bodySmall!.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),

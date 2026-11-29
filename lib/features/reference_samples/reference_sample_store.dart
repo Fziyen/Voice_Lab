@@ -6,6 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:voice_dsp/voice_dsp.dart' show dspEngineVersion;
 import '../../core/models/local_audio_agreement.dart';
+import '../../core/security/recording_vault.dart';
+import '../../core/security/sealed_storage.dart';
 import 'reference_take.dart';
 import 'reference_files.dart';
 
@@ -62,6 +64,7 @@ class LocalReferenceSampleStore implements ReferenceSampleStore {
     ReferenceTake take, {
     required bool Function() cancelled,
   }) async {
+    await RecordingVault.load();
     take.setup.validate();
     if (!validIdentity(take.participant) ||
         !validIdentity(take.session) ||
@@ -87,7 +90,7 @@ class LocalReferenceSampleStore implements ReferenceSampleStore {
         () => sha256.convert(wave).toString(),
       );
       if (cancelled()) throw ReferenceSaveCancelled();
-      await File('${staging.path}/sample.wav').writeAsBytes(wave, flush: true);
+      await writeSealed('${staging.path}/sample.wav', RecordingVault.key, wave);
       final receipt = <String, Object?>{
         'schema_version': 1,
         'consent_text_version': take.firstRunConsent
@@ -115,9 +118,11 @@ class LocalReferenceSampleStore implements ReferenceSampleStore {
         'audio_sha256': audioHash,
       };
       final receiptBytes = utf8.encode('${jsonEncode(receipt)}\n');
-      await File(
+      await writeSealed(
         '${staging.path}/consent.json',
-      ).writeAsBytes(receiptBytes, flush: true);
+        RecordingVault.key,
+        receiptBytes,
+      );
       final metadata = <String, Object?>{
         'id': id,
         'vowel': take.vowel,
@@ -137,9 +142,11 @@ class LocalReferenceSampleStore implements ReferenceSampleStore {
         'reviewed': false,
         'baseline_eligible': false,
       };
-      await File(
+      await writeSealed(
         '${staging.path}/sample.json',
-      ).writeAsString(jsonEncode(metadata), flush: true);
+        RecordingVault.key,
+        utf8.encode(jsonEncode(metadata)),
+      );
       // Deliberately empty intervals. Runner must reject until independent review.
       final draft = {
         'schema_version': 1,
@@ -171,9 +178,11 @@ class LocalReferenceSampleStore implements ReferenceSampleStore {
           },
         ],
       };
-      await File(
+      await writeSealed(
         '${staging.path}/corpus.draft.json',
-      ).writeAsString(jsonEncode(draft), flush: true);
+        RecordingVault.key,
+        utf8.encode(jsonEncode(draft)),
+      );
       // Check + rename are synchronous together; lifecycle revocation cannot
       // interleave between this last check and the commit on the same isolate.
       if (cancelled()) throw ReferenceSaveCancelled();
@@ -195,6 +204,7 @@ class LocalReferenceSampleStore implements ReferenceSampleStore {
 
   @override
   Future<List<SavedReferenceSample>> list() async {
+    await RecordingVault.load();
     final root = await _directory();
     if (!await root.exists()) return const [];
     final samples = <SavedReferenceSample>[];
@@ -228,7 +238,14 @@ class LocalReferenceSampleStore implements ReferenceSampleStore {
           throw const FormatException('Unreadable reference metadata');
         }
         final metadata =
-            jsonDecode(await metadataFile.readAsString())
+            jsonDecode(
+                  utf8.decode(
+                    await readStoredBytes(
+                      metadataFile.path,
+                      RecordingVault.key,
+                    ),
+                  ),
+                )
                 as Map<String, dynamic>;
         if (metadata['id'] != id ||
             !['a', 'i', 'u'].contains(metadata['vowel']) ||
@@ -277,6 +294,7 @@ class LocalReferenceSampleStore implements ReferenceSampleStore {
 
   @override
   Future<ReferenceFiles> readFiles(String id) async {
+    await RecordingVault.load();
     if (!_id.hasMatch(id)) throw ArgumentError('Invalid reference ID');
     final root = await _directory();
     final path = '${root.path}/$id';

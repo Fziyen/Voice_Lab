@@ -1,15 +1,47 @@
 # Local practice storage contract — schema 1
 
 Root: application-support `practice_sessions/{drafts|saved}/{session-id}`.
+
+## Encryption at rest
+
+Every file below is stored **sealed** (encrypted) with the format in
+[`packages/voice_vault`](../packages/voice_vault/README.md): XChaCha20-Poly1305
+in 16 KiB chunks with a per-file key derived from the recording key. The layouts
+described here are the decrypted contents. Reference samples
+(`voice_lab_reference_samples/`) are sealed the same way.
+
+- **Recording key**: 256 random bits created on first launch and kept in the OS
+  key store (Android Keystore-wrapped storage, Apple Keychain "this device only,
+  after first unlock", or the desktop secret store). Never backed up or synced;
+  held in memory only while the app runs. Storage code fails closed without it.
+- **While recording**, audio is sealed chunk by chunk as it arrives; no
+  unencrypted audio is written. A crash loses at most the last unsealed chunk
+  (about 0.17 s at 48 kHz mono).
+- **Reading** (analysis, graphs, waveform, export) decrypts only the chunks it
+  needs, in memory. **Playback** decrypts a segment to a temporary WAV in the
+  app's private cache for the OS player; it is deleted when replay moves on or
+  closes, and the folder is cleared at every launch.
+- **Export** decrypts into the zip the user asked for; the export is plain.
+- **Older versions' plain files** are encrypted at launch: each is sealed to a
+  temporary copy, verified byte for byte, then renamed over the original. Failed
+  files stay unchanged and are retried. Readers accept both while this happens.
+- **Lost key**: a recording sealed with a key this device no longer has is
+  listed as undecryptable and can be deleted; it is never misread.
+- **Limits**: protects files copied off the device (rooted phones, forensic
+  extraction, malware with file access, a stolen computer's disk). It does not
+  protect against someone using the unlocked device and opening the app, and
+  replacing a plain file on flash storage does not guarantee the old blocks are
+  physically erased.
 Identifiers and segment basenames are constrained; manifests cannot supply
 arbitrary relative/absolute audio paths. There is no recording duration limit.
 
 - `session.json`: date/name/notes, delivered PCM rate/channels, ordered WAV frame
   counts and continuity-reset markers, frozen pitch boundaries/version, engine
   identity/settings, interruption text and completed summary.
-- `part-000000.wav`, etc.: lossless interleaved delivered PCM16, canonical 44-byte
-  RIFF headers. Roll at a channel-aligned **256 MiB payload** (below 32-bit RIFF
-  length limits). Intentional pauses create new parts and reset markers.
+- `part-000000.wav`, etc.: lossless interleaved delivered PCM16 (raw samples
+  inside the sealed file; older plain segments had a 44-byte RIFF header). Roll
+  at a channel-aligned **256 MiB payload**. Intentional pauses create new parts
+  and reset markers.
 - `acoustics.bin`: fixed-width **2128-byte little-endian rows**, ordered by recorded
   centre timestamp. Binary search provides bounded time-range lookup.
 - `phonation.bin` (new engine0.0.4 sessions):40-byte schema1 rows paired one-for-one
@@ -51,15 +83,17 @@ summary. Save moves the folder within the same root; failed Save leaves a draft
 for retry. These are logical transaction boundaries, not a guarantee of directory
 fsync/power-loss durability on every filesystem.
 
-Recovery is explicit. It validates our canonical WAV header/format, infers full
-PCM frames from actual file lengths, truncates a torn channel frame and repairs
-RIFF lengths. Known pause/roll markers are preserved; unknown last parts reset
+Recovery is explicit. For sealed segments it keeps every complete, authentic
+chunk, drops a torn tail and appends a fresh end marker (a file it cannot
+authenticate is never truncated). For older plain segments it validates the
+canonical WAV header, infers full PCM frames from file lengths, truncates a torn
+channel frame and repairs RIFF lengths. Known pause/roll markers are preserved; unknown last parts reset
 conservatively and are labelled interrupted. Unwritten OS cache data cannot be
 recovered. Damaged/missing metadata remains visible and deletable rather than
 inventing measurements. Recovery never automatically saves a session.
 
 Ordinary Live Analysis remains transient. This new workflow writes temporary
 recordings only after explicit Start/consent and keeps them until Save/discard,
-or until an interrupted draft is explicitly recovered/deleted. Files are local,
-not app-encrypted; OS backups may include drafts and saved sessions. No exports,
-uploads, cloud processing, auth or telemetry were introduced.
+or until an interrupted draft is explicitly recovered/deleted. Files are local
+and encrypted; a device backup can only hold the encrypted files, because the
+key is not backed up. No uploads, cloud processing, auth or telemetry.

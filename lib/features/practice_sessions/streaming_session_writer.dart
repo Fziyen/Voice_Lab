@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:voice_vault/voice_vault.dart';
+import '../../core/security/recording_vault.dart';
 import 'session_models.dart';
 
 Uint8List waveHeader(int rate, int channels, int length) {
@@ -23,9 +25,12 @@ Uint8List waveHeader(int rate, int channels, int length) {
   return b;
 }
 
-/// PCM16 is lossless, streamed to independently playable WAV segments. No time
-/// limit. Roll well below RIFF's 32-bit limit. Bounded pending bytes fail closed,
-/// never silently drop recording samples. Async file IO does not block rendering.
+/// Lossless PCM16, streamed to sealed (encrypted) segment files: raw
+/// interleaved samples, encrypted in 16 KiB chunks as they arrive, so no
+/// unencrypted audio ever reaches storage and a crash loses at most the last
+/// chunk. No time limit; segments roll well below 4 GiB. Bounded pending bytes
+/// fail closed, never silently drop recording samples. Async file IO does not
+/// block rendering.
 class StreamingSessionWriter {
   StreamingSessionWriter(
     this.directory,
@@ -34,12 +39,15 @@ class StreamingSessionWriter {
     this.segmentBytes = 256 * 1024 * 1024,
     this.queueBytes = 2 * 1024 * 1024,
     this.onFailure,
-  });
+    VaultKey? key,
+  }) : _key = key ?? RecordingVault.key;
   final Directory directory;
   final int rate, channels, segmentBytes, queueBytes;
   final void Function(Object)? onFailure;
+  final VaultKey _key;
   final segments = <SessionSegment>[];
   RandomAccessFile? _file;
+  SealedChunker? _chunker;
   int _bytes = 0, _pending = 0, frames = 0, _tailLength = 0;
   late final _tail = Uint8List(channels * 2);
   bool _closed = false, _reset = true;
@@ -80,7 +88,8 @@ class StreamingSessionWriter {
   Future<void> _open() async {
     final name = 'part-${segments.length.toString().padLeft(6, '0')}.wav';
     _file = await File('${directory.path}/$name').open(mode: FileMode.write);
-    await _file!.writeFrom(waveHeader(rate, channels, 0));
+    _chunker = SealedChunker(_key);
+    await _file!.writeFrom(_chunker!.header);
     _bytes = 0;
   }
 
@@ -114,7 +123,11 @@ class StreamingSessionWriter {
     while (offset < pcm.length) {
       if (_file == null) await _open();
       final n = (limit - _bytes).clamp(0, pcm.length - offset);
-      await _file!.writeFrom(pcm, offset, offset + n);
+      for (final chunk in _chunker!.add(
+        Uint8List.sublistView(pcm, offset, offset + n),
+      )) {
+        await _file!.writeFrom(chunk);
+      }
       _bytes += n;
       frames += n ~/ alignment;
       offset += n;
@@ -123,12 +136,14 @@ class StreamingSessionWriter {
   }
 
   Future<void> _finishPart() async {
-    final file = _file;
-    if (file == null) return;
+    final file = _file, chunker = _chunker;
+    if (file == null || chunker == null) return;
     _file = null;
+    _chunker = null;
     try {
-      await file.setPosition(0);
-      await file.writeFrom(waveHeader(rate, channels, _bytes));
+      for (final chunk in chunker.finish()) {
+        await file.writeFrom(chunk);
+      }
       await file.flush();
       segments.add(
         SessionSegment(

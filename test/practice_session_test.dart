@@ -12,6 +12,9 @@ import 'package:voice_trainer/features/practice_sessions/session_analysis.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
 import 'package:voice_trainer/features/practice_sessions/session_replay_controller.dart';
 import 'test_doubles.dart';
+import 'package:voice_trainer/core/security/recording_vault.dart';
+import 'package:voice_trainer/core/security/sealed_storage.dart';
+import 'package:voice_vault/voice_vault.dart' show looksSealed;
 
 Uint8List tone(int frames, {double hz = 180, int rate = 48000}) {
   final bytes = Uint8List(frames * 2), data = ByteData.sublistView(bytes);
@@ -86,6 +89,18 @@ class FakeSessionPlayer implements SessionAudioPlayer {
     await ticks.close();
     await ends.close();
   }
+}
+
+/// Whether [needle] occurs anywhere in [haystack].
+bool containsRun(List<int> haystack, List<int> needle) {
+  outer:
+  for (var i = 0; i + needle.length <= haystack.length; i++) {
+    for (var j = 0; j < needle.length; j++) {
+      if (haystack[i + j] != needle[j]) continue outer;
+    }
+    return true;
+  }
+  return false;
 }
 
 void main() {
@@ -165,11 +180,15 @@ void main() {
       expect(writer.segments[1].reset, false);
       final reconstructed = BytesBuilder();
       for (final s in writer.segments) {
-        final data = await File('${root.path}/${s.file}').readAsBytes();
-        reconstructed.add(data.sublist(44));
-        final reader = PcmWaveReader.open('${root.path}/${s.file}');
-        expect(reader.frameCount, s.frames);
-        reader.close();
+        final path = '${root.path}/${s.file}';
+        // Stored encrypted: no audio is readable from the file itself.
+        final stored = await File(path).readAsBytes();
+        expect(looksSealed(stored), isTrue);
+        expect(containsRun(stored, bytes.sublist(0, 64)), isFalse);
+        final audio = SegmentAudio.open(path, RecordingVault.key, channels: 1);
+        expect(audio.frameCount, s.frames);
+        reconstructed.add(audio.readPcm(0, s.frames));
+        audio.close();
       }
       expect(reconstructed.takeBytes(), bytes);
     },
@@ -535,9 +554,13 @@ void main() {
       expect(w.failure, isNull);
       final reconstructed = BytesBuilder();
       for (final s in w.segments) {
-        reconstructed.add(
-          (await File('${root.path}/${s.file}').readAsBytes()).sublist(44),
+        final audio = SegmentAudio.open(
+          '${root.path}/${s.file}',
+          RecordingVault.key,
+          channels: 8,
         );
+        reconstructed.add(audio.readPcm(0, s.frames));
+        audio.close();
       }
       expect(reconstructed.takeBytes(), bytes);
     },
@@ -556,10 +579,14 @@ void main() {
         onProgress: (_) => cancel.cancel(),
       );
       await expectLater(job, throwsA(isA<AnalysisCancelled>()));
-      expect(
-        await File('${root.path}/${w.segments.first.file}').length(),
-        192044,
+      // The recording is untouched: still one second of sealed audio.
+      final audio = SegmentAudio.open(
+        '${root.path}/${w.segments.first.file}',
+        RecordingVault.key,
+        channels: 1,
       );
+      expect(audio.frameCount, 96000);
+      audio.close();
       final retry = await analyzeSession(root.path, s);
       expect(retry.summary!['mean_hz'], closeTo(180, 5));
     },

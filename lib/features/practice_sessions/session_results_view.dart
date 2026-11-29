@@ -491,7 +491,7 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                                       '${(s.bytes / 1048576).toStringAsFixed(2)} MiB',
                                 ),
                                 const Text(
-                                  'Audio and measurements remain on this device. OS backups may include saved audio; files are not app-encrypted.',
+                                  'Audio and measurements stay on this device, stored encrypted.',
                                 ),
                               ],
                             ),

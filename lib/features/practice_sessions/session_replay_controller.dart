@@ -3,6 +3,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import '../../core/audio/screen_awake.dart';
 import '../../core/models/analysis_frame.dart';
+import '../../core/security/playback_files.dart';
 import '../live_analysis/analysis_view_source.dart';
 import '../live_analysis/pitch_trace.dart';
 import 'session_analysis.dart';
@@ -191,6 +192,20 @@ class SessionReplayController extends ChangeNotifier
   }
 
   int offset(int index) => _offsets[index];
+
+  /// Decrypted copies for the player; only the current segment's is kept.
+  final _playback = PlaybackFiles();
+
+  Future<void> _load(int index) async {
+    final playable = await _playback.segment(
+      '$path/${session.segments[index].file}',
+      rate: session.rate,
+      channels: session.channels,
+    );
+    await _call(_player.source(playable));
+    await _playback.release(keep: playable);
+  }
+
   Future<void> _command(Future<void> Function() body) {
     final next = _commands.then((_) async {
       if (_closed) return;
@@ -220,7 +235,7 @@ class SessionReplayController extends ChangeNotifier
     if (session.segments.isEmpty) return;
     if (positionUs >= session.durationUs) await _seek(0);
     if (!_loaded) {
-      await _call(_player.source('$path/${session.segments[_segment].file}'));
+      await _load(_segment);
       await _call(
         _player.seek(Duration(microseconds: positionUs - offset(_segment))),
       );
@@ -296,7 +311,7 @@ class SessionReplayController extends ChangeNotifier
     await _call(_player.pause());
     if (!_loaded || index != _segment) {
       _segment = index;
-      await _call(_player.source('$path/${session.segments[index].file}'));
+      await _load(index);
       _loaded = true;
     }
     await _call(
@@ -328,7 +343,7 @@ class SessionReplayController extends ChangeNotifier
     _segment++;
     positionUs = offset(_segment);
     _loaded = false;
-    await _call(_player.source('$path/${session.segments[_segment].file}'));
+    await _load(_segment);
     _loaded = true;
     await _call(_player.resume());
     await refresh();
@@ -415,6 +430,7 @@ class SessionReplayController extends ChangeNotifier
       } catch (_) {
         // A stuck native player must not keep the screen from closing.
       }
+      await _playback.release();
     }();
   }
 

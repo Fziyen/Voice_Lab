@@ -1,9 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
+import '../../core/security/recording_vault.dart';
+import '../../core/security/sealed_storage.dart';
 import 'session_models.dart';
 import 'streaming_session_writer.dart' show waveHeader;
 
@@ -38,11 +39,14 @@ String exportFileName(PracticeSession s) {
 
 /// Builds a zip with one merged `recording.wav`, `session.json` (name, notes,
 /// time, engine, stored summary) and a short README. Segment files are read
-/// from [directory]; each segment's declared frame count bounds what is read.
+/// (and decrypted) from [directory]; each segment's declared frame count
+/// bounds what is read. The export itself is not encrypted: the user chose
+/// to take a copy out of the app.
 Future<Uint8List> buildSessionExport(
   PracticeSession session,
-  String directory,
-) {
+  String directory, {
+  VaultKey? key,
+}) {
   final json = jsonEncode({
     'export_version': 1,
     'name': session.name,
@@ -60,14 +64,21 @@ Future<Uint8List> buildSessionExport(
   });
   final segments = [for (final s in session.segments) (s.file, s.frames)];
   final rate = session.rate, channels = session.channels;
+  final keyBytes = Uint8List.fromList((key ?? RecordingVault.key).bytes);
   return Isolate.run(() {
+    // Stored audio is decrypted only here, into the export the user asked for.
     final pcm = BytesBuilder(copy: false);
     for (final (file, frames) in segments) {
-      final bytes = File('$directory/$file').readAsBytesSync();
-      final want = frames * channels * 2;
-      if (bytes.length < 44) throw const FormatException('Damaged segment');
-      final end = (44 + want).clamp(44, bytes.length);
-      pcm.add(Uint8List.sublistView(bytes, 44, end));
+      final audio = SegmentAudio.open(
+        '$directory/$file',
+        VaultKey(keyBytes),
+        channels: channels,
+      );
+      try {
+        pcm.add(audio.readPcm(0, frames));
+      } finally {
+        audio.close();
+      }
     }
     final audio = pcm.takeBytes();
     final wav = BytesBuilder(copy: false)

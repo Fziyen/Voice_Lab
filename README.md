@@ -118,6 +118,7 @@ _Screenshots are rendered from the real app widgets with a synthetic test voice 
 - **Everything is processed on your device.** No accounts, no analytics, no uploads.
 - **The microphone is only on when you press Start.** It stops when you leave the screen or switch apps.
 - **Live analysis is never saved.** Practice recordings stay on your device until you discard or delete them.
+- **Recordings are encrypted on the device.** Audio, measurements, names and notes are stored with XChaCha20-Poly1305 under a key kept in the phone's Keystore/Keychain, never backed up. They're decrypted only while the app uses them; exports you choose are plain files. Details: [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md).
 - The streak log stores only *when* you practised and *for how long*, never audio or measurements.
 - Practice reminders are off until you turn them on, and are scheduled by your device's own notification system.
 - A one-time local-audio agreement explains all of this before the first recording.
@@ -252,7 +253,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 
 Voice Lab is under active development.
 
-- ✅ 410 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
+- ✅ 420 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ⏳ Windows is a target but hasn't been built yet (it needs a Windows host with Visual Studio C++).
 - ✅ Pitch, formants and the resonance meter are validated on 1,668 human recordings of men, women and children: pitch 97% within 5%, formants 90–98% within 10% of hand-checked values ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ Tested under simulated phone-microphone, room-echo and background-noise conditions: phone and room barely change readings; in heavy noise resonance says "too noisy" rather than guessing, while pitch keeps working.

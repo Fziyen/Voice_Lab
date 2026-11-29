@@ -3,9 +3,11 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'package:voice_dsp/pcm_wave_reader.dart';
 import 'package:voice_dsp/voice_dsp.dart' show NativeDsp;
+import 'package:voice_vault/voice_vault.dart';
 import '../../core/models/analysis_frame.dart';
+import '../../core/security/recording_vault.dart';
+import '../../core/security/sealed_storage.dart';
 import 'session_models.dart';
 
 const acousticRowBytes = 2128;
@@ -95,7 +97,9 @@ Future<PracticeSession> analyzeSession(
   PracticeSession session, {
   void Function(double)? onProgress,
   AnalysisCancellation? cancellation,
+  VaultKey? key,
 }) async {
+  final keyBytes = Uint8List.fromList((key ?? RecordingVault.key).bytes);
   // Earlier engines share the same capture format; their recordings are
   // re-analysed with the current engine.
   if (session.engine != dspEngineVersion &&
@@ -146,7 +150,7 @@ Future<PracticeSession> analyzeSession(
   try {
     isolate = await Isolate.spawn(
       _analysisEntry,
-      [path, session, receive.sendPort],
+      [path, session, receive.sendPort, keyBytes],
       onError: receive.sendPort,
       onExit: receive.sendPort,
     );
@@ -169,6 +173,7 @@ Future<void> _analysisEntry(List<Object> args) async {
     final result = await _analyze(
       args[0] as String,
       args[1] as PracticeSession,
+      VaultKey(args[3] as Uint8List),
       parent,
       () => cancelled,
     );
@@ -186,10 +191,11 @@ Future<void> _analysisEntry(List<Object> args) async {
 Future<Map<String, dynamic>> _analyze(
   String path,
   PracticeSession s,
+  VaultKey key,
   SendPort progress,
   bool Function() cancelled,
 ) async {
-  RandomAccessFile? output, waveform;
+  SealedFileWriter? output, waveform;
   NativeDsp? engine;
   final distribution = PitchDistribution(s.categories);
   var continuityStart = 0;
@@ -200,18 +206,22 @@ Future<Map<String, dynamic>> _analyze(
       progressFrames = 0;
   var waveTotal = 0, waveCells = 0;
   try {
-    output = File('$path/acoustics.pending').openSync(mode: FileMode.write);
-    waveform = File('$path/waveform.pending').openSync(mode: FileMode.write);
+    // Analysis results are sealed too: the stored spectrum is detailed
+    // enough to rebuild rough speech.
+    output = SealedFileWriter('$path/acoustics.pending', key);
+    waveform = SealedFileWriter('$path/waveform.pending', key);
     engine = NativeDsp(s.rate);
     for (final segment in s.segments) {
       if (segment.reset) {
         engine.reset();
         continuityStart = total * 1000000 ~/ s.rate;
       }
-      final reader = PcmWaveReader.open('$path/${segment.file}');
-      if (reader.sampleRate != s.rate ||
-          reader.channels != s.channels ||
-          reader.frameCount != segment.frames) {
+      final reader = SegmentAudio.open(
+        '$path/${segment.file}',
+        key,
+        channels: s.channels,
+      );
+      if (reader.frameCount != segment.frames) {
         reader.close();
         throw const FormatException('Session audio metadata mismatch');
       }
@@ -227,7 +237,7 @@ Future<Map<String, dynamic>> _analyze(
             waveTotal++;
             if (waveTotal * 5 >= (waveCells + 1) * s.rate) {
               final b = ByteData(4)..setFloat32(0, wavePeak, Endian.little);
-              waveform.writeFromSync(b.buffer.asUint8List());
+              waveform.add(b.buffer.asUint8List());
               wavePeak = 0;
               waveFrames = 0;
               waveCells++;
@@ -240,7 +250,7 @@ Future<Map<String, dynamic>> _analyze(
             final start = math.max(segmentStart, f.timestampUs - halfHop),
                 end = math.min(segmentEnd, f.timestampUs + halfHop);
             distribution.add(f, start, end);
-            output.writeFromSync(encodeAcoustic(f, start, end, rowPeak));
+            output.add(encodeAcoustic(f, start, end, rowPeak));
             rowPeak = 0;
           }
           if (total - progressFrames >= s.rate) {
@@ -256,15 +266,17 @@ Future<Map<String, dynamic>> _analyze(
     }
     if (waveFrames > 0) {
       final b = ByteData(4)..setFloat32(0, wavePeak, Endian.little);
-      waveform.writeFromSync(b.buffer.asUint8List());
+      waveform.add(b.buffer.asUint8List());
     }
     if (cancelled()) throw AnalysisCancelled();
-    output.flushSync();
-    waveform.flushSync();
+    final (o, w) = (output, waveform);
+    output = waveform = null;
+    o.close();
+    w.close();
   } finally {
     engine?.dispose();
-    output?.closeSync();
-    waveform?.closeSync();
+    output?.abandon();
+    waveform?.abandon();
   }
   File('$path/acoustics.pending').renameSync('$path/acoustics.bin');
   File('$path/waveform.pending').renameSync('$path/waveform.bin');
@@ -301,20 +313,33 @@ Future<ReplayWindow> readReplayWindow(
   String path,
   int positionUs,
   int durationUs,
-  double viewSeconds,
-) => Isolate.run(() => _readWindow(path, positionUs, durationUs, viewSeconds));
+  double viewSeconds, {
+  VaultKey? key,
+}) {
+  final keyBytes = Uint8List.fromList((key ?? RecordingVault.key).bytes);
+  return Isolate.run(
+    () => _readWindow(
+      path,
+      positionUs,
+      durationUs,
+      viewSeconds,
+      VaultKey(keyBytes),
+    ),
+  );
+}
 
 ReplayWindow _readWindow(
   String path,
   int positionUs,
   int durationUs,
   double viewSeconds,
+  VaultKey key,
 ) {
-  final file = File('$path/acoustics.bin').openSync();
+  final file = StoredFile.open('$path/acoustics.bin', key);
   final frames = <AnalysisFrame>[];
   AnalysisFrame? current;
   try {
-    final length = file.lengthSync();
+    final length = file.length;
     if (length % acousticRowBytes != 0) {
       throw const FormatException('Truncated acoustic sidecar');
     }
@@ -323,8 +348,7 @@ ReplayWindow _readWindow(
       var low = 0, high = count;
       while (low < high) {
         final mid = (low + high) ~/ 2;
-        file.setPositionSync(mid * acousticRowBytes);
-        final bytes = file.readSync(8);
+        final bytes = file.read(mid * acousticRowBytes, 8);
         if (ByteData.sublistView(bytes).getInt64(0, Endian.little) < time) {
           low = mid + 1;
         } else {
@@ -339,9 +363,16 @@ ReplayWindow _readWindow(
     if (last - first > 600) {
       throw const FormatException('Invalid acoustic cadence');
     }
-    file.setPositionSync(first * acousticRowBytes);
+    final rows = file.read(
+      first * acousticRowBytes,
+      (last - first) * acousticRowBytes,
+    );
     for (var i = first; i < last; i++) {
-      final bytes = file.readSync(acousticRowBytes),
+      final bytes = Uint8List.sublistView(
+            rows,
+            (i - first) * acousticRowBytes,
+            (i - first + 1) * acousticRowBytes,
+          ),
           d = ByteData.sublistView(bytes),
           f = decodeAcoustic(bytes);
       frames.add(f);
@@ -350,23 +381,22 @@ ReplayWindow _readWindow(
       if (start <= positionUs && positionUs < end) current = f;
     }
   } finally {
-    file.closeSync();
+    file.close();
   }
   final span = (viewSeconds * 1000000).round(),
       start = (positionUs - span ~/ 2).clamp(0, math.max(0, durationUs - span)),
       end = math.min(durationUs, start + span);
-  final wave = File('$path/waveform.bin').openSync(), peaks = <double>[];
+  final wave = StoredFile.open('$path/waveform.bin', key), peaks = <double>[];
   try {
-    if (wave.lengthSync() % 4 != 0) {
+    if (wave.length % 4 != 0) {
       throw const FormatException('Truncated waveform');
     }
-    final count = wave.lengthSync() ~/ 4,
+    final count = wave.length ~/ 4,
         first = start ~/ waveCellUs,
         last = math.min(count, (end + waveCellUs - 1) ~/ waveCellUs),
         stride = math.max(1, ((last - first) / 400).ceil());
-    wave.setPositionSync(first * 4);
     for (var i = first; i < last; i += stride) {
-      final bytes = wave.readSync(math.min(stride, last - i) * 4),
+      final bytes = wave.read(i * 4, math.min(stride, last - i) * 4),
           d = ByteData.sublistView(bytes);
       var peak = 0.0;
       for (var offset = 0; offset < bytes.length; offset += 4) {
@@ -379,7 +409,7 @@ ReplayWindow _readWindow(
       peaks.add(peak);
     }
   } finally {
-    wave.closeSync();
+    wave.close();
   }
   return ReplayWindow(
     frames,

@@ -4,12 +4,16 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_dsp/offline_analysis.dart';
 import 'package:voice_trainer/core/audio/audio_capture_service.dart';
 import 'package:voice_trainer/core/models/local_audio_agreement.dart';
 import 'package:voice_trainer/features/reference_samples/reference_sample_store.dart';
 import 'package:voice_trainer/features/reference_samples/reference_take.dart';
 import 'package:voice_trainer/features/reference_samples/reference_setup.dart';
+import 'package:voice_trainer/core/security/recording_vault.dart';
+import 'package:voice_trainer/core/security/sealed_storage.dart';
+import 'package:voice_trainer/features/reference_samples/reference_files.dart'
+    show referenceFileNames;
+import 'package:voice_vault/voice_vault.dart' show looksSealed;
 
 // All files in this suite are explicitly synthetic, temporary test artifacts.
 ReferenceTake syntheticTake({
@@ -53,33 +57,34 @@ void main() {
     () async {
       final take = syntheticTake();
       final saved = await store.save(take, cancelled: () => false);
-      final wave = File('${saved.directory}/sample.wav');
-      final reader = PcmWaveReader.open(wave.path);
-      try {
-        expect(reader.sampleRate, 16000);
-        expect(reader.channels, 2);
-        expect(reader.frameCount, 48000);
-        expect(reader.readMono(1).single, .25);
-      } finally {
-        reader.close();
+      // Every file is stored encrypted; the app reads them decrypted.
+      for (final name in referenceFileNames) {
+        expect(
+          looksSealed(await File('${saved.directory}/$name').readAsBytes()),
+          isTrue,
+          reason: name,
+        );
       }
-      final receiptFile = File('${saved.directory}/consent.json');
-      final receipt = jsonDecode(await receiptFile.readAsString()) as Map;
-      final draft =
-          jsonDecode(
-                await File(
-                  '${saved.directory}/corpus.draft.json',
-                ).readAsString(),
-              )
-              as Map;
+      Future<Uint8List> plain(String name) =>
+          readStoredBytes('${saved.directory}/$name', RecordingVault.key);
+      final wave = await plain('sample.wav');
+      final (rate, channels, frames) = wavInfo(wave);
+      expect([rate, channels, frames], [16000, 2, 48000]);
+      final first = ByteData.sublistView(wave, 44);
       expect(
-        receipt['audio_sha256'],
-        sha256.convert(await wave.readAsBytes()).toString(),
+        (first.getInt16(0, Endian.little) + first.getInt16(2, Endian.little)) /
+            (2 * 32768),
+        .25,
       );
+      final receiptBytes = await plain('consent.json');
+      final receipt = jsonDecode(utf8.decode(receiptBytes)) as Map;
+      final draft =
+          jsonDecode(utf8.decode(await plain('corpus.draft.json'))) as Map;
+      expect(receipt['audio_sha256'], sha256.convert(wave).toString());
       expect(receipt['redistribution_allowed'], false);
       expect(
         draft['sources'][0]['evidence_sha256'],
-        sha256.convert(await receiptFile.readAsBytes()).toString(),
+        sha256.convert(receiptBytes).toString(),
       );
       expect(draft['recordings'][0]['intervals'], isEmpty);
       expect((await store.list()).single.id, saved.id);
@@ -171,10 +176,19 @@ void main() {
       final sample = await store.save(syntheticTake(), cancelled: () => false);
       final file = File('${sample.directory}/sample.json');
       final metadata =
-          jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+          jsonDecode(
+                utf8.decode(
+                  await readStoredBytes(file.path, RecordingVault.key),
+                ),
+              )
+              as Map<String, dynamic>;
       metadata.remove('reference_setup');
       metadata.remove('capture_diagnostics');
-      await file.writeAsString(jsonEncode(metadata));
+      await writeSealed(
+        file.path,
+        RecordingVault.key,
+        utf8.encode(jsonEncode(metadata)),
+      );
       expect(
         (await store.readFiles(sample.id)).wavePath,
         endsWith('sample.wav'),
@@ -224,11 +238,19 @@ void main() {
     final saved = await store.save(syntheticTake(), cancelled: () => false);
     // Synthetic bytes plus a fixture receipt are NOT real human evidence. This
     // test only ensures that the app's empty draft cannot bypass manual review.
+    // The validator reads plain corpora: give it the decrypted files, as an
+    // export would.
+    final exported = await root.createTemp('exported_');
+    final files = await store.readFiles(saved.id);
+    for (final entry in files.bytes.entries) {
+      await File('${exported.path}/${entry.key}').writeAsBytes(entry.value);
+    }
+    final plain = File('${exported.path}/corpus.draft.json');
     final process = await Process.run('python3', [
       '-c',
       'import sys; from pathlib import Path; sys.path.insert(0, "tool"); '
           'from validate_vowel_corpus import load_corpus; load_corpus(Path(sys.argv[1]))',
-      '${saved.directory}/corpus.draft.json',
+      plain.path,
     ]);
     expect(process.exitCode, isNot(0));
     expect(

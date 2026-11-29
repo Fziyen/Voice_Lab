@@ -14,6 +14,7 @@ import 'package:voice_trainer/features/practice_sessions/practice_session_contro
 import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
 import 'package:voice_trainer/features/practice_sessions/session_models.dart';
+import 'package:voice_trainer/core/security/recording_vault.dart';
 import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
 import 'package:voice_trainer/features/practice_sessions/session_results_view.dart';
 
@@ -49,6 +50,8 @@ void main() {
       final directory = await Directory.systemTemp.createTemp(
         'voice-practice-hardware-',
       );
+      // The real recording key from the device's Keystore/Keychain.
+      await RecordingVault.load();
       final repo = SessionRepository(directory),
           c = PracticeSessionController(RecordAudioCaptureService(), repo);
       final prefs = PracticePreferences(write: (_) async {});

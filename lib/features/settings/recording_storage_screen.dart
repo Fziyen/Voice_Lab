@@ -98,7 +98,7 @@ class _RecordingStorageScreenState extends State<RecordingStorageScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Saved sessions and recoverable drafts stay in this app’s local storage. OS backups may include them; files are not app-encrypted. Deletion removes app-managed files, not copies in backups or secure erasure.',
+                'Saved sessions and recoverable drafts are stored encrypted in this app’s local storage. The key stays in your device’s secure key store and is never backed up, so a device backup can only hold unreadable copies. Deletion removes app-managed files, not secure erasure.',
               ),
               const SizedBox(height: 16),
               if (error != null) ...[
