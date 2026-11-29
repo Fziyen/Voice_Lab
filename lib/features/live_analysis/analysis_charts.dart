@@ -174,22 +174,25 @@ class _ChartPainter extends CustomPainter {
     canvas.clipRRect(plot);
     if (spectrogram) {
       final paint = Paint();
-      // At ~50 frames/s, draw at most one column per 2 px.
-      final drawn = <int>[];
-      for (var i = 0; i < frames.length; i++) {
-        if (drawn.isEmpty ||
-            x(frames[i].timestampUs) - x(frames[drawn.last].timestampUs) >= 2) {
-          drawn.add(i);
-        }
-      }
+      // At ~50 frames/s, draw at most one column per 2 px: every Nth frame
+      // chosen by timestamp, so the same columns (and formant dots) stay
+      // put as the spectrogram scrolls rather than flickering.
+      const hopUs = frameHopUs;
+      final every = frameStride(hopUs / spanUs * area.width, 2);
+      final drawn = <int>[
+        for (var i = 0; i < frames.length; i++)
+          if (isStrideFrame(frames[i].timestampUs, every)) i,
+      ];
       for (var k = 0; k < drawn.length; k++) {
         final frame = frames[drawn[k]];
         final next = k + 1 < drawn.length ? frames[drawn[k + 1]] : null;
         final left = x(frame.timestampUs),
             right = x(
-              next != null && next.timestampUs - frame.timestampUs <= 150000
+              next != null &&
+                      next.timestampUs - frame.timestampUs <=
+                          math.max(150000, every * hopUs * 2)
                   ? next.timestampUs
-                  : frame.timestampUs + 50000,
+                  : frame.timestampUs + math.max(50000, every * hopUs),
             );
         for (var row = 0; row < 140; row++) {
           final low = row * 5000 / 140, high = (row + 1) * 5000 / 140;
@@ -338,7 +341,7 @@ class _ChartPainter extends CustomPainter {
       final dot = Paint()..color = colors.primary;
       for (final point in pitchDotPoints(
         trace,
-        pxPerHop: 20000 / spanUs * area.width,
+        pxPerHop: frameHopUs / spanUs * area.width,
         minGapPx: r * 2 + 1.5,
       )) {
         final px = x(point.timestampUs);

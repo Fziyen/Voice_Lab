@@ -254,4 +254,24 @@ void main() {
     );
     expect(segments([const PitchTracePoint(0, 180)]), 1);
   });
+
+  test('spectrogram columns use the same scroll-proof selection', () {
+    // 8 s across 320 px: one frame is 0.8 px, so every 3rd frame (2 px).
+    const pxPerHop = 20000 / 8000000 * 320;
+    final stride = frameStride(pxPerHop, 2);
+    expect(stride, 3);
+    final times = [for (var i = 0; i < 400; i++) 107950 + i * 20000];
+    Set<int> columns(int first) => {
+      for (final t in times.skip(first))
+        if (isStrideFrame(t, stride)) t,
+    };
+    final all = columns(0);
+    for (final shift in [1, 2, 17, 150]) {
+      expect(
+        all.where((t) => t >= times[shift]).toSet(),
+        columns(shift),
+        reason: 'scrolled by $shift frames',
+      );
+    }
+  });
 }
