@@ -1,4 +1,4 @@
-// Mic-off renders of the reworked navigation, Practice hub, Pitch match and
+// Mic-off renders of the reworked navigation, Pitch match and
 // History/progress. History uses clearly synthetic in-memory summaries only.
 // Run: VOICE_LAB_FONT_DIR=<flutter>/bin/cache/artifacts/material_fonts \
 //   flutter test tool/redesign_preview_test.dart
@@ -28,8 +28,8 @@ import '../test/voice_preferences_test.dart' show MemoryPreferencesStore;
 /// Replays genuine native frames (computed from synthetic audio up front)
 /// one capture batch at a time, so the fake-clock widget test shows a real
 /// pitch line without a microphone.
-class _ReplayProcessor implements AnalysisProcessor {
-  _ReplayProcessor(this.batches);
+class ReplayProcessor implements AnalysisProcessor {
+  ReplayProcessor(this.batches);
   final List<List<AnalysisFrame>> batches;
   var _next = 0;
   @override
@@ -52,9 +52,10 @@ class _ReplayProcessor implements AnalysisProcessor {
   Future<void> close() async {}
 }
 
-/// Speech-like synthetic voice: gliding intonation with short pauses.
-Future<List<List<AnalysisFrame>>> _syntheticSpeech() async {
-  const rate = 48000, seconds = 7.5;
+/// Speech-like synthetic voice as 48 kHz mono PCM16: gliding intonation with
+/// short pauses, through three formant resonators.
+Uint8List syntheticSpeechPcm({double seconds = 7.5}) {
+  const rate = 48000;
   final n = (rate * seconds).round();
   final pcm = ByteData(n * 2);
   var phase = 0.0;
@@ -102,6 +103,15 @@ Future<List<List<AnalysisFrame>>> _syntheticSpeech() async {
   for (var i = 0; i < n; i++) {
     pcm.setInt16(i * 2, (raw[i] / peak * .5 * 32767).round(), Endian.little);
   }
+  return pcm.buffer.asUint8List();
+}
+
+/// [syntheticSpeechPcm] analysed by the real native engine, one 50 ms capture
+/// batch at a time.
+Future<List<List<AnalysisFrame>>> syntheticSpeech() async {
+  const rate = 48000;
+  final bytes = syntheticSpeechPcm();
+  final n = bytes.length ~/ 2;
   final worker = await AnalysisWorker.create(
     const CaptureFormat(rate, 1, 'Synthetic preview voice'),
   );
@@ -112,9 +122,7 @@ Future<List<List<AnalysisFrame>>> _syntheticSpeech() async {
       final end = math.min(n, start + batch);
       batches.add(
         await worker.processAll(
-          Uint8List.fromList(
-            pcm.buffer.asUint8List(start * 2, (end - start) * 2),
-          ),
+          Uint8List.sublistView(bytes, start * 2, end * 2),
           end * 1000000 ~/ rate,
         ),
       );
@@ -125,8 +133,8 @@ Future<List<List<AnalysisFrame>>> _syntheticSpeech() async {
   return batches;
 }
 
-class _SyntheticHistory extends SessionRepository {
-  _SyntheticHistory() : super(Directory('/nonexistent-preview'));
+class SyntheticHistory extends SessionRepository {
+  SyntheticHistory() : super(Directory('/nonexistent-preview'));
   @override
   Future<List<SessionEntry>> list() async => [
     for (var i = 7; i >= 0; i--)
@@ -135,12 +143,16 @@ class _SyntheticHistory extends SessionRepository {
         true,
         PracticeSession(
           id: 's$i',
-          created: DateTime(2026, 10, 1 + i * 6, 18, 30),
+          // The past eight evenings, so Home shows a streak and a week.
+          created: () {
+            final d = DateTime.now().subtract(Duration(days: 7 - i));
+            return DateTime(d.year, d.month, d.day, 18, 30);
+          }(),
           rate: 48000,
           channels: 1,
           segments: [SessionSegment('part-000001.wav', 48000 * (180 + i * 40))],
           categories: const PitchCategories(),
-          name: 'Synthetic session ${i + 1}',
+          name: 'Practice session ${i + 1}',
           summary: {
             'median_hz': 150.0 + i * 6 + (i.isEven ? 4 : -3),
             'minimum_hz': 118.0 + i * 5,
@@ -188,7 +200,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final output = Directory('build/redesign-preview')
       ..createSync(recursive: true);
-    final speech = (await tester.runAsync(_syntheticSpeech))!;
+    final speech = (await tester.runAsync(syntheticSpeech))!;
     for (final (prefix, size, appearance) in [
       ('phone-dark', const Size(390, 844), AppAppearance.dark),
       ('phone-light', const Size(390, 844), AppAppearance.light),
@@ -200,14 +212,14 @@ void main() {
       final capture = FakeCapture(), key = GlobalKey();
       final controller = LiveAnalysisController(
         capture,
-        processorFactory: (_) async => _ReplayProcessor(speech),
+        processorFactory: (_) async => ReplayProcessor(speech),
       );
       await tester.pumpWidget(
         RepaintBoundary(
           key: key,
           child: VoiceLabApp(
             controller: controller,
-            sessionRepository: _SyntheticHistory(),
+            sessionRepository: SyntheticHistory(),
             preferencesStore: MemoryPreferencesStore()
               ..encoded = VoicePreferences(
                 onboardingComplete: true,
@@ -266,11 +278,9 @@ void main() {
       await tester.tap(find.text('Pitch match'));
       await shot('pitch-match');
       await go(2);
-      await shot('practice');
-      await go(3);
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await shot('history');
-      await go(4);
+      await go(3);
       await shot('settings');
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(controller.shutdown);
@@ -286,7 +296,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final output = Directory('build/redesign-preview')
       ..createSync(recursive: true);
-    final speech = (await tester.runAsync(_syntheticSpeech))!;
+    final speech = (await tester.runAsync(syntheticSpeech))!;
     final text = await tester.runAsync(PracticePreferences.defaultText);
     for (final (prefix, size, dark) in [
       ('phone-dark', const Size(390, 844), true),
@@ -300,7 +310,7 @@ void main() {
       final c = PracticeSessionController(
         capture,
         SessionRepository(root),
-        processorFactory: (_) async => _ReplayProcessor(speech),
+        processorFactory: (_) async => ReplayProcessor(speech),
       );
       await tester.pumpWidget(
         RepaintBoundary(
@@ -365,7 +375,7 @@ void main() {
   testWidgets('render store screenshots', (tester) async {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final speech = (await tester.runAsync(_syntheticSpeech))!;
+    final speech = (await tester.runAsync(syntheticSpeech))!;
     final text = (await tester.runAsync(PracticePreferences.defaultText))!;
     const prefs = VoicePreferences(
       onboardingComplete: true,
@@ -409,14 +419,14 @@ void main() {
       final capture = FakeCapture();
       final controller = LiveAnalysisController(
         capture,
-        processorFactory: (_) async => _ReplayProcessor(speech),
+        processorFactory: (_) async => ReplayProcessor(speech),
       );
       await tester.pumpWidget(
         RepaintBoundary(
           key: key,
           child: VoiceLabApp(
             controller: controller,
-            sessionRepository: _SyntheticHistory(),
+            sessionRepository: SyntheticHistory(),
             preferencesStore: MemoryPreferencesStore()
               ..encoded = prefs
                   .withAudioConsent(DateTime.utc(2026, 10, 19))
@@ -450,10 +460,10 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Pitch match'));
       await shot('04-pitch-match');
-      await go(3);
+      await go(2);
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await shot('05-progress');
-      await go(4);
+      await go(3);
       await shot('06-settings');
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(controller.shutdown);
@@ -467,7 +477,7 @@ void main() {
       final c = PracticeSessionController(
         practiceCapture,
         SessionRepository(root),
-        processorFactory: (_) async => _ReplayProcessor(speech),
+        processorFactory: (_) async => ReplayProcessor(speech),
       );
       await tester.pumpWidget(
         RepaintBoundary(

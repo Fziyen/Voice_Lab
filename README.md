@@ -90,7 +90,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 
 | Home (light) | Home (dark) | Live analysis |
 | :---: | :---: | :---: |
-| ![Home, light theme](docs/screenshots/home-light.png) | ![Home, dark theme](docs/screenshots/home-dark.png) | ![Live pitch and resonance](docs/screenshots/live-light.png) |
+| ![Home, light theme](docs/screenshots/home-light.png) | ![Home, dark theme](docs/screenshots/home-dark.png) | ![Live pitch and resonance while speaking](docs/screenshots/live-light.png) |
 
 **Desktop live analysis**
 
@@ -104,13 +104,13 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 
 | Results | Pitch match | Settings |
 | :---: | :---: | :---: |
-| ![Results with too low, in range and too high percentages](docs/screenshots/results.png) | ![Pitch match exercise](docs/screenshots/pitch-match.png) | ![Settings with pitch range and theme](docs/screenshots/settings.png) |
+| ![Results with too low, in range and too high percentages](docs/screenshots/results.png) | ![Pitch match exercise](docs/screenshots/pitch-match.png) | ![Settings with pitch range and practice options](docs/screenshots/settings.png) |
 
 ### Progress and history
 
 ![Desktop history with median pitch per session and saved sessions](docs/screenshots/desktop-history.png)
 
-_Screenshots are rendered from the real app widgets with a synthetic test voice (no microphone or human audio), using `tool/redesign_preview_test.dart` and `tool/session_preview_test.dart`._
+_Screenshots are rendered from the real app with a synthetic voice analysed by the real engine and demo sessions (no microphone or human audio), using `tool/readme_screenshots_test.dart`._
 
 ---
 
@@ -168,17 +168,11 @@ The same works with `ios` and `apk`/`appbundle` (Windows: `windows`, not yet ver
 | Everything above + DSP package tests + Python tools | `./tool/check.sh` |
 | Re-render the screenshots | see below |
 
-Re-rendering screenshots (SDK fonts make text render properly in tests):
+Re-rendering the README screenshots (SDK fonts make text render properly in tests). This writes every image in `docs/screenshots/` directly:
 
 ```bash
-VOICE_LAB_FONT_DIR="$(dirname "$(which flutter)")/cache/artifacts/material_fonts" flutter test tool/redesign_preview_test.dart
+VOICE_LAB_FONT_DIR="$(dirname "$(which flutter)")/cache/artifacts/material_fonts" flutter test tool/readme_screenshots_test.dart
 ```
-
-```bash
-VOICE_LAB_FONT_DIR="$(dirname "$(which flutter)")/cache/artifacts/material_fonts" flutter test tool/session_preview_test.dart
-```
-
-Output goes to `build/redesign-preview/` and `build/m6-previews/`.
 
 ---
 

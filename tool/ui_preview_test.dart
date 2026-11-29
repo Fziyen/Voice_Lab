@@ -215,9 +215,7 @@ void main() {
       reference.dispose();
     }
   });
-  testWidgets('render the production shell in both themes', (
-    tester,
-  ) async {
+  testWidgets('render the production shell in both themes', (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
