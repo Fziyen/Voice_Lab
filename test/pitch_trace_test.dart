@@ -177,14 +177,68 @@ void main() {
       ]),
       1,
     );
+    // A quick breath or a comma (here 380 ms) keeps the line going.
     expect(
       segments([
         const PitchTracePoint(0, 180),
         const PitchTracePoint(20000, 181),
-        const PitchTracePoint(400000, 185), // 380 ms pause: new segment.
+        const PitchTracePoint(400000, 185),
         const PitchTracePoint(420000, 186),
       ]),
+      1,
+    );
+    // Half a second still keeps it going.
+    expect(
+      segments([
+        const PitchTracePoint(0, 180),
+        const PitchTracePoint(20000, 181),
+        const PitchTracePoint(560000, 185),
+        const PitchTracePoint(580000, 186),
+      ]),
+      1,
+    );
+    // A real pause (900 ms, like the end of a sentence) starts a new segment.
+    expect(
+      segments([
+        const PitchTracePoint(0, 180),
+        const PitchTracePoint(20000, 181),
+        const PitchTracePoint(920000, 185),
+        const PitchTracePoint(940000, 186),
+      ]),
       2,
+    );
+  });
+
+  test('dots stay on the same moments however the graph scrolls', () {
+    // Speech, a pause, then speech again, sampled every 20 ms.
+    final trace = [
+      for (var i = 0; i < 300; i++)
+        PitchTracePoint(
+          107950 + i * 20000,
+          i >= 120 && i < 140 ? null : 180 + 10 * (i % 7),
+        ),
+    ];
+    Set<int> dotsVisibleFrom(int first) => {
+      for (final p in pitchDotPoints(
+        trace.sublist(first),
+        pxPerHop: 1.2,
+        minGapPx: 6.3,
+      ))
+        p.timestampUs,
+    };
+    final a = dotsVisibleFrom(0),
+        b = dotsVisibleFrom(37),
+        c = dotsVisibleFrom(141);
+    // Moments still on screen keep exactly the same dots as it scrolls.
+    expect(a.where((t) => t >= trace[37].timestampUs).toSet(), b);
+    expect(a.where((t) => t >= trace[141].timestampUs).toSet(), c);
+    // Thinned to every 6th frame (6.3 px / 1.2 px), evenly.
+    final sorted = a.toList()..sort();
+    expect(sorted[1] - sorted[0], 6 * 20000);
+    // Every frame gets a dot when there's room.
+    expect(
+      pitchDotPoints(trace, pxPerHop: 8, minGapPx: 6.3).length,
+      trace.where((p) => p.hz != null).length,
     );
   });
 

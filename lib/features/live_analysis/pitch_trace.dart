@@ -32,8 +32,12 @@ class PitchTrace {
   /// Gaps longer than this restart the filter (and break the drawn line).
   static const maxGapUs = 150000;
 
-  /// The painter bridges unvoiced gaps up to this length (consonants).
-  static const connectionGapUs = 150000;
+  /// The painter bridges unvoiced gaps up to this length, so consonants, a
+  /// quick breath or a comma pause don't cut the line; sentence-length
+  /// silences, and capture loss or clipping (hard breaks), still do. The
+  /// drawn gap is ~100 ms longer than the silence (pitch must settle again),
+  /// so 600 ms covers pauses up to about half a second.
+  static const connectionGapUs = 600000;
   static const _smoothingUs = 25000.0;
   static const _medianSize = 3;
 

@@ -9,6 +9,23 @@ import 'pitch_trace.dart';
 /// Each run is drawn with monotone cubic (Fritsch–Carlson) interpolation:
 /// smooth through every sample, with no overshoot above or below neighbours.
 /// A lone sample is drawn as a short dot (zero-length segment, round cap).
+/// Which trace points get a dot. Every frame if there's room, otherwise
+/// every Nth frame chosen by timestamp, so the same moments keep their dots
+/// however the graph scrolls (choosing by screen position made dots hop).
+Iterable<PitchTracePoint> pitchDotPoints(
+  List<PitchTracePoint> points, {
+  required double pxPerHop,
+  required double minGapPx,
+  int hopUs = 20000,
+}) sync* {
+  final every = pxPerHop <= 0 ? 1 : (minGapPx / pxPerHop).ceil().clamp(1, 1000);
+  for (final p in points) {
+    if (p.hz == null) continue;
+    if ((p.timestampUs ~/ hopUs) % every != 0) continue;
+    yield p;
+  }
+}
+
 Path pitchTracePath(
   List<PitchTracePoint> points,
   double Function(int) x,

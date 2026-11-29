@@ -330,20 +330,20 @@ class _ChartPainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round
           ..isAntiAlias = true,
       );
-      // A dot for each detected pitch, joined by the line. Thinned so dots
-      // never merge into a blob when frames are closer than a dot apart.
+      // A dot for each detected pitch, joined by the line. When frames are
+      // closer than a dot apart only every Nth frame gets one, chosen by
+      // its timestamp (not its position on screen), so each moment keeps
+      // its dot as the graph scrolls instead of dots hopping around.
       final r = expanded ? ChartStyle.dotRadius + .8 : ChartStyle.dotRadius;
       final dot = Paint()..color = colors.primary;
-      double? lastX;
-      for (final point in trace) {
-        if (point.breakBefore) lastX = null;
-        final hz = point.hz;
-        if (hz == null) continue;
+      for (final point in pitchDotPoints(
+        trace,
+        pxPerHop: 20000 / spanUs * area.width,
+        minGapPx: r * 2 + 1.5,
+      )) {
         final px = x(point.timestampUs);
         if (px < area.left - r || px > area.right + r) continue;
-        if (lastX != null && px - lastX < r * 2 + 1.5) continue;
-        canvas.drawCircle(Offset(px, y(hz)), r, dot);
-        lastX = px;
+        canvas.drawCircle(Offset(px, y(point.hz!)), r, dot);
       }
       if (trace.isNotEmpty && trace.last.hz != null) {
         final head = Offset(
