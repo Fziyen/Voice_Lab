@@ -116,8 +116,10 @@ class SessionGraphs extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            LiveResonanceMeter(source: source, goal: preferences.goal),
-            const SizedBox(height: 14),
+            if (preferences.showResonanceMeter) ...[
+              LiveResonanceMeter(source: source, goal: preferences.goal),
+              const SizedBox(height: 14),
+            ],
             FormantValues(
               formants: f?.formants,
               retainMissing: retainMissing,

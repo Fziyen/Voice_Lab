@@ -124,6 +124,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       showPitchBands: base.showPitchBands,
       appearance: base.appearance,
       showSpectrogram: base.showSpectrogram,
+      showResonanceMeter: base.showResonanceMeter,
       practiceGoals: [
         for (final g in PracticeGoal.values)
           if (goals.contains(g)) g,

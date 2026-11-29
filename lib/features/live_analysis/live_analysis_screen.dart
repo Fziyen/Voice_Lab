@@ -56,6 +56,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
   int destination = 0;
   bool showFormants = true;
   bool showSpectrogram = true;
+  bool showResonanceMeter = true;
   int gridStep = VoicePreferences.defaultGridStep;
   AppAppearance appearance = AppAppearance.system;
   bool showPitchBands = true, expandedPitch = false;
@@ -76,6 +77,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
   void adoptPreferences(VoicePreferences saved) {
     appearance = saved.appearance;
     showSpectrogram = saved.showSpectrogram;
+    showResonanceMeter = saved.showResonanceMeter;
     gridStep = saved.pitchGridStep;
     voiceGoal = saved.goal;
     showFormants = saved.showFormants;
@@ -416,9 +418,12 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
               : null,
         ),
         if (readouts) ...[
-          const SizedBox(height: 12),
-          LiveResonanceMeter(source: controller, goal: voiceGoal),
-          const SizedBox(height: 14),
+          if (showResonanceMeter) ...[
+            const SizedBox(height: 12),
+            LiveResonanceMeter(source: controller, goal: voiceGoal),
+            const SizedBox(height: 14),
+          ] else
+            const SizedBox(height: 12),
           ListenableBuilder(
             listenable: controller,
             builder: (context, _) => Column(
@@ -673,6 +678,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     showPitchBands: showPitchBands,
     appearance: appearance,
     showSpectrogram: showSpectrogram,
+    showResonanceMeter: showResonanceMeter,
     practiceGoals: widget.preferences.practiceGoals,
     audioConsentVersion: widget.preferences.audioConsentVersion,
     audioConsentAcceptedAt: widget.preferences.audioConsentAcceptedAt,
@@ -751,6 +757,10 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
       },
       onSpectrogramChanged: (value) {
         setState(() => showSpectrogram = value);
+        unawaited(persistPreferences());
+      },
+      onResonanceMeterChanged: (value) {
+        setState(() => showResonanceMeter = value);
         unawaited(persistPreferences());
       },
       onGridStepChanged: (value) {
@@ -905,7 +915,8 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         ),
       ),
       // The meter only when the graph keeps most of the screen.
-      if (MediaQuery.sizeOf(context).height >= 560 &&
+      if (showResonanceMeter &&
+          MediaQuery.sizeOf(context).height >= 560 &&
           MediaQuery.textScalerOf(context).scale(1) <= 1.5)
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),

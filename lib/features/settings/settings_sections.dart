@@ -10,117 +10,8 @@ import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
 import '../../core/models/voice_preferences.dart';
 
-class SettingsSections extends StatelessWidget {
-  const SettingsSections({
-    super.key,
-    required this.appearance,
-    required this.onAppearanceChanged,
-    required this.onReferences,
-  });
-  final AppAppearance appearance;
-  final ValueChanged<AppAppearance> onAppearanceChanged;
-  final VoidCallback onReferences;
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      LabCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const PanelHeading(
-              title: 'Appearance',
-              icon: Icons.palette_outlined,
-            ),
-            const SizedBox(height: LabSpace.lg),
-            LabSelect<AppAppearance>(
-              label: 'Theme',
-              value: appearance,
-              options: const [
-                (AppAppearance.system, 'System theme'),
-                (AppAppearance.light, 'Light theme'),
-                (AppAppearance.dark, 'Dark theme'),
-                (AppAppearance.amoled, 'AMOLED black'),
-              ],
-              onChanged: onAppearanceChanged,
-            ),
-            const SizedBox(height: LabSpace.md),
-            const Text(
-              'System follows your device. Reduced-motion preferences turn off theme and navigation animations.',
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: LabSpace.lg),
-      LabCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const PanelHeading(
-              title: 'Audio and analysis',
-              icon: Icons.mic_none_rounded,
-            ),
-            const SizedBox(height: LabSpace.md),
-            const Text(
-              'Live input: system default requested. Actual hardware route and rate are not independently observed.',
-            ),
-            const SizedBox(height: LabSpace.md),
-            const Text(
-              'Native pitch analysis: minimum 65 Hz / maximum 600 Hz. These limits are fixed; your personal target and graph scale do not change them.',
-            ),
-            const SizedBox(height: LabSpace.md),
-            const Text(
-              'Formant ceiling: 5 kHz. Live LPC settings are fixed. Periodicity is an uncalibrated algorithm statistic, not a confidence percentage.',
-            ),
-            const SizedBox(height: LabSpace.md),
-            OutlinedButton.icon(
-              onPressed: onReferences,
-              icon: const Icon(Icons.settings_voice_outlined),
-              label: const Text('Configure reference microphone'),
-            ),
-            const SizedBox(height: LabSpace.sm),
-            const Text(
-              'Input selection is available in consented reference capture on supported adapters. Live input selection is not yet exposed.',
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: LabSpace.lg),
-    ],
-  );
-}
-
-class PrivacySettings extends StatelessWidget {
-  const PrivacySettings({super.key, required this.onReferences});
-  final VoidCallback onReferences;
-  @override
-  Widget build(BuildContext context) => LabCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const PanelHeading(
-          title: 'Privacy and local recordings',
-          icon: Icons.shield_outlined,
-        ),
-        const SizedBox(height: LabSpace.md),
-        const Text(
-          'The one-time setup covers microphone use and local recordings. Voice Lab does not upload audio or use it for advertising, analytics or model training. Start begins capture; Stop releases the microphone. Save keeps a recording and Delete removes it. Device backups may include local files.',
-        ),
-        const SizedBox(height: LabSpace.md),
-        OutlinedButton(
-          onPressed: onReferences,
-          child: const Text('Manage or delete local references'),
-        ),
-        const SizedBox(height: LabSpace.sm),
-        const Text(
-          'Delete controls are inside the reference manager. Saved practice sessions can be deleted in History. Validated baseline storage remains unavailable.',
-        ),
-      ],
-    ),
-  );
-}
-
-/// Presentation only; the existing workspace owns edits, validation and saves.
+/// Settings, most-used first: your range, practice, graphs, then the
+/// set-once appearance choices, recordings and app details.
 class VoiceSettingsScreen extends StatelessWidget {
   const VoiceSettingsScreen({
     super.key,
@@ -143,6 +34,7 @@ class VoiceSettingsScreen extends StatelessWidget {
     this.onIntroduction,
     this.onPersonalGoals,
     this.onStorage,
+    this.onResonanceMeterChanged,
   });
   final VoicePreferences preferences;
   final TextEditingController lower, upper;
@@ -152,6 +44,7 @@ class VoiceSettingsScreen extends StatelessWidget {
       onBandsChanged,
       onSpectrogramChanged;
   final ValueChanged<int>? onGridStepChanged;
+  final ValueChanged<bool>? onResonanceMeterChanged;
 
   /// For tests; defaults to the platform channel.
   final AppIconService? appIconService;
@@ -262,22 +155,43 @@ class VoiceSettingsScreen extends StatelessWidget {
           ),
         ]),
         gap,
-        const SectionLabel('Appearance'),
-        _card([
-          LabSelect<AppAppearance>(
-            label: 'Theme',
-            value: preferences.appearance,
-            options: const [
-              (AppAppearance.system, 'System theme'),
-              (AppAppearance.light, 'Light theme'),
-              (AppAppearance.dark, 'Dark theme'),
-              (AppAppearance.amoled, 'AMOLED black'),
-            ],
-            onChanged: onAppearanceChanged,
+        const SectionLabel('Practice'),
+        _card(padding: const EdgeInsets.symmetric(vertical: 6), [
+          _row(
+            context,
+            icon: Icons.flag_outlined,
+            title: 'Personal practice goals',
+            subtitle: preferences.practiceGoals.isEmpty
+                ? 'Choose what you want to work on'
+                : preferences.practiceGoals.map((g) => g.label).join(' · '),
+            onTap: onPersonalGoals,
           ),
-          const SizedBox(height: LabSpace.lg),
-          AppIconPicker(service: appIconService),
-          const SizedBox(height: LabSpace.lg),
+          const Divider(indent: 56),
+          _row(
+            context,
+            icon: Icons.notifications_none_rounded,
+            title: 'Practice reminders',
+            subtitle: 'Choose the days and times to be reminded',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const RemindersScreen()),
+            ),
+          ),
+          const Divider(indent: 56),
+          _row(
+            context,
+            icon: Icons.menu_book_outlined,
+            title: 'Reading text & pitch bands',
+            subtitle: 'Change the passage and where the bands sit',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const PracticeSettingsScreen(),
+              ),
+            ),
+          ),
+        ]),
+        gap,
+        const SectionLabel('Graphs'),
+        _card([
           LabSelect<int>(
             label: 'Pitch graph lines',
             value: preferences.pitchGridStep,
@@ -314,6 +228,32 @@ class VoiceSettingsScreen extends StatelessWidget {
             value: preferences.showFormants,
             onChanged: onFormantsChanged,
           ),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Show resonance meter'),
+            subtitle: const Text(
+              'The 0–100 score and darker-to-brighter bar above the resonance graph',
+            ),
+            value: preferences.showResonanceMeter,
+            onChanged: onResonanceMeterChanged,
+          ),
+        ]),
+        gap,
+        const SectionLabel('Appearance'),
+        _card([
+          LabSelect<AppAppearance>(
+            label: 'Theme',
+            value: preferences.appearance,
+            options: const [
+              (AppAppearance.system, 'System theme'),
+              (AppAppearance.light, 'Light theme'),
+              (AppAppearance.dark, 'Dark theme'),
+              (AppAppearance.amoled, 'AMOLED black'),
+            ],
+            onChanged: onAppearanceChanged,
+          ),
+          const SizedBox(height: LabSpace.lg),
+          AppIconPicker(service: appIconService),
           if (saveError != null) ...[
             const SizedBox(height: LabSpace.sm),
             Text(saveError!, style: error),
@@ -325,41 +265,6 @@ class VoiceSettingsScreen extends StatelessWidget {
               ),
             ),
           ],
-        ]),
-        gap,
-        const SectionLabel('Practice'),
-        _card(padding: const EdgeInsets.symmetric(vertical: 6), [
-          _row(
-            context,
-            icon: Icons.flag_outlined,
-            title: 'Personal practice goals',
-            subtitle: preferences.practiceGoals.isEmpty
-                ? 'Choose what you want to work on'
-                : preferences.practiceGoals.map((g) => g.label).join(' · '),
-            onTap: onPersonalGoals,
-          ),
-          const Divider(indent: 56),
-          _row(
-            context,
-            icon: Icons.notifications_none_rounded,
-            title: 'Practice reminders',
-            subtitle: 'Choose the days and times to be reminded',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const RemindersScreen()),
-            ),
-          ),
-          const Divider(indent: 56),
-          _row(
-            context,
-            icon: Icons.menu_book_outlined,
-            title: 'Reading text & pitch bands',
-            subtitle: 'Change the passage and where the bands sit',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const PracticeSettingsScreen(),
-              ),
-            ),
-          ),
         ]),
         gap,
         const SectionLabel('Recordings & privacy'),
@@ -375,26 +280,9 @@ class VoiceSettingsScreen extends StatelessWidget {
           _row(
             context,
             icon: Icons.graphic_eq_rounded,
-            title: 'Manage or delete local references',
-            subtitle: 'Your private vowel recordings',
+            title: 'Reference recordings',
+            subtitle: 'Your private vowel recordings and their microphone',
             onTap: onReferences,
-          ),
-          const Divider(indent: 56),
-          _row(
-            context,
-            icon: Icons.settings_voice_outlined,
-            title: 'Configure reference microphone',
-            subtitle: 'Pick an input for reference recordings',
-            onTap: onReferences,
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-            child: Text(
-              'Voice Lab never uploads audio or uses it for ads, analytics or training. '
-              'Live analysis is never saved; practice recordings stay until you delete them. '
-              'Device backups may include local files.',
-              style: theme.textTheme.bodySmall,
-            ),
           ),
         ]),
         gap,

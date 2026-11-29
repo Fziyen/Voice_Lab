@@ -148,6 +148,11 @@ void main() {
       await launch(tester, store: store);
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
+      // Appearance sits below the range, practice and graph settings.
+      await tester.ensureVisible(
+        find.widgetWithText(LabSelect<AppAppearance>, 'System theme'),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(
         find.widgetWithText(LabSelect<AppAppearance>, 'System theme'),
       );
@@ -330,6 +335,10 @@ void main() {
       ..failSave = true;
     await launch(tester, store: store);
     await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.widgetWithText(LabSelect<AppAppearance>, 'System theme'),
+    );
     await tester.pumpAndSettle();
     await tester.tap(
       find.widgetWithText(LabSelect<AppAppearance>, 'System theme'),

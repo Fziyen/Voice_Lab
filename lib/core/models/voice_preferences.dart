@@ -39,6 +39,7 @@ class VoicePreferences {
     this.showPitchBands = true,
     this.appearance = AppAppearance.system,
     this.showSpectrogram = true,
+    this.showResonanceMeter = true,
     this.practiceGoals = const [],
     this.audioConsentVersion = 0,
     this.audioConsentAcceptedAt,
@@ -58,6 +59,10 @@ class VoicePreferences {
   final bool onboardingComplete, showFormants, showPitchBands;
   final AppAppearance appearance;
   final bool showSpectrogram;
+
+  /// The 0–100 resonance score and Darker ↔ Brighter bar above the
+  /// resonance graph.
+  final bool showResonanceMeter;
   final VoiceGoal goal;
   final List<PracticeGoal> practiceGoals;
   final int audioConsentVersion;
@@ -75,6 +80,7 @@ class VoicePreferences {
     showPitchBands: showPitchBands,
     appearance: appearance,
     showSpectrogram: showSpectrogram,
+    showResonanceMeter: showResonanceMeter,
     practiceGoals: practiceGoals,
     audioConsentVersion: localAudioAgreementVersion,
     audioConsentAcceptedAt: acceptedAt.toUtc(),
@@ -91,6 +97,7 @@ class VoicePreferences {
         showPitchBands: showPitchBands,
         appearance: appearance,
         showSpectrogram: showSpectrogram,
+        showResonanceMeter: showResonanceMeter,
         practiceGoals: List.unmodifiable(goals),
         audioConsentVersion: audioConsentVersion,
         audioConsentAcceptedAt: audioConsentAcceptedAt,
@@ -106,6 +113,7 @@ class VoicePreferences {
     showPitchBands: showPitchBands,
     appearance: appearance,
     showSpectrogram: showSpectrogram,
+    showResonanceMeter: showResonanceMeter,
     practiceGoals: practiceGoals,
     audioConsentVersion: audioConsentVersion,
     audioConsentAcceptedAt: audioConsentAcceptedAt,
@@ -132,6 +140,7 @@ class VoicePreferences {
     'bands': showPitchBands,
     'appearance': appearance.name,
     'spectrogram': showSpectrogram,
+    'resonanceMeter': showResonanceMeter,
     'practiceGoals': practiceGoals.map((g) => g.name).toList(),
     'audioConsentVersion': audioConsentVersion,
     'audioConsentAcceptedAt': audioConsentAcceptedAt?.toUtc().toIso8601String(),
@@ -185,6 +194,8 @@ class VoicePreferences {
     if (goal == null ||
         appearance == null ||
         (data.containsKey('spectrogram') && data['spectrogram'] is! bool) ||
+        (data.containsKey('resonanceMeter') &&
+            data['resonanceMeter'] is! bool) ||
         data['complete'] is! bool ||
         data['formants'] is! bool ||
         data['bands'] is! bool ||
@@ -200,6 +211,7 @@ class VoicePreferences {
       showPitchBands: data['bands'],
       appearance: appearance,
       showSpectrogram: data['spectrogram'] as bool? ?? true,
+      showResonanceMeter: data['resonanceMeter'] as bool? ?? true,
       practiceGoals: List.unmodifiable(goals),
       audioConsentVersion: consentVersion,
       audioConsentAcceptedAt: consentTime?.toUtc(),
