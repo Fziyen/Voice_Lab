@@ -4,7 +4,7 @@ Root: application-support `practice_sessions/{drafts|saved}/{session-id}`.
 
 ## Imported WAV files
 
-Practice → Analyse a WAV file (or Import in History) streams an uncompressed
+History → Import WAV file streams an uncompressed
 WAV (PCM 8/16/24/32-bit, IEEE float 32/64-bit, or WAVE_FORMAT_EXTENSIBLE
 carrying either; 1–8 channels; 8–192 kHz) on a worker isolate into the same
 sealed PCM16 segments a recording uses, then runs the normal analysis. Rates

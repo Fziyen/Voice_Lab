@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/features/history/progress_chart.dart';
 import 'package:voice_trainer/features/pitch_match/pitch_match_logic.dart';
-import 'package:voice_trainer/features/practice/practice_hub_screen.dart';
+import 'package:voice_trainer/features/home/home_screen.dart';
+import 'package:voice_trainer/features/practice_sessions/practice_settings_screen.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
 import 'package:voice_trainer/features/practice_sessions/session_export.dart';
 import 'package:voice_trainer/features/practice_sessions/session_models.dart';
@@ -265,36 +266,36 @@ void main() {
     },
   );
 
-  testWidgets('practice hub routes exercises and saves session options', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 1400);
+  testWidgets('Home tools include reference recordings', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final calls = <String>[];
-    String? stored;
     await tester.pumpWidget(
       MaterialApp(
         theme: VoiceLabTheme.light,
         home: Scaffold(
-          body: PracticeHubScreen(
-            onSession: (d) => calls.add('session:${d?.name}'),
-            onPitchMatch: () => calls.add('match'),
+          body: HomeScreen(
+            onAnalyse: () => calls.add('live'),
             onVowels: () => calls.add('vowels'),
+            onPitchMatch: () => calls.add('match'),
+            onReading: () => calls.add('reading'),
+            onSpectrogram: () => calls.add('spectrogram'),
             onReferences: () => calls.add('refs'),
-            loadPreferences: () async =>
-                PracticePreferences(write: (v) async => stored = v),
+            repository: _EmptyRepository(),
+            loadPracticeLog: () async => const [],
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
     for (final title in [
-      'Start a practice session',
+      'Live analysis',
       'Pitch match',
-      'Reading practice',
       'Guided vowels',
+      'Reading practice',
+      'Spectrogram',
       'Reference recordings',
     ]) {
       await tester.ensureVisible(find.text(title));
@@ -302,24 +303,61 @@ void main() {
       await tester.pump();
     }
     expect(calls, [
-      'session:null',
+      'live',
       'match',
-      'session:reading',
       'vowels',
+      'reading',
+      'spectrogram',
       'refs',
     ]);
-    await tester.ensureVisible(find.text('10 min'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the session goal is set in Practice sessions settings', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    String? stored;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: VoiceLabTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PracticeSettingsScreen(
+                      loadPreferences: () async =>
+                          PracticePreferences(write: (v) async => stored = v),
+                    ),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Session goal'), findsOneWidget);
     await tester.tap(find.text('10 min'));
-    // Saves chain on a static future that may belong to a real-async zone.
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save changes'));
+    await tester.tap(find.text('Save changes'));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
     expect(jsonDecode(stored!)['goalMinutes'], 10);
-    // Keeping the screen on is automatic now, so there's no switch.
-    expect(find.byType(Switch), findsNothing);
-    expect(
-      find.textContaining('The screen stays on while the microphone'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
   });
+}
+
+class _EmptyRepository extends SessionRepository {
+  _EmptyRepository() : super(Directory.systemTemp);
+  @override
+  Future<List<SessionEntry>> list() async => const [];
 }

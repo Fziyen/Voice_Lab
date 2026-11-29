@@ -49,7 +49,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows.
 - **Every graph goes full screen**, while recording or listening back: tap the expand icon on pitch, resonance or the spectrogram. Recording and playback carry on.
 - **Save or discard.** Keep the sessions you want, or discard a recording and its audio.
-- **Analyse a WAV file you already have** (Practice → Analyse a WAV file, or Import in History). It opens like a finished recording, with every graph, playback, Save and export. Uncompressed WAV: 8/16/24/32-bit PCM or 32/64-bit float, mono to 8 channels, 8–192 kHz. Imports are stored encrypted like recordings and don't count toward your streak or progress chart.
+- **Analyse a WAV file you already have** (History → Import WAV file). It opens like a finished recording, with every graph, playback, Save and export. Uncompressed WAV: 8/16/24/32-bit PCM or 32/64-bit float, mono to 8 channels, 8–192 kHz. Imports are stored encrypted like recordings and don't count toward your streak or progress chart.
 - Optional session goal (5–30 min).
 - **The screen never dozes off mid-practice**: it stays on whenever the microphone is in use or a recording is playing back, then sleeps normally again.
 
@@ -195,7 +195,6 @@ lib/
 └── features/
     ├── home/               # Greeting, weekly minutes + streak, tools
     ├── live_analysis/      # Live screen, pitch / formant / spectrogram charts
-    ├── practice/           # Practice hub
     ├── practice_sessions/  # Recording, analysis, results, replay, practice log
     ├── reminders/          # Practice reminder settings, scheduling and screen
     ├── pitch_match/        # Reference tone + matching

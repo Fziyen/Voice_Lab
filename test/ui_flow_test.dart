@@ -387,7 +387,8 @@ void main() {
           final controller = await launch(tester, store: store);
           expect(tester.takeException(), isNull, reason: 'Home $size');
           final desktop = size.width >= 840 && size.height >= 420;
-          for (final destination in [1, 2, 3, 0]) {
+          // Live, History, Home (Settings is checked below).
+          for (final destination in [1, 2, 0]) {
             if (desktop) {
               final rail = tester.widget<NavigationRail>(
                 find.byType(NavigationRail),
@@ -409,9 +410,9 @@ void main() {
           if (desktop) {
             tester
                 .widget<NavigationRail>(find.byType(NavigationRail))
-                .onDestinationSelected!(4);
+                .onDestinationSelected!(3);
           } else {
-            await tester.tap(find.byType(NavigationDestination).at(4));
+            await tester.tap(find.byType(NavigationDestination).at(3));
           }
           await tester.pumpAndSettle();
           expect(find.text('APPEARANCE'), findsOneWidget);

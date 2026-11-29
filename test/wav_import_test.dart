@@ -375,7 +375,7 @@ void main() {
     );
   });
 
-  testWidgets('Practice → Analyse a WAV file opens the analysed review', (
+  testWidgets('History → Import WAV file opens the analysed review', (
     tester,
   ) async {
     // The real recorder is created but never started here.
@@ -410,10 +410,20 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Practice').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Analyse a WAV file'));
-    await tester.tap(find.text('Analyse a WAV file'));
+    await tester.tap(find.text('History').last);
+    // History reads its folder (real file access) before showing the button.
+    for (
+      var i = 0;
+      i < 100 && find.text('Import WAV file').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+    }
+    await tester.ensureVisible(find.text('Import WAV file'));
+    await tester.tap(find.text('Import WAV file'));
     for (
       var i = 0;
       i < 200 && find.text('Recording review').evaluate().isEmpty;

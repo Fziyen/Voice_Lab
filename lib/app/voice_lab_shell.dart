@@ -14,14 +14,13 @@ import '../features/home/home_screen.dart';
 import '../features/history/history_screen.dart';
 import '../features/live_analysis/live_analysis_controller.dart';
 import '../features/live_analysis/live_analysis_screen.dart';
-import '../features/practice/practice_hub_screen.dart';
 import '../features/reference_samples/reference_samples_screen.dart';
 import '../features/reminders/reminder_service.dart';
 
 /// One navigation owner; the workspace retains its existing controller/state.
 /// Every destination change stops input. Home navigation never starts the mic.
 ///
-/// Destinations: 0 Home · 1 Live · 2 Practice · 3 History · 4 Settings.
+/// Destinations: 0 Home · 1 Live · 2 History · 3 Settings.
 /// Live hosts the Live / Vowels / Pitch match modes of the analysis workspace
 /// (workspace 0 / 1 / 3); Settings is workspace 2 of the same screen.
 class VoiceLabShell extends StatefulWidget {
@@ -219,18 +218,17 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
   static const icons = [
     Icons.home_outlined,
     Icons.multiline_chart_rounded,
-    Icons.mic_none_rounded,
     Icons.insights_outlined,
     Icons.settings_outlined,
   ];
   static const selectedIcons = [
     Icons.home_rounded,
     Icons.multiline_chart_rounded,
-    Icons.mic_rounded,
     Icons.insights_rounded,
     Icons.settings_rounded,
   ];
-  static const labels = ['Home', 'Live', 'Practice', 'History', 'Settings'];
+  static const labels = ['Home', 'Live', 'History', 'Settings'];
+  static const _home = 0, _live = 1, _history = 2, _settings = 3;
 
   /// [mode] selects the Live workspace mode (0 Live, 1 Vowels, 3 Pitch match).
   void select(int value, {int? mode}) {
@@ -242,8 +240,8 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       destination = value;
       expanded = false;
       if (mode != null) liveMode = mode;
-      if (value == 1) workspace = liveMode;
-      if (value == 4) workspace = 2;
+      if (value == _live) workspace = liveMode;
+      if (value == _settings) workspace = 2;
     });
   }
 
@@ -285,20 +283,21 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     if (launch != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        launch == ReminderAction.start ? _startFromReminder() : select(2);
+        launch == ReminderAction.start ? _startFromReminder() : select(_home);
       });
     }
   }
 
-  /// Tapping a practice reminder opens Practice (unless a recording is open).
+  /// Tapping a practice reminder opens Home, with its Start button (unless a
+  /// recording is open).
   void _openFromReminder() {
-    if (mounted && !openingSession) select(2);
+    if (mounted && !openingSession) select(_home);
   }
 
   /// The reminder's *Start* button opens a new practice session.
   void _startFromReminder() {
     if (!mounted || openingSession) return;
-    select(2);
+    select(_home);
     unawaited(openSession());
   }
 
@@ -322,11 +321,11 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
           constraints.maxHeight >= 420 &&
           !expanded;
       final reduced = MediaQuery.disableAnimationsOf(context);
+      // Live and Settings share the analysis workspace.
       final stackIndex = switch (destination) {
-        0 => 0,
-        1 || 4 => 1,
-        2 => 2,
-        _ => 3,
+        _home => 0,
+        _live || _settings => 1,
+        _ => 2,
       };
       Widget slot(int index, Widget child) => ExcludeFocus(
         excluding: stackIndex != index,
@@ -342,7 +341,8 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               onVowels: () => select(1, mode: 1),
               onPitchMatch: () => select(1, mode: 3),
               onSession: () => openSession(),
-              onHistory: () => select(3),
+              onHistory: () => select(_history),
+              onReferences: openReferences,
               repository: widget.sessionRepository,
               revision: historyRevision,
               goals: widget.preferences.practiceGoals,
@@ -363,24 +363,14 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               onPracticeSession: () => openSession(),
               onExpansionChanged: (value) => setState(() => expanded = value),
               onWorkspaceSelected: (value) =>
-                  value == 2 ? select(4) : select(1, mode: value),
-            ),
-          ),
-          slot(
-            2,
-            PracticeHubScreen(
-              onSession: (display) => openSession(null, display),
-              onImport: importWav,
-              onPitchMatch: () => select(1, mode: 3),
-              onVowels: () => select(1, mode: 1),
-              onReferences: openReferences,
+                  value == 2 ? select(_settings) : select(_live, mode: value),
             ),
           ),
           ExcludeFocus(
-            excluding: stackIndex != 3,
+            excluding: stackIndex != 2,
             child: HistoryScreen(
               key: ValueKey(historyRevision),
-              active: destination == 3,
+              active: destination == _history,
               repository: widget.sessionRepository,
               goal: goal,
               onAnalyse: () => select(1, mode: 0),

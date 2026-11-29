@@ -5,7 +5,10 @@ import 'session_models.dart';
 import 'session_graphs.dart';
 
 class PracticeSettingsScreen extends StatefulWidget {
-  const PracticeSettingsScreen({super.key});
+  const PracticeSettingsScreen({super.key, this.loadPreferences});
+
+  /// For tests; defaults to the saved practice preferences.
+  final Future<PracticePreferences> Function()? loadPreferences;
   @override
   State<PracticeSettingsScreen> createState() => _PracticeSettingsScreenState();
 }
@@ -25,7 +28,7 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
 
   Future<void> load() async {
     try {
-      final p = await PracticePreferences.load(),
+      final p = await (widget.loadPreferences ?? PracticePreferences.load)(),
           defaultText = await PracticePreferences.defaultText();
       if (!mounted) return;
       text.text = p.text ?? defaultText;
@@ -114,7 +117,7 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Practice text & pitch categories')),
+    appBar: AppBar(title: const Text('Practice sessions')),
     body: prefs == null
         ? Center(
             child: error == null
@@ -142,6 +145,26 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const Text('Session goal', style: TextStyle(fontSize: 22)),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Shows your progress toward a target length while you record. Recording never stops automatically.',
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final m in PracticePreferences.goalChoices)
+                          ChoiceChip(
+                            label: Text(m == 0 ? 'No goal' : '$m min'),
+                            selected: prefs!.goalMinutes == m,
+                            onSelected: (_) =>
+                                setState(() => prefs!.goalMinutes = m),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
                     const Text('Practice text', style: TextStyle(fontSize: 22)),
                     const SizedBox(height: 12),
                     TextField(

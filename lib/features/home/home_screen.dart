@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'home_tool_tile.dart';
 import 'streak.dart';
 import 'streak_button.dart';
-import '../practice/practice_hub_screen.dart' show ToolGrid;
+import 'tool_grid.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
 import '../../core/models/voice_preferences.dart';
@@ -25,12 +25,16 @@ class HomeScreen extends StatefulWidget {
     this.onReading,
     this.onRecent,
     this.onSpectrogram,
+    this.onReferences,
     this.now,
     this.loadPracticeLog,
   });
   final VoidCallback onAnalyse, onVowels;
   final VoidCallback? onPitchMatch, onSession, onHistory, onReading;
   final VoidCallback? onSpectrogram;
+
+  /// Opens the private vowel reference recordings.
+  final VoidCallback? onReferences;
   final SessionRepository? repository;
   final int revision;
   final List<PracticeGoal> goals;
@@ -240,6 +244,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.graphic_eq_rounded,
                     FeatureColors.spectrum(context),
                     widget.onSpectrogram,
+                  ),
+                  (
+                    'Reference recordings',
+                    'Keep private recordings of your vowels',
+                    Icons.folder_outlined,
+                    FeatureColors.resonance(context),
+                    widget.onReferences,
                   ),
                 ],
               ),

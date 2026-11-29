@@ -221,7 +221,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.byType(HomeToolTile), findsNWidgets(6));
+          expect(find.byType(HomeToolTile), findsNWidgets(7));
           for (final element in find.byType(HomeToolTile).evaluate()) {
             final bounds = tester.getRect(find.byWidget(element.widget));
             expect(bounds.left, greaterThanOrEqualTo(0), reason: description);
