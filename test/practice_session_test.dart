@@ -440,6 +440,55 @@ void main() {
       expect(player.disposed, true);
     },
   );
+  test(
+    'replay keeps showing analysis when reading is slower than playback',
+    () async {
+      // On a phone a window read takes longer than the 100 ms position tick.
+      // Every read used to go stale before it finished, so the graphs stayed
+      // blank for most of the recording.
+      final player = FakeSessionPlayer(),
+          s = metadata(
+            segments: const [SessionSegment('part-000000.wav', 480000)],
+          );
+      var reads = 0;
+      final r = SessionReplayController(
+        root.path,
+        s,
+        player: player,
+        reader: (p, at, d, v) async {
+          reads++;
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          final frames = [
+            for (
+              var t = (at - 8000000).clamp(10000, d) ~/ 20000 * 20000 + 10000;
+              t < at + replayLookaheadUs && t < d;
+              t += 20000
+            )
+              testFrame(time: t),
+          ];
+          return ReplayWindow(frames, null, const [], 0, d);
+        },
+      );
+      await r.initialize();
+      await r.play();
+      var shown = 0, ticks = 0;
+      for (var ms = 100; ms <= 6000; ms += 100) {
+        player.ticks.add(Duration(milliseconds: ms));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        ticks++;
+        if (r.current != null &&
+            r.history.isNotEmpty &&
+            r.history.last.timestampUs <= r.positionUs) {
+          shown++;
+        }
+      }
+      expect(shown, greaterThanOrEqualTo(ticks - 3));
+      // Reads happen about once a second, not on every tick.
+      expect(reads, lessThan(ticks ~/ 3));
+      await r.close();
+      r.dispose();
+    },
+  );
   test('late replay window cannot overwrite a newer seek', () async {
     final player = FakeSessionPlayer(),
         s = metadata(

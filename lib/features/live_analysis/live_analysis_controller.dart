@@ -43,7 +43,7 @@ class LiveAnalysisController extends ChangeNotifier
   Pcm16Buffer? _buffer;
   int _epoch = 0, droppedBatches = 0;
   int? _processingEpoch;
-  bool _disposed = false, _lossUiDirty = false;
+  bool _disposed = false, _lossUiDirty = false, _breakNext = false;
   final Stopwatch _clock = Stopwatch()..start();
   int get _nowUs => _clockUs?.call() ?? _clock.elapsedMicroseconds;
   static const _gapMessage =
@@ -109,7 +109,9 @@ class LiveAnalysisController extends ChangeNotifier
       _processor = await _factory(session.format);
       traceAudioOperation('live.worker.ready');
       if (epoch != _epoch || _disposed) return;
-      final ingress = Pcm16Buffer(session.format);
+      // A full second of slack: a slow analysis pass on a busy phone catches
+      // up instead of losing audio.
+      final ingress = Pcm16Buffer(session.format, maxMilliseconds: 1000);
       _buffer = ingress;
       droppedBatches = 0;
       processingMs = publicationAgeMs = 0;
@@ -124,7 +126,10 @@ class LiveAnalysisController extends ChangeNotifier
           if (ingress.add(bytes)) {
             droppedBatches++;
             final invalidate = current != null || message != _gapMessage;
-            _clearAnalysis();
+            // Lost audio blanks the live readout and breaks the line, but
+            // what was already measured stays on the graphs.
+            current = null;
+            _breakNext = true;
             message = _gapMessage;
             // Blank measurements immediately once; repeated loss counters are
             // coalesced to the normal display cadence, not every audio chunk.
@@ -210,8 +215,9 @@ class LiveAnalysisController extends ChangeNotifier
           _pitchTrace.add(
             f.timestampUs,
             f.silent || f.clipped ? null : f.f0,
-            discontinuity: f.clipped,
+            discontinuity: f.clipped || _breakNext,
           );
+          _breakNext = false;
           history.add(f);
         }
         history.removeWhere((f) => frame.timestampUs - f.timestampUs > 8000000);
@@ -227,12 +233,6 @@ class LiveAnalysisController extends ChangeNotifier
     } finally {
       if (_processingEpoch == epoch) _processingEpoch = null;
     }
-  }
-
-  void _clearAnalysis() {
-    current = null;
-    history.clear();
-    _pitchTrace.reset();
   }
 
   Future<void> stop({String? error}) {

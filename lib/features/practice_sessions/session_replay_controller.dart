@@ -111,7 +111,8 @@ class SessionReplayController extends ChangeNotifier
       _loaded = false,
       _changing = false;
   String? error;
-  int positionUs = 0, _segment = 0, _revision = 0;
+  int positionUs = 0, _segment = 0, _revision = 0, _jumps = 0;
+  int? _windowAt;
   double volume = .6, viewSeconds = 30;
   @override
   double historySeconds = 8;
@@ -125,21 +126,42 @@ class SessionReplayController extends ChangeNotifier
   int? get timelineUs => positionUs;
   @override
   bool get active => playing;
+  static bool _covers(AnalysisFrame f, int at) =>
+      (at - f.timestampUs).abs() <= f.hopSize * 1000000 ~/ f.analysisRate ~/ 2;
+
+  /// The frame at the playhead, found among the decoded frames (which run a
+  /// little ahead), so the readouts keep up between window reads.
   @override
   AnalysisFrame? get current {
-    final f = window?.current;
-    if (f == null ||
-        (positionUs - f.timestampUs).abs() >
-            f.hopSize * 1000000 ~/ f.analysisRate ~/ 2) {
-      return null;
+    final w = window;
+    if (w == null) return null;
+    final frames = w.frames;
+    var low = 0, high = frames.length;
+    while (low < high) {
+      final mid = (low + high) ~/ 2;
+      if (frames[mid].timestampUs < positionUs) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
     }
-    return f;
+    for (final i in [low - 1, low]) {
+      if (i >= 0 && i < frames.length && _covers(frames[i], positionUs)) {
+        return frames[i];
+      }
+    }
+    final f = w.current;
+    return f != null && _covers(f, positionUs) ? f : null;
   }
 
+  /// The graphed frames: the history window up to the playhead, never the
+  /// decoded frames ahead of it.
   @override
   List<AnalysisFrame> get history => (window?.frames ?? const <AnalysisFrame>[])
       .where(
-        (f) => f.timestampUs >= positionUs - (historySeconds * 1000000).round(),
+        (f) =>
+            f.timestampUs >= positionUs - (historySeconds * 1000000).round() &&
+            f.timestampUs <= positionUs,
       )
       .toList(growable: false);
   @override
@@ -224,6 +246,8 @@ class SessionReplayController extends ChangeNotifier
     _requestedSeek = targetUs.clamp(0, session.durationUs);
     positionUs = _requestedSeek!;
     window = null;
+    _windowAt = null;
+    _jumps++;
     _revision++;
     _notify();
     if (_seekWork != null) return _seekWork!;
@@ -260,6 +284,7 @@ class SessionReplayController extends ChangeNotifier
       }
     }
     final index = (low - 1).clamp(0, session.segments.length - 1);
+    _jumps++;
     await _player.pause();
     if (!_loaded || index != _segment) {
       _segment = index;
@@ -304,7 +329,7 @@ class SessionReplayController extends ChangeNotifier
       offset(_segment) +
           session.segments[_segment].frames * 1000000 ~/ session.rate,
     );
-    unawaited(refresh());
+    unawaited(refresh(force: false));
     _notify();
   }
 
@@ -317,20 +342,43 @@ class SessionReplayController extends ChangeNotifier
     await refresh();
   }
 
-  Future<void> refresh() async {
+  /// Whether the decoded window still covers the playhead with room to
+  /// spare, so normal playback needs no new read.
+  bool _windowCovers(int at) {
+    final w = window, from = _windowAt;
+    if (w == null || from == null || w.frames.isEmpty || at < from) {
+      return false;
+    }
+    final end = w.frames.last.timestampUs;
+    return end >= at + 500000 || end >= session.durationUs - 30000;
+  }
+
+  /// Reads the window around the playhead. During playback ([force] false)
+  /// a read is skipped while the decoded frames still cover the playhead,
+  /// and a read that finishes after the playhead moved on is still used:
+  /// only a seek makes it stale. Before, every position tick made the
+  /// in-flight read stale, and on a phone, where a read takes longer than a
+  /// tick, no window was ever accepted and the graphs stayed blank.
+  Future<void> refresh({bool force = true}) async {
     _revision++;
     if (_reading || _closed) return;
+    if (!force && _windowCovers(positionUs)) return;
     _reading = true;
     try {
       while (!_closed) {
-        final revision = _revision, at = positionUs;
-        final next = await _reader(path, at, session.durationUs, viewSeconds);
+        final revision = _revision, jumps = _jumps, at = positionUs;
+        final view = viewSeconds;
+        final next = await _reader(path, at, session.durationUs, view);
         if (_closed) break;
-        if (revision == _revision) {
+        if (jumps == _jumps) {
           window = next;
+          _windowAt = at;
           _notify();
-          break;
         }
+        final upToDate = revision == _revision;
+        final stillGood =
+            jumps == _jumps && view == viewSeconds && _windowCovers(positionUs);
+        if (upToDate || stillGood) break;
       }
     } catch (e) {
       if (!_closed) {

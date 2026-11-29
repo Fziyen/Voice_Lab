@@ -289,14 +289,23 @@ class ReplayWindow {
   final int waveStartUs, waveEndUs;
 }
 
-/// Binary search centres; only an eight-second graph window is decoded. Missing
-/// rows/cells are unavailable. Waveform is bounded to 400 aggregated 200 ms peaks.
+/// Frames decoded past the playhead, so playback keeps showing analysis
+/// while the next window is read (reading takes longer than a position tick
+/// on a phone).
+const replayLookaheadUs = 1500000;
+
+/// Binary search centres; only an eight-second graph window (plus
+/// [replayLookaheadUs]) is decoded. Missing rows/cells are unavailable.
+/// Waveform is bounded to 400 aggregated 200 ms peaks.
 Future<ReplayWindow> readReplayWindow(
   String path,
   int positionUs,
   int durationUs,
   double viewSeconds,
-) => Isolate.run(() => _readWindow(path, positionUs, durationUs, viewSeconds));
+) => Isolate.run(
+  () => _readWindow(path, positionUs, durationUs, viewSeconds),
+);
+
 ReplayWindow _readWindow(
   String path,
   int positionUs,
@@ -328,8 +337,8 @@ ReplayWindow _readWindow(
     }
 
     final first = lowerBound(math.max(0, positionUs - 8000000)),
-        last = math.min(count, lowerBound(positionUs + 10001));
-    if (last - first > 500) {
+        last = math.min(count, lowerBound(positionUs + replayLookaheadUs));
+    if (last - first > 600) {
       throw const FormatException('Invalid acoustic cadence');
     }
     file.setPositionSync(first * acousticRowBytes);

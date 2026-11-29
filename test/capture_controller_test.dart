@@ -80,13 +80,13 @@ void main() {
         processorFactory: (_) async => processor,
       );
       await controller.start();
-      capture.stream.add(Uint8List(30001));
+      capture.stream.add(Uint8List(200001));
       capture.stream.add(Uint8List.fromList([255, 0, 64, 0]));
       await Future<void>.delayed(const Duration(milliseconds: 80));
       expect(controller.droppedBatches, 1);
       expect(processor.sawGap, true);
       expect(processor.lastBytes, [0, 64, 0]);
-      expect(processor.lastTime, 15002 * 1000000 ~/ 48000);
+      expect(processor.lastTime, 100002 * 1000000 ~/ 48000);
       expect(controller.current?.f0, isNull);
       expect(controller.current?.formants, isNull);
       await capture.stream.close();
@@ -97,6 +97,51 @@ void main() {
       controller.dispose();
     },
   );
+  test('lost audio keeps what was already measured on the graphs', () async {
+    final capture = FakeCapture(), processor = FakeProcessor();
+    final controller = LiveAnalysisController(
+      capture,
+      processorFactory: (_) async => processor,
+    );
+    await controller.start();
+    for (var i = 0; i < 3; i++) {
+      processor.next = testFrame(time: 100000 + i * 20000);
+      capture.stream.add(Uint8List(4800));
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+    }
+    final measured = controller.history.length;
+    expect(measured, 3);
+    expect(controller.pitchTrace.last.hz, isNotNull);
+    // The analysis falls behind and the input buffer overflows.
+    capture.stream.add(Uint8List(200001));
+    expect(controller.droppedBatches, 1);
+    expect(controller.current, isNull);
+    expect(controller.history.length, measured);
+    expect(controller.pitchTrace.where((p) => p.hz != null), isNotEmpty);
+    // The line does not bridge the lost audio.
+    processor.next = testFrame(time: 300000);
+    capture.stream.add(Uint8List(4800));
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(controller.history.length, measured + 1);
+    expect(controller.pitchTrace.last.breakBefore, isTrue);
+    await controller.shutdown();
+    controller.dispose();
+  });
+  test('a slow analysis pass shorter than a second loses no audio', () async {
+    final capture = FakeCapture(), processor = FakeProcessor();
+    final controller = LiveAnalysisController(
+      capture,
+      processorFactory: (_) async => processor,
+    );
+    await controller.start();
+    // 800 ms of audio arriving at once (e.g. after a UI stall).
+    for (var i = 0; i < 8; i++) {
+      capture.stream.add(Uint8List(9600));
+    }
+    expect(controller.droppedBatches, 0);
+    await controller.shutdown();
+    controller.dispose();
+  });
   test('PCM16 arbitrary byte splits and stereo averaging', () {
     final decoder = Pcm16Decoder(2);
     final bytes = ByteData(8)

@@ -24,7 +24,7 @@ class HeldProcessor extends FakeProcessor {
 }
 
 void main() {
-  testWidgets('overflow blanks both panels without waiting for another batch', (
+  testWidgets('overflow blanks the readouts at once, keeping graphed history', (
     tester,
   ) async {
     final capture = FakeCapture();
@@ -56,12 +56,13 @@ void main() {
     await tester.pump();
     expect(find.text('Pitch: 180.0'), findsOneWidget);
     expect(find.text('700 Hz'), findsOneWidget);
-    capture.stream.add(Uint8List(30001));
+    capture.stream.add(Uint8List(200001));
     await tester.pump();
     expect(find.text('Pitch: Unavailable'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(3));
-    expect(controller.history, isEmpty);
-    expect(controller.pitchTrace, isEmpty);
+    // The readouts blank, but what was measured stays on the graphs.
+    expect(controller.history, hasLength(1));
+    expect(controller.pitchTrace, hasLength(1));
     await tester.runAsync(controller.shutdown);
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
@@ -85,7 +86,7 @@ void main() {
     capture.stream.add(Uint8List(4800));
     await tester.pump(const Duration(milliseconds: 50));
     expect(processor.requests, 1);
-    capture.stream.add(Uint8List(30001));
+    capture.stream.add(Uint8List(200001));
     processor.result.complete(testFrame());
     await tester.pump();
     expect(controller.current, isNull);
@@ -175,7 +176,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
       for (var i = 0; i < 100; i++) {
-        capture.stream.add(Uint8List(30001));
+        capture.stream.add(Uint8List(200001));
       }
       expect(notifications, 1); // Immediate first invalidation.
       expect(controller.droppedBatches, 100);
