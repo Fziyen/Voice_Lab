@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'analysis_view_source.dart';
+import 'chart_labels.dart';
 import 'live_scroll_clock.dart';
 
 /// Native formant history only. Gaps/unavailable estimates never interpolate.
@@ -119,13 +120,9 @@ class _FormantPainter extends CustomPainter {
   )..layout();
   @override
   void paint(Canvas canvas, Size size) {
-    final width = text('5000').width + 10;
-    final area = Rect.fromLTRB(
-      width,
-      text('Hz').height + 12,
-      size.width - 4,
-      size.height - text('−8 s').height - 10,
-    );
+    // Every pixel is plot: Hz and time labels are drawn faintly inside it,
+    // beneath the formant tracks, as on the pitch graph.
+    final area = Offset.zero & size;
     if (area.width <= 0 || area.height <= 0) return;
     double y(double hz) => area.bottom - hz / 5000 * area.height;
     final frames = controller.history;
@@ -146,17 +143,14 @@ class _FormantPainter extends CustomPainter {
             ? Colors.transparent
             : colors.onSurface.withValues(alpha: ChartStyle.plotAlpha),
     );
-    text('Hz').paint(canvas, Offset.zero);
     final ticks = ChartStyle.ticks(
       0,
       5000,
       area.height,
-      text('5000').height + 10,
+      text('5000 Hz').height + 10,
       [1000, 2500, 5000],
     );
     for (final tick in ticks) {
-      final label = text('$tick');
-      label.paint(canvas, Offset(0, y(tick.toDouble()) - label.height / 2));
       canvas.drawLine(
         Offset(area.left, y(tick.toDouble())),
         Offset(area.right, y(tick.toDouble())),
@@ -164,24 +158,17 @@ class _FormantPainter extends CustomPainter {
           ..color = colors.onSurface.withValues(alpha: ChartStyle.gridAlpha),
       );
     }
-    text(
-      controller.timelineUs == null
-          ? '−8 s'
-          : '${((now - controller.historySeconds * 1000000).clamp(0, now) / 1000000).toStringAsFixed(1)} s',
-    ).paint(canvas, Offset(area.left, area.bottom + 7));
-    text(
-      controller.timelineUs == null
-          ? '−4 s'
-          : '${((now - spanUs / 2).clamp(0, now) / 1000000).toStringAsFixed(1)} s',
-    ).paint(
+    paintInsideLabels(
       canvas,
-      Offset(area.center.dx - text('−4 s').width / 2, area.bottom + 7),
+      area,
+      ticks: ticks,
+      y: y,
+      times: timeMarkers(now, spanUs.toDouble(), controller.timelineUs != null),
+      style: labelStyle.copyWith(
+        color: colors.onSurface.withValues(alpha: ChartStyle.faintLabelAlpha),
+      ),
+      scaler: scaler,
     );
-    text(
-      controller.timelineUs == null
-          ? 'now'
-          : '${(now / 1000000).toStringAsFixed(1)} s',
-    ).paint(canvas, Offset(area.right - text('now').width, area.bottom + 7));
     canvas.save();
     canvas.clipRect(area);
     var available = false;

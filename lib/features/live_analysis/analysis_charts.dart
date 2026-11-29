@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'analysis_view_source.dart';
+import 'chart_labels.dart';
 import 'pitch_bands.dart';
 import 'live_scroll_clock.dart';
 import 'pitch_trace_path.dart';
@@ -133,21 +134,12 @@ class _ChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Pitch graphs use every pixel: labels are drawn inside the plot.
-    // Spectrograms keep their outside axis.
-    final Rect area;
-    if (spectrogram) {
-      final axis = text('5000').width + 9;
-      final bottom = text('now').height + 10;
-      final top = text('Hz').height + text('5000').height / 2 + 8;
-      area = Rect.fromLTRB(axis, top, size.width - 4, size.height - bottom);
-    } else {
-      area = Offset.zero & size;
-    }
+    // Every graph uses every pixel: labels are drawn inside the plot.
+    final area = Offset.zero & size;
     if (area.width <= 0 || area.height <= 0) return;
     final plot = RRect.fromRectAndRadius(
       area,
-      Radius.circular(edgeToEdge && !spectrogram ? 0 : 6),
+      Radius.circular(edgeToEdge ? 0 : 6),
     );
     canvas.drawRRect(
       plot,
@@ -377,7 +369,7 @@ class _ChartPainter extends CustomPainter {
       return;
     }
     // Evenly spaced ticks on the spectrogram, as dense as the height allows.
-    final gap = text('100').height + 10;
+    final gap = text('5000 Hz').height + 10;
     final ticks = ChartStyle.ticks(0, 5000, area.height, gap, [
       1000,
       2500,
@@ -402,42 +394,20 @@ class _ChartPainter extends CustomPainter {
       );
     }
     canvas.restore();
-    for (final tick in ticks) {
-      label(
-        canvas,
-        '$tick',
-        Offset(0, y(tick.toDouble()) - text('$tick').height / 2),
-      );
-    }
-    label(canvas, 'Hz', Offset.zero);
-    label(
+    // Inside the plot like the pitch graph's, but over the colours (they
+    // would be hidden beneath), so a little less faint.
+    paintInsideLabels(
       canvas,
-      controller.timelineUs == null
-          ? '−8 s'
-          : '${((now - spanUs.round()) / 1000000).toStringAsFixed(1)} s',
-      Offset(area.left, area.bottom + 7),
-    );
-    label(
-      canvas,
-      controller.timelineUs == null
-          ? '−4 s'
-          : '${((now - spanUs / 2).clamp(0, now) / 1000000).toStringAsFixed(1)} s',
-      Offset(area.center.dx - text('−4 s').width / 2, area.bottom + 7),
-    );
-    label(
-      canvas,
-      controller.timelineUs == null
-          ? 'now'
-          : '${(now / 1000000).toStringAsFixed(1)} s',
-      Offset(
-        area.right -
-            text(
-              controller.timelineUs == null
-                  ? 'now'
-                  : '${(now / 1000000).toStringAsFixed(1)} s',
-            ).width,
-        area.bottom + 7,
+      area,
+      ticks: ticks,
+      y: y,
+      times: timeMarkers(now, spanUs.toDouble(), controller.timelineUs != null),
+      style: labelStyle.copyWith(
+        color: colors.onSurface.withValues(
+          alpha: ChartStyle.spectrogramLabelAlpha,
+        ),
       ),
+      scaler: scaler,
     );
     _emptyCaptions(canvas, area, frames.isEmpty);
   }

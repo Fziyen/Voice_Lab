@@ -26,6 +26,9 @@ abstract final class ChartStyle {
   /// the way.
   static const faintLabelAlpha = .32;
 
+  /// Spectrogram labels sit on top of the colours, so slightly stronger.
+  static const spectrogramLabelAlpha = .5;
+
   /// Small (card) pitch graphs always use this spacing.
   static const compactGridStep = 100;
   static const defaultGridStep = 50;

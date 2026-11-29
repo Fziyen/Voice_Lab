@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+
+/// Faint Hz and time labels drawn inside a plot, like the pitch graph: plain
+/// text (no background), each Hz label just above its grid line at the left,
+/// the time markers along the bottom edge, and never one label on another.
+/// The plot keeps every pixel; nothing sits in a margin beside it.
+void paintInsideLabels(
+  Canvas canvas,
+  Rect area, {
+  required List<int> ticks,
+  required double Function(double hz) y,
+  required List<(String, double)> times,
+  required TextStyle style,
+  required TextScaler scaler,
+  List<Rect> reserved = const [],
+}) {
+  final taken = [...reserved];
+  TextPainter text(String value) => TextPainter(
+    text: TextSpan(text: value, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  )..layout();
+  bool place(TextPainter p, Offset at) {
+    final box = Rect.fromLTWH(at.dx - 3, at.dy - 1, p.width + 6, p.height + 2);
+    if (taken.any((r) => r.overlaps(box))) return false;
+    p.paint(canvas, at);
+    taken.add(box);
+    return true;
+  }
+
+  // Times first: they anchor the bottom edge, and Hz labels give way.
+  for (final (value, at) in times) {
+    final caption = text(value);
+    final left = (area.left + area.width * at - caption.width * at).clamp(
+      area.left + 6,
+      area.right - caption.width - 6,
+    );
+    place(caption, Offset(left, area.bottom - caption.height - 4));
+  }
+  // Top line first, so the highest values win when space is tight.
+  for (final tick in ticks.reversed) {
+    if (tick <= 0) continue; // The bottom edge is the time row.
+    final py = y(tick.toDouble());
+    final caption = text('$tick Hz');
+    // Just above its line, or just below when the line hugs the top.
+    var top = py - caption.height - 2;
+    if (top < area.top + 2) top = py + 2;
+    if (top + caption.height > area.bottom - 2) continue;
+    place(caption, Offset(area.left + 6, top));
+  }
+}
+
+/// The three time markers for a graph showing [spanUs] up to [now]
+/// (live: −8 s, −4 s, now; replay: recording times).
+List<(String, double)> timeMarkers(int now, double spanUs, bool replay) => [
+  (
+    replay
+        ? '${((now - spanUs.round()) / 1000000).clamp(0, double.infinity).toStringAsFixed(1)} s'
+        : '−8 s',
+    0.0,
+  ),
+  (
+    replay
+        ? '${((now - spanUs / 2).clamp(0, now) / 1000000).toStringAsFixed(1)} s'
+        : '−4 s',
+    .5,
+  ),
+  (replay ? '${(now / 1000000).toStringAsFixed(1)} s' : 'now', 1.0),
+];
