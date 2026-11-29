@@ -49,6 +49,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 - **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows.
 - **Every graph goes full screen**, while recording or listening back: tap the expand icon on pitch, resonance or the spectrogram. Recording and playback carry on.
 - **Save or discard.** Keep the sessions you want, or discard a recording and its audio.
+- **Analyse a WAV file you already have** (Practice → Analyse a WAV file, or Import in History). It opens like a finished recording, with every graph, playback, Save and export. Uncompressed WAV: 8/16/24/32-bit PCM or 32/64-bit float, mono to 8 channels, 8–192 kHz. Imports are stored encrypted like recordings and don't count toward your streak or progress chart.
 - Optional session goal (5–30 min).
 - **The screen never dozes off mid-practice**: it stays on whenever the microphone is in use or a recording is playing back, then sleeps normally again.
 
@@ -253,7 +254,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 
 Voice Lab is under active development.
 
-- ✅ 420 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
+- ✅ 431 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ⏳ Windows is a target but hasn't been built yet (it needs a Windows host with Visual Studio C++).
 - ✅ Pitch, formants and the resonance meter are validated on 1,668 human recordings of men, women and children: pitch 97% within 5%, formants 90–98% within 10% of hand-checked values ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ Tested under simulated phone-microphone, room-echo and background-noise conditions: phone and room barely change readings; in heavy noise resonance says "too noisy" rather than guessing, while pitch keeps working.

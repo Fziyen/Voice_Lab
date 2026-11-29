@@ -71,8 +71,12 @@ class PracticeSession {
     this.summary,
     this.engine = dspEngineVersion,
     this.interruption,
+    this.imported = false,
   });
   final String id, name, notes, engine;
+
+  /// Made from an imported audio file rather than recorded in the app.
+  final bool imported;
   final String? interruption;
   final DateTime created;
   final int rate, channels;
@@ -101,6 +105,7 @@ class PracticeSession {
     summary: summary ?? this.summary,
     engine: engine ?? this.engine,
     interruption: interruption ?? this.interruption,
+    imported: imported,
   );
   Map<String, Object?> toJson() => {
     'schema': 1,
@@ -114,6 +119,7 @@ class PracticeSession {
     'notes': notes,
     'engine': engine,
     'interruption': interruption,
+    'source': imported ? 'import' : 'recording',
     'summary': summary,
     'analysis': {
       'ceiling_hz': 5000,
@@ -153,6 +159,7 @@ class PracticeSession {
       summary: j['summary'] as Map<String, dynamic>?,
       engine: j['engine'],
       interruption: j['interruption'],
+      imported: j['source'] == 'import',
     );
   }
 }

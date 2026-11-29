@@ -33,7 +33,8 @@ class ProgressPoint {
     final points = <ProgressPoint>[];
     for (final e in entries) {
       final s = e.session, summary = s?.summary;
-      if (!e.saved || s == null || summary == null) continue;
+      // Imported files may be old recordings: their import date isn't progress.
+      if (!e.saved || s == null || summary == null || s.imported) continue;
       final median = _hz(summary['median_hz']) ?? _hz(summary['mean_hz']);
       if (median == null) continue;
       points.add(

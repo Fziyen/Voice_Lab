@@ -180,8 +180,10 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
         context: context,
         builder: (context) => AlertDialog(
           title: Text(label),
-          content: const Text(
-            'This removes the recording and its acoustic data from this app. This cannot be undone.',
+          content: Text(
+            widget.controller.session?.imported == true
+                ? 'This removes the imported copy and its analysis from this app. Your original file is not affected.'
+                : 'This removes the recording and its acoustic data from this app. This cannot be undone.',
           ),
           actions: [
             TextButton(

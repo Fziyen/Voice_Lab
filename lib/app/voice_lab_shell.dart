@@ -7,6 +7,8 @@ import '../features/practice_sessions/practice_session_screen.dart';
 import '../features/practice_sessions/practice_preferences.dart';
 import '../features/practice_sessions/session_repository.dart';
 import '../features/practice_sessions/session_models.dart';
+import '../features/practice_sessions/session_replay_controller.dart';
+import '../features/practice_sessions/wav_picker.dart';
 import '../core/models/voice_preferences.dart';
 import '../features/home/home_screen.dart';
 import '../features/history/history_screen.dart';
@@ -29,8 +31,17 @@ class VoiceLabShell extends StatefulWidget {
     this.sessionRepository,
     required this.preferences,
     required this.onPreferencesChanged,
+    this.pickWav,
+    this.replayFactory,
   });
   final LiveAnalysisController? controller;
+
+  /// Chooses a WAV file to import (the system picker by default).
+  final WavPicker? pickWav;
+
+  /// Builds the replay for reviewed sessions (tests inject a fake player).
+  final SessionReplayController Function(String path, PracticeSession session)?
+  replayFactory;
   final SessionRepository? sessionRepository;
   final VoicePreferences preferences;
   final Future<void> Function(VoicePreferences) onPreferencesChanged;
@@ -46,9 +57,91 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
   bool openingSession = false;
   int historyRevision = 0;
   Future<SessionRepository>? repository;
+
+  /// Lets the user choose a WAV file and opens it as an analysed session.
+  Future<void> importWav() async {
+    if (openingSession) return;
+    final picked = await (widget.pickWav ?? pickWavFile)();
+    if (picked == null || !mounted) return;
+    try {
+      await openSession(null, null, picked);
+    } finally {
+      unawaited(releasePickedFiles());
+    }
+  }
+
+  /// Converts and analyses [picked] with a progress dialog. True when the
+  /// session is ready to review; otherwise explains why and returns false.
+  Future<bool> _import(
+    PracticeSessionController practice,
+    PickedWav picked,
+  ) async {
+    var open = true;
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => PopScope(
+          canPop: false,
+          child: ListenableBuilder(
+            listenable: practice,
+            builder: (context, _) => AlertDialog(
+              title: const Text('Importing'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    picked.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 16),
+                  LinearProgressIndicator(
+                    value: practice.progress > 0 ? practice.progress : null,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    practice.progress < PracticeSessionController.importShare
+                        ? 'Reading the audio • ${(practice.progress * 100).round()}%'
+                        : 'Analysing pitch and resonance • ${(practice.progress * 100).round()}%',
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: practice.cancelAnalysis,
+                  child: const Text('Cancel'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ).whenComplete(() => open = false),
+    );
+    await practice.importWav(picked.path, name: picked.sessionName);
+    if (mounted && open) Navigator.of(context, rootNavigator: true).pop();
+    if (practice.state == PracticeState.results) return true;
+    if (mounted) {
+      final cancelled =
+          practice.error?.startsWith('Analysis cancelled') ?? false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            cancelled
+                ? 'Import cancelled. Nothing was kept.'
+                : 'Couldn’t import ${picked.name}. ${practice.error ?? ''}',
+          ),
+        ),
+      );
+    }
+    return false;
+  }
+
   Future<void> openSession([
     SessionEntry? entry,
     SessionDisplay? display,
+    PickedWav? imported,
   ]) async {
     if (openingSession) return;
     openingSession = true;
@@ -74,6 +167,10 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
         }
         await practice.open(entry.session!, isSaved: entry.saved);
       }
+      if (imported != null) {
+        practice.categories = prefs.categories;
+        if (!mounted || !await _import(practice, imported)) return;
+      }
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -82,6 +179,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
             practicePreferences: prefs,
             defaultText: text,
             preferences: widget.preferences,
+            replayFactory: widget.replayFactory,
           ),
         ),
       );
@@ -272,6 +370,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
             2,
             PracticeHubScreen(
               onSession: (display) => openSession(null, display),
+              onImport: importWav,
               onPitchMatch: () => select(1, mode: 3),
               onVowels: () => select(1, mode: 1),
               onReferences: openReferences,
@@ -286,6 +385,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               goal: goal,
               onAnalyse: () => select(1, mode: 0),
               onOpen: openSession,
+              onImport: importWav,
             ),
           ),
         ],

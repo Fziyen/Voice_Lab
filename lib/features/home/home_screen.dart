@@ -92,8 +92,9 @@ class _HomeScreenState extends State<HomeScreen> {
       final list = await repo.list();
       final byId = {
         for (final e in logged) e.id: e,
+        // Imported files aren't practice done in the app: no streak credit.
         for (final e in list)
-          if (e.session != null)
+          if (e.session != null && !e.session!.imported)
             e.id: PracticeRecord(
               e.id,
               e.session!.created,

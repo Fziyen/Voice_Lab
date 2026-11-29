@@ -142,6 +142,11 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                             label: sessionTime(s.durationUs),
                             icon: Icons.schedule_rounded,
                           ),
+                          if (s.imported)
+                            const StatusPill(
+                              label: 'Imported file',
+                              icon: Icons.audio_file_rounded,
+                            ),
                           StatusPill(
                             label: c.saved
                                 ? 'Saved on this device'

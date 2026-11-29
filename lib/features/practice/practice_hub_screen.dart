@@ -15,8 +15,12 @@ class PracticeHubScreen extends StatefulWidget {
     required this.onPitchMatch,
     required this.onVowels,
     required this.onReferences,
+    this.onImport,
     this.loadPreferences,
   });
+
+  /// Opens a WAV file as an analysed session.
+  final VoidCallback? onImport;
 
   /// Opens a recorded practice session, optionally in a starting view.
   final void Function(SessionDisplay? display) onSession;
@@ -84,6 +88,17 @@ class _PracticeHubScreenState extends State<PracticeHubScreen> {
           onPressed: () => widget.onSession(null),
           prominent: true,
         ),
+        if (widget.onImport != null) ...[
+          const SizedBox(height: LabSpace.md),
+          HomeToolTile(
+            title: 'Analyse a WAV file',
+            description:
+                'See the pitch, resonance and spectrogram of a recording you already have.',
+            icon: Icons.audio_file_rounded,
+            accent: colors.primary,
+            onPressed: widget.onImport,
+          ),
+        ],
         const SizedBox(height: LabSpace.xl),
         const SectionLabel('Exercises'),
         ToolGrid(

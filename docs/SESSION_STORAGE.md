@@ -2,6 +2,19 @@
 
 Root: application-support `practice_sessions/{drafts|saved}/{session-id}`.
 
+## Imported WAV files
+
+Practice → Analyse a WAV file (or Import in History) streams an uncompressed
+WAV (PCM 8/16/24/32-bit, IEEE float 32/64-bit, or WAVE_FORMAT_EXTENSIBLE
+carrying either; 1–8 channels; 8–192 kHz) on a worker isolate into the same
+sealed PCM16 segments a recording uses, then runs the normal analysis. Rates
+below 10 kHz are linearly upsampled to 16 kHz for the analysis engine. The
+session is marked `"source": "import"`, gets the file's name, is excluded
+from the streak and progress chart, and can be saved, exported or discarded
+like a recording. The source file is never modified; on failure or Cancel the
+partial draft is deleted. On phones the picker's cache copy is cleared after
+the import. Compressed formats (MP3, AAC, MP4) and RF64 are not supported.
+
 ## Encryption at rest
 
 Every file below is stored **sealed** (encrypted) with the format in

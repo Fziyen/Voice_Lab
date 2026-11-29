@@ -7,6 +7,7 @@ import 'session_analysis.dart';
 import 'session_models.dart';
 import 'session_repository.dart';
 import 'streaming_session_writer.dart';
+import 'wav_import.dart';
 
 enum PracticeState {
   ready,
@@ -168,17 +169,21 @@ class PracticeSessionController extends ChangeNotifier {
     }
   }
 
-  Future<void> _analyze() async {
+  Future<void> _analyze({double from = 0}) async {
     state = PracticeState.finalizing;
-    progress = 0;
+    progress = from;
     _notify();
-    _analysisCancellation = AnalysisCancellation();
+    _analysisCancellation ??= AnalysisCancellation();
+    if (_analysisCancellation!.cancelled) {
+      _analysisCancellation = AnalysisCancellation();
+    }
     session = await analyzeSession(
       repository.directory(session!.id, saved: saved).path,
       session!,
       cancellation: _analysisCancellation,
+      key: repository.key,
       onProgress: (p) {
-        progress = p;
+        progress = from + p * (1 - from);
         _notify();
       },
     );
@@ -198,6 +203,57 @@ class PracticeSessionController extends ChangeNotifier {
         }
       });
   Future<void> retryAnalysis() => _own(_analyze);
+
+  /// Makes a session from the WAV file at [path]: converts it into the same
+  /// encrypted storage a recording uses, then analyses it. The result opens
+  /// like a finished recording (review, replay, Save, export). The source
+  /// file is never changed; on failure or Cancel nothing is kept.
+  Future<void> importWav(String path, {required String name}) => _own(() async {
+    if (state != PracticeState.ready || session != null) return;
+    state = PracticeState.finalizing;
+    progress = 0;
+    error = null;
+    _notify();
+    final id = 'i${DateTime.now().microsecondsSinceEpoch}';
+    final dir = repository.directory(id);
+    _analysisCancellation = AnalysisCancellation();
+    try {
+      await dir.create(recursive: true);
+      final audio = await importWavFile(
+        path,
+        dir.path,
+        repository.key,
+        cancellation: _analysisCancellation,
+        onProgress: (p) {
+          progress = p * importShare;
+          _notify();
+        },
+      );
+      session = PracticeSession(
+        id: id,
+        created: DateTime.now(),
+        rate: audio.rate,
+        channels: audio.channels,
+        segments: audio.segments,
+        categories: categories,
+        name: name,
+        imported: true,
+      );
+      await repository.write(session!);
+      await _analyze(from: importShare);
+    } catch (_) {
+      session = null;
+      try {
+        await repository.delete(id);
+      } catch (_) {
+        // Best effort: an unreadable leftover shows as damaged in History.
+      }
+      rethrow;
+    }
+  });
+
+  /// Share of the progress bar used by converting the file.
+  static const importShare = .25;
   Future<void> save(String name, String notes) => _own(() async {
     if (state != PracticeState.results || saved) return;
     final value = session!.copy(

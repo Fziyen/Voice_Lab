@@ -16,8 +16,12 @@ class HistoryScreen extends StatefulWidget {
     this.active = true,
     this.goal,
     this.exportService,
+    this.onImport,
   });
   final VoidCallback onAnalyse;
+
+  /// Opens a WAV file as an analysed session.
+  final Future<void> Function()? onImport;
   final Future<void> Function(SessionEntry)? onOpen;
   final SessionRepository? repository;
   final bool active;
@@ -108,6 +112,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
+  Future<void> importFile() async {
+    await widget.onImport!();
+    if (mounted) reload();
+  }
+
   @override
   Widget build(BuildContext context) => WorkspacePage(
     title: 'History',
@@ -138,9 +147,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
               title: 'No saved sessions',
               description:
                   'Save a practice recording to track your progress and replay it here. Ordinary Live Analysis is never saved.',
-              action: OutlinedButton(
-                onPressed: widget.onAnalyse,
-                child: const Text('Open analysis'),
+              action: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: LabSpace.md,
+                runSpacing: LabSpace.sm,
+                children: [
+                  OutlinedButton(
+                    onPressed: widget.onAnalyse,
+                    child: const Text('Open analysis'),
+                  ),
+                  if (widget.onImport != null)
+                    OutlinedButton.icon(
+                      onPressed: importFile,
+                      icon: const Icon(Icons.audio_file_rounded),
+                      label: const Text('Import WAV file'),
+                    ),
+                ],
               ),
             );
           }
@@ -152,12 +174,26 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 goal: widget.goal,
               ),
               const SizedBox(height: LabSpace.xl),
-              Semantics(
-                header: true,
-                child: Text(
-                  'Sessions',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: LabSpace.md,
+                runSpacing: LabSpace.sm,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Sessions',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  if (widget.onImport != null)
+                    TextButton.icon(
+                      onPressed: importFile,
+                      icon: const Icon(Icons.audio_file_rounded),
+                      label: const Text('Import WAV file'),
+                    ),
+                ],
               ),
               const SizedBox(height: LabSpace.md),
               for (final e in list) ...[
@@ -267,6 +303,11 @@ class _SessionCard extends StatelessWidget {
                           : 'Unsaved draft • recover or delete',
                       color: entry.saved ? scheme.primary : scheme.tertiary,
                     ),
+                    if (s?.imported == true)
+                      const StatusPill(
+                        icon: Icons.audio_file_rounded,
+                        label: 'Imported file',
+                      ),
                     if (s != null) ...[
                       StatusPill(
                         icon: Icons.schedule_rounded,
