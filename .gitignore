@@ -116,3 +116,20 @@ venv/
 # app itself is the real consumer and documents the API.
 /packages/voice_dsp/example/
 /packages/voice_dsp/pubspec.lock
+
+# ── Kept on the maintainer's machine, not published ────────────────
+# Store publishing (release guide, listing text, store art and
+# screenshots, signing template), internal change log, product spec,
+# milestone and verification reports, and their screenshots and data.
+/DEVELOPMENT_STATUS.md
+/android/key.properties.example
+/docs/*
+!/docs/screenshots/
+!/docs/FORMANT_VALIDATION.md
+!/docs/RESONANCE_RESEARCH.md
+!/docs/PRIVACY_POLICY.md
+!/docs/SESSION_STORAGE.md
+!/docs/validation/
+/docs/validation/*
+!/docs/validation/hillenbrand-2026-11-28.json
+!/docs/validation/hillenbrand-conditions-2026-11-28.json

@@ -9,7 +9,7 @@ import 'package:voice_trainer/features/live_analysis/live_analysis_controller.da
 import 'package:voice_trainer/features/onboarding/introduction_screen.dart';
 import 'package:voice_trainer/main.dart';
 import 'test_doubles.dart';
-import 'ui_milestone_test.dart' show EmptySessionRepository;
+import 'ui_flow_test.dart' show EmptySessionRepository;
 import 'voice_preferences_test.dart' show MemoryPreferencesStore;
 
 class FixtureMicrophonePermission implements MicrophonePermissionService {

@@ -122,7 +122,7 @@ _Screenshots are rendered from the real app widgets with a synthetic test voice 
 - Practice reminders are off until you turn them on, and are scheduled by your device's own notification system.
 - A one-time local-audio agreement explains all of this before the first recording.
 
-See [`docs/PRIVACY_AUDIT.md`](docs/PRIVACY_AUDIT.md) for the full review.
+The full text is in the [privacy policy](docs/PRIVACY_POLICY.md).
 
 ---
 
@@ -223,7 +223,7 @@ docs/                       # Specification, research, validation reports, scree
 4. **Display**: graphs scroll on a shared display clock and use the same scales, axis numbers and styling everywhere. Readouts update about twice a second so they stay readable.
 5. **Practice recordings** are written to disk as you go, analysed when you stop, and stored as compact sidecar files. Replay reads only the eight-second window it needs.
 
-More detail: [`docs/architecture.md`](docs/architecture.md) · [`docs/dsp-validation.md`](docs/dsp-validation.md) · [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md).
+More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md).
 
 ---
 
@@ -241,17 +241,10 @@ More detail: [`docs/architecture.md`](docs/architecture.md) · [`docs/dsp-valida
 
 | Document | What's inside |
 | --- | --- |
-| [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md) | The full product specification and decisions (source of truth for development) |
-| [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md) | Change log, verification results and open issues |
-| [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) | Accessibility approach and checks |
-| [`docs/PRACTICE_SESSIONS.md`](docs/PRACTICE_SESSIONS.md) | Recording, analysis and replay design |
-| [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) | How formants and the resonance meter were validated on human speech |
+| [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) | How pitch, formants and the resonance meter were validated on human speech |
 | [`docs/RESONANCE_RESEARCH.md`](docs/RESONANCE_RESEARCH.md) | Background on formants and their limits |
-| [`docs/PLATFORM_COMPATIBILITY.md`](docs/PLATFORM_COMPATIBILITY.md) | Per-platform build and microphone status |
-| [`docs/RELEASING.md`](docs/RELEASING.md) | Step-by-step App Store and Google Play release guide |
-| [`docs/store/STORE_LISTING.md`](docs/store/STORE_LISTING.md) | Store text, screenshots and privacy-form answers |
+| [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md) | How practice recordings and their analysis are stored on the device |
 | [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md) | Privacy policy (also in the app under Settings) |
-| [`CODEX_START_PROMPT.md`](CODEX_START_PROMPT.md) | Entry point for new contributors and coding agents |
 
 ---
 
@@ -259,8 +252,7 @@ More detail: [`docs/architecture.md`](docs/architecture.md) · [`docs/dsp-valida
 
 Voice Lab is under active development.
 
-- ✅ 264 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
-- ✅ Release-ready configuration for the App Store and Google Play (`dev.fziyen.voicelab`). Release Android App Bundle and iOS release builds verified; see [`docs/RELEASING.md`](docs/RELEASING.md) for the signing and upload steps.
+- ✅ 410 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ⏳ Windows is a target but hasn't been built yet (it needs a Windows host with Visual Studio C++).
 - ✅ Pitch, formants and the resonance meter are validated on 1,668 human recordings of men, women and children: pitch 97% within 5%, formants 90–98% within 10% of hand-checked values ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ Tested under simulated phone-microphone, room-echo and background-noise conditions: phone and room barely change readings; in heavy noise resonance says "too noisy" rather than guessing, while pitch keeps working.

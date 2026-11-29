@@ -11,7 +11,7 @@ import 'package:voice_trainer/features/live_analysis/live_analysis_controller.da
 import 'package:voice_trainer/features/live_analysis/live_analysis_screen.dart';
 import '../test/test_doubles.dart';
 import '../test/voice_preferences_test.dart' show MemoryPreferencesStore;
-import '../test/ui_milestone_test.dart' show EmptySessionRepository;
+import '../test/ui_flow_test.dart' show EmptySessionRepository;
 import 'package:voice_trainer/main.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/features/onboarding/introduction_screen.dart';
@@ -215,7 +215,7 @@ void main() {
       reference.dispose();
     }
   });
-  testWidgets('render Milestone 3 production shell in both themes', (
+  testWidgets('render the production shell in both themes', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;

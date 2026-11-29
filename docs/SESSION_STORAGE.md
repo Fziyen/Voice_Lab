@@ -15,7 +15,7 @@ arbitrary relative/absolute audio paths. There is no recording duration limit.
 - `phonation.bin` (new engine0.0.4 sessions):40-byte schema1 rows paired one-for-one
   with acoustic centres; nullable uncorrected H1–H2/slope/CPP/contrast and
   availability mask. Original acoustic layout unchanged. Missing legacy data stays
-  unavailable; new summaries require the sidecar. [Layout/version/validation](VOCAL_WEIGHT_ANALYSIS.md).
+  unavailable; new summaries require the sidecar.
 - `waveform.bin`: little-endian float32 mono absolute peak every 200 ms;
   fractional sample boundaries prevent rate-dependent clock drift.
 

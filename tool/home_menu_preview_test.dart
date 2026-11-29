@@ -10,7 +10,7 @@ import 'package:voice_trainer/features/live_analysis/live_analysis_controller.da
 import 'package:voice_trainer/main.dart';
 import '../test/test_doubles.dart';
 import '../test/voice_preferences_test.dart' show MemoryPreferencesStore;
-import '../test/ui_milestone_test.dart' show EmptySessionRepository;
+import '../test/ui_flow_test.dart' show EmptySessionRepository;
 
 void main() {
   setUpAll(() async {
