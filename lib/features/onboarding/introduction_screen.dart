@@ -59,6 +59,28 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       : null;
   late Set<PracticeGoal> goals = widget.initial.practiceGoals.toSet();
 
+  /// The direction page's Continue button, brought into view once a
+  /// direction is chosen so nobody wonders how to go on.
+  final _directionContinue = GlobalKey();
+
+  void chooseDirection(VoiceGoal goal) {
+    setState(() => direction = goal);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _directionContinue.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        // Scroll only as far as needed: the button ends at the bottom of the
+        // screen, with the optional choices still visible above it.
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 450),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
   // Reminder choices.
   ReminderSettings? savedReminders;
   final Set<int> reminderTimes = {18 * 60};
@@ -555,7 +577,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
                 subtitle: subtitle,
                 icon: icon,
                 selected: direction == goal,
-                onTap: () => setState(() => direction = goal),
+                onTap: () => chooseDirection(goal),
               ),
           ];
           if (!twoColumns) {
@@ -612,6 +634,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       ),
       const SizedBox(height: 28),
       FilledButton(
+        key: _directionContinue,
         onPressed: direction == null ? null : next,
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
         child: Text(direction == null ? 'Choose one to continue' : 'Continue'),

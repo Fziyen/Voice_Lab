@@ -54,6 +54,78 @@ Future<void> throughTour(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('choosing a direction brings Continue into view', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final h = Harness();
+    await h.pump(tester);
+    await tap(tester, 'Get started');
+    // On a phone the button starts below the fold.
+    final waiting = find.text('Choose one to continue');
+    expect(tester.getRect(waiting).top, greaterThan(844));
+    await tester.tap(find.text('Feminizing'));
+    await tester.pumpAndSettle();
+    final button = tester.getRect(
+      find.ancestor(
+        of: find.text('Continue'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(button.top, greaterThanOrEqualTo(0));
+    expect(button.bottom, lessThanOrEqualTo(844));
+    // The optional choices stay in view above it.
+    expect(
+      tester
+          .getRect(find.text('What would you like to work on? (optional)'))
+          .top,
+      greaterThanOrEqualTo(0),
+    );
+    // Changing the choice brings the button back into view again.
+    await tester.ensureVisible(find.text('Androgynous'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Androgynous'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .getRect(
+            find.ancestor(
+              of: find.text('Continue'),
+              matching: find.byType(FilledButton),
+            ),
+          )
+          .bottom,
+      lessThanOrEqualTo(844),
+    );
+    await tap(tester, 'Continue');
+    expect(
+      find.textContaining('androgynous starting range, 145–175 Hz'),
+      findsOne,
+    );
+  });
+
+  testWidgets('nothing scrolls when Continue is already visible', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final h = Harness();
+    await h.pump(tester);
+    await tap(tester, 'Get started');
+    await tester.tap(find.text('Feminizing'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels,
+      0,
+    );
+  });
+
   testWidgets('choosing a direction sets its starting range', (tester) async {
     final h = Harness();
     await h.pump(tester);
