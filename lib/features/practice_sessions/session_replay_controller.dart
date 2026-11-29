@@ -75,6 +75,7 @@ class SessionReplayController extends ChangeNotifier
     this.session, {
     SessionAudioPlayer? player,
     ReplayReader? reader,
+    this.nativeTimeout = const Duration(seconds: 3),
   }) : _player = player ?? LocalSessionPlayer(),
        _reader = reader ?? readReplayWindow {
     _positions = _player.positions.listen(_position, onError: _fail);
@@ -85,7 +86,12 @@ class SessionReplayController extends ChangeNotifier
   }
   final String path;
   final PracticeSession session;
+
+  /// A native player call that hasn't answered by then fails instead of
+  /// blocking every later command (and with them Save, Delete and Back).
+  final Duration nativeTimeout;
   final SessionAudioPlayer _player;
+  Future<T> _call<T>(Future<T> f) => f.timeout(nativeTimeout);
   final ReplayReader _reader;
   late final StreamSubscription<Duration> _positions;
   late final StreamSubscription<void> _completed;
@@ -214,18 +220,20 @@ class SessionReplayController extends ChangeNotifier
     if (session.segments.isEmpty) return;
     if (positionUs >= session.durationUs) await _seek(0);
     if (!_loaded) {
-      await _player.source('$path/${session.segments[_segment].file}');
-      await _player.seek(Duration(microseconds: positionUs - offset(_segment)));
+      await _call(_player.source('$path/${session.segments[_segment].file}'));
+      await _call(
+        _player.seek(Duration(microseconds: positionUs - offset(_segment))),
+      );
       _loaded = true;
     }
-    await _player.volume(volume);
-    await _player.resume();
+    await _call(_player.volume(volume));
+    await _call(_player.resume());
     playing = true;
   });
   Future<void> pause() => _command(() async {
     if (_loaded) {
-      await _player.pause();
-      final actual = await _player.position();
+      await _call(_player.pause());
+      final actual = await _call(_player.position());
       if (actual != null) {
         positionUs = (offset(_segment) + actual.inMicroseconds).clamp(
           0,
@@ -237,7 +245,7 @@ class SessionReplayController extends ChangeNotifier
     await refresh();
   });
   Future<void> stop() => _command(() async {
-    await _player.pause();
+    await _call(_player.pause());
     playing = false;
     await _seek(0);
   });
@@ -285,23 +293,27 @@ class SessionReplayController extends ChangeNotifier
     }
     final index = (low - 1).clamp(0, session.segments.length - 1);
     _jumps++;
-    await _player.pause();
+    await _call(_player.pause());
     if (!_loaded || index != _segment) {
       _segment = index;
-      await _player.source('$path/${session.segments[index].file}');
+      await _call(_player.source('$path/${session.segments[index].file}'));
       _loaded = true;
     }
-    await _player.seek(
-      Duration(
-        microseconds: (requested - offset(index)).clamp(
-          0,
-          session.segments[index].frames * 1000000 ~/ session.rate,
+    await _call(
+      _player.seek(
+        Duration(
+          microseconds: (requested - offset(index)).clamp(
+            0,
+            session.segments[index].frames * 1000000 ~/ session.rate,
+          ),
         ),
       ),
     );
     positionUs = _requestedSeek ?? requested;
     if (requested >= session.durationUs) playing = false;
-    if (playing && !_closed && _requestedSeek == null) await _player.resume();
+    if (playing && !_closed && _requestedSeek == null) {
+      await _call(_player.resume());
+    }
     await refresh();
   }
 
@@ -316,9 +328,9 @@ class SessionReplayController extends ChangeNotifier
     _segment++;
     positionUs = offset(_segment);
     _loaded = false;
-    await _player.source('$path/${session.segments[_segment].file}');
+    await _call(_player.source('$path/${session.segments[_segment].file}'));
     _loaded = true;
-    await _player.resume();
+    await _call(_player.resume());
     await refresh();
   }
 
@@ -335,7 +347,7 @@ class SessionReplayController extends ChangeNotifier
 
   Future<void> setVolume(double value) => _command(() async {
     volume = value.clamp(0, 1);
-    await _player.volume(volume);
+    await _call(_player.volume(volume));
   });
   Future<void> zoom(double seconds) async {
     viewSeconds = seconds.clamp(1, 3600);
@@ -395,10 +407,14 @@ class SessionReplayController extends ChangeNotifier
     _closed = true;
     _revision++;
     return _closing = () async {
-      await _commands;
+      await _commands.timeout(nativeTimeout, onTimeout: () {});
       await _positions.cancel();
       await _completed.cancel();
-      await _player.dispose();
+      try {
+        await _call(_player.dispose());
+      } catch (_) {
+        // A stuck native player must not keep the screen from closing.
+      }
     }();
   }
 

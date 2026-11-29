@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../app/design_tokens.dart';
 import '../../app/adaptive_control_dock.dart';
@@ -448,7 +449,10 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                                   onPressed: c.busy
                                       ? null
                                       : () async {
-                                          await r.pause();
+                                          // Saving never waits on the audio
+                                          // player: a stuck native player
+                                          // used to make Save do nothing.
+                                          unawaited(r.pause());
                                           if (c.saved) {
                                             await c.updateNotes(
                                               name.text,

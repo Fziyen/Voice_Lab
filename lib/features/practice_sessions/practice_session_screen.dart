@@ -252,7 +252,9 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
         await discard();
         return;
       }
-      await replay?.close();
+      // Closing the player happens in the background (and again on
+      // dispose), so a slow native player never holds the screen open.
+      unawaited(replay?.close() ?? Future.value());
       if (mounted) {
         setState(() => exiting = true);
         Navigator.pop(context);

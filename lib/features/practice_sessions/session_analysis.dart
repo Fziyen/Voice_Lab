@@ -302,9 +302,7 @@ Future<ReplayWindow> readReplayWindow(
   int positionUs,
   int durationUs,
   double viewSeconds,
-) => Isolate.run(
-  () => _readWindow(path, positionUs, durationUs, viewSeconds),
-);
+) => Isolate.run(() => _readWindow(path, positionUs, durationUs, viewSeconds));
 
 ReplayWindow _readWindow(
   String path,
