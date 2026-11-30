@@ -380,6 +380,8 @@ void main() {
 
   // Store-ready screenshots at the exact pixel sizes each store accepts.
   // Output: docs/store/screenshots/<store>/NN-name.png
+  storeResonance();
+
   testWidgets('render store screenshots', (tester) async {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -594,5 +596,85 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(() => root.delete(recursive: true));
     }
+  });
+}
+
+/// Extra Google Play screenshots, rendered on their own so the main set
+/// is left untouched: `flutter test tool/redesign_preview_test.dart
+/// --plain-name "render store resonance screenshot"`.
+void storeResonance() {
+  testWidgets('render store resonance screenshot', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const physical = Size(1080, 1920), dpr = 2.5;
+    tester.view.physicalSize = physical;
+    tester.view.devicePixelRatio = dpr;
+    final speech = (await tester.runAsync(syntheticSpeech))!;
+    final voicedEnd = speech.lastIndexWhere(
+      (b) => b.isNotEmpty && b.last.f0 != null && !b.last.silent,
+      speech.length - 10,
+    );
+    final output = Directory('docs/store/screenshots/google-play-phone')
+      ..createSync(recursive: true);
+    final key = GlobalKey();
+    Future<void> shot(String name) async {
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: name);
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: dpr);
+        try {
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          await File(
+            '${output.path}/$name.png',
+          ).writeAsBytes(bytes!.buffer.asUint8List());
+        } finally {
+          image.dispose();
+        }
+      });
+    }
+
+    final capture = FakeCapture();
+    final controller = LiveAnalysisController(
+      capture,
+      processorFactory: (_) async => ReplayProcessor(speech),
+    );
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: VoiceLabApp(
+          controller: controller,
+          sessionRepository: SyntheticHistory(),
+          preferencesStore: MemoryPreferencesStore()
+            ..encoded = const VoicePreferences(
+              onboardingComplete: true,
+              goal: VoiceGoal.feminize,
+              appearance: AppAppearance.dark,
+              lower: 165,
+              upper: 220,
+            ).withAudioConsent(DateTime.utc(2026, 10, 19)).encode(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    for (var i = 0; i <= voicedEnd; i++) {
+      capture.stream.add(Uint8List(4800));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    // The Live resonance card, just under the mode tabs: score, the
+    // darker-to-brighter bar and the F1-F3 readouts.
+    await tester.ensureVisible(find.text('Resonance').first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 36));
+    await shot('08-resonance');
+    await tester.pumpWidget(const SizedBox());
+    // Shutting the controller down here can stall the test runner: the
+    // screenshot is written, so just release it.
+    controller.dispose();
   });
 }
