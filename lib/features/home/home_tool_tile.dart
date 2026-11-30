@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/design_tokens.dart';
 
-/// A tappable tool row (or the prominent primary action card).
-/// Material supplies keyboard activation and button semantics; text wraps
-/// freely so narrow windows and large type stay readable.
+/// A tool row, or the prominent primary action card.
 class HomeToolTile extends StatelessWidget {
   const HomeToolTile({
     super.key,
@@ -13,7 +11,6 @@ class HomeToolTile extends StatelessWidget {
     required this.accent,
     this.onPressed,
     this.prominent = false,
-    this.vertical = false,
   });
 
   final String title, description;
@@ -21,9 +18,6 @@ class HomeToolTile extends StatelessWidget {
   final Color accent;
   final VoidCallback? onPressed;
   final bool prominent;
-
-  /// Retained for callers; rows always lay out horizontally now.
-  final bool vertical;
 
   @override
   Widget build(BuildContext context) =>
@@ -84,7 +78,6 @@ class HomeToolTile extends StatelessWidget {
               child: Container(
                 width: 34,
                 height: 34,
-                // Neutral square; only the icon carries the tool's colour.
                 decoration: BoxDecoration(
                   color: colors.surfaceContainer,
                   border: Border.all(color: colors.outlineVariant),
@@ -128,7 +121,6 @@ class HomeToolTile extends StatelessWidget {
   Widget _prominent(BuildContext context) {
     final theme = Theme.of(context), colors = theme.colorScheme;
     final enabled = onPressed != null;
-    // Monochrome call to action: ink on paper (inverted in dark mode).
     final fg = enabled ? colors.surface : colors.onSurface;
     return OutlinedButton(
       onPressed: onPressed,

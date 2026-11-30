@@ -15,7 +15,6 @@ class WavImportException implements Exception {
   String toString() => message;
 }
 
-/// The audio layout of a WAV file.
 class WavFormat {
   const WavFormat({
     required this.rate,
@@ -177,7 +176,6 @@ class _Upsampler {
   }
 }
 
-/// What an import produced.
 class ImportedAudio {
   const ImportedAudio(this.rate, this.channels, this.segments, this.sourceRate);
   final int rate, channels, sourceRate;

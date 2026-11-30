@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'design_tokens.dart';
 
-/// EasyJSON-style theme: white / near-black canvases, hairline borders, 6 px
-/// corners, platform font, monochrome buttons. `primary` (blue) marks pitch
-/// and the active state; `secondary` (orange) marks resonance; `tertiary`
-/// (amber) marks experimental labels. Meaning is always repeated in text.
+/// Hairline borders, 6 px corners, monochrome buttons. primary (blue) marks
+/// pitch and active states, secondary (orange) resonance, tertiary (amber)
+/// experimental labels; meaning is always repeated in text.
 abstract final class VoiceLabTheme {
   static ThemeData get dark => _build(Brightness.dark);
   static ThemeData get light => _build(Brightness.light);
@@ -223,8 +222,7 @@ abstract final class VoiceLabTheme {
         iconColor: muted,
         collapsedIconColor: muted,
       ),
-      // Boxed fields whose label sits *inside* the box (top-left) instead of
-      // cutting into the border line, so labels never collide with text.
+      // Labels sit inside the box instead of cutting into the border.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: background,
@@ -290,7 +288,7 @@ abstract final class VoiceLabTheme {
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 44),
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          // Link-style actions in the app's blue, like EasyJSON's links.
+          // Link-style actions in the pitch blue.
           foregroundColor: pitch,
           shape: corners,
           textStyle: t.labelLarge!.copyWith(
@@ -324,8 +322,7 @@ abstract final class VoiceLabTheme {
           ),
         ),
       ),
-      // Selected chips are filled with ink (like primary buttons) so a
-      // choice is obvious at a glance.
+      // Selected chips are filled with ink, so a choice is obvious.
       chipTheme: ChipThemeData(
         backgroundColor: background,
         selectedColor: ink,

@@ -8,9 +8,8 @@ import '../live_analysis/live_analysis_controller.dart';
 import 'pitch_match_logic.dart';
 import 'tone_player.dart';
 
-/// Reference tone + live matching. Feedback is descriptive (cents from the
-/// chosen note); it is not a voice score. Frames captured while the tone is
-/// audible are ignored so the speaker cannot "match" itself.
+/// Reference tone and live matching. Feedback is cents from the chosen note,
+/// not a voice score; frames captured while the tone plays are ignored.
 class PitchMatchPanel extends StatefulWidget {
   const PitchMatchPanel({
     super.key,
@@ -245,8 +244,7 @@ class _PitchMatchPanelState extends State<PitchMatchPanel> {
           const SizedBox(height: LabSpace.sm),
           Semantics(
             liveRegion: true,
-            // Fixed space for the longest message, so the guidance
-            // changing many times a second doesn't move the page.
+            // Fixed space for the longest message, so the page doesn't move.
             child: StableAnalysisText(
               status,
               sizingTexts: const [
@@ -264,8 +262,8 @@ class _PitchMatchPanelState extends State<PitchMatchPanel> {
             ),
           ),
           const SizedBox(height: LabSpace.lg),
-          // The pill keeps room for a three-digit count, so the bar never
-          // shrinks as matches add up; on a narrow screen it sits below.
+          // Room for a three-digit count, so the bar never shrinks; on narrow screens
+          // the pill sits below.
           LayoutBuilder(
             builder: (context, box) {
               final bar = ClipRRect(

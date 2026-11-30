@@ -76,7 +76,7 @@ void main() {
       final y = tester.getTopLeft(find.text(label)).dy;
       expect(y, inExclusiveRange(graphs, appearance), reason: label);
     }
-    // The privacy paragraph is gone; one row for reference recordings.
+    // No privacy paragraph; one row for reference recordings.
     expect(find.textContaining('never uploads audio'), findsNothing);
     expect(find.textContaining('Device backups may include'), findsNothing);
     expect(find.text('Reference recordings'), findsOneWidget);

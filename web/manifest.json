@@ -1,11 +1,11 @@
 {
-    "name": "voice_trainer",
-    "short_name": "voice_trainer",
+    "name": "Voice Lab",
+    "short_name": "Voice Lab",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "Voice Training app",
+    "background_color": "#1f2328",
+    "theme_color": "#1f2328",
+    "description": "Voice Lab: private, on-device voice training.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

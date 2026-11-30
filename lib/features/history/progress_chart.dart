@@ -62,7 +62,6 @@ String _date(DateTime d) {
   return '${months[l.month - 1]} ${l.day}';
 }
 
-/// Stat tiles + median-pitch trend across saved sessions.
 class ProgressOverview extends StatefulWidget {
   const ProgressOverview({super.key, required this.points, this.goal});
   final List<ProgressPoint> points;
@@ -301,7 +300,6 @@ class _TrendPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    // Recessive grid every 50 Hz (or 100 Hz for wide spans).
     final step = hi - lo > 300 ? 100.0 : 50.0;
     final gridPaint = Paint()
       ..color = grid
@@ -321,7 +319,6 @@ class _TrendPainter extends CustomPainter {
         Paint()..color = band,
       );
     }
-    // Range bars (thin, rounded).
     final rangePaint = Paint()
       ..color = range
       ..strokeWidth = 4
@@ -335,7 +332,6 @@ class _TrendPainter extends CustomPainter {
         rangePaint,
       );
     }
-    // 2px median line.
     final path = Path();
     for (var i = 0; i < points.length; i++) {
       final o = Offset(_x(i, size), y(points[i].median));
@@ -349,7 +345,6 @@ class _TrendPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round,
     );
-    // 8px markers with a 2px surface ring.
     for (var i = 0; i < points.length; i++) {
       final o = Offset(_x(i, size), y(points[i].median));
       final r = i == selected ? 6.0 : 4.0;
@@ -366,7 +361,6 @@ class _TrendPainter extends CustomPainter {
           ..strokeWidth = 1,
       );
     }
-    // First / last date labels only.
     final first = text(_date(points.first.created));
     first.paint(canvas, Offset(left, size.height - first.height));
     final last = text(_date(points.last.created));

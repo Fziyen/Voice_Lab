@@ -236,10 +236,9 @@ void main() {
   );
   test('unreviewed draft is rejected by the real corpus input validator', () async {
     final saved = await store.save(syntheticTake(), cancelled: () => false);
-    // Synthetic bytes plus a fixture receipt are NOT real human evidence. This
-    // test only ensures that the app's empty draft cannot bypass manual review.
-    // The validator reads plain corpora: give it the decrypted files, as an
-    // export would.
+    // Fixture data isn't human evidence: this only checks that the app's empty
+    // draft can't bypass manual review. The validator reads plain files, as an
+    // export would give it.
     final exported = await root.createTemp('exported_');
     final files = await store.readFiles(saved.id);
     for (final entry in files.bytes.entries) {

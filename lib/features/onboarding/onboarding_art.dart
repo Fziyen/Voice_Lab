@@ -4,10 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../app/voice_lab_mark.dart';
 
-/// Small animated illustrations for the introduction. Each loops endlessly
-/// and seamlessly: every drawing is a periodic function of [t], so the last
-/// frame of a loop flows straight into the first. With reduced motion they
-/// show one calm, still frame.
+/// Looping illustrations for the introduction. Every drawing is periodic in
+/// [t], so loops join seamlessly; reduced motion shows a still frame.
 class LoopingArt extends StatefulWidget {
   const LoopingArt({
     super.key,
@@ -15,14 +13,12 @@ class LoopingArt extends StatefulWidget {
     this.period = const Duration(milliseconds: 2400),
   });
 
-  /// [t] runs 0→1 every [period], forever; [intro] eases 0→1 once when the
-  /// drawing first appears.
+  /// [t] runs 0→1 every [period]; [intro] eases 0→1 once.
   final Widget Function(BuildContext context, double t, double intro) builder;
   final Duration period;
 
-  /// Widget tests wait for animations to finish, which endless loops never
-  /// do, so under `flutter test` the drawings stay still unless a test opts
-  /// in by setting this to true.
+  /// Endless loops never settle, so tests keep the drawings still unless they
+  /// opt in.
   static bool? animateInTests;
   static bool get _testHost =>
       !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -51,7 +47,6 @@ class _LoopingArtState extends State<LoopingArt> with TickerProviderStateMixin {
     if (still) {
       loop.stop();
       intro.stop();
-      // A calm, representative frame.
       loop.value = .25;
       intro.value = 1;
     } else {
@@ -69,8 +64,7 @@ class _LoopingArtState extends State<LoopingArt> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    // Decorative: labels inside the drawings don't grow past 1.2× so the
-    // pictures keep their shape at very large text sizes.
+    // Labels inside the drawings stop growing at 1.2× text scale.
     child: MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.2,
       child: RepaintBoundary(
@@ -89,10 +83,8 @@ class _LoopingArtState extends State<LoopingArt> with TickerProviderStateMixin {
 
 const _tau = 2 * math.pi;
 
-/// 0→1→0 over one loop with gentle ends (a smooth "breath").
 double _breath(double t) => .5 - .5 * math.cos(t * _tau);
 
-/// The logo's seven trans-flag bars, moving like a voice.
 class VoiceWaveArt extends StatelessWidget {
   const VoiceWaveArt({super.key, this.size = 168});
   final double size;
@@ -145,8 +137,6 @@ class _WavePainter extends CustomPainter {
     final w = area / (n + (n - 1) * gapRatio);
     final left = (size.width - area) / 2, cy = size.height / 2;
     for (var i = 0; i < n; i++) {
-      // Two whole waves per loop (seamless), rippling out from the centre
-      // like a voice, plus a slower swell for variety.
       final d = (i - n ~/ 2).abs();
       final ripple = math.sin((2 * t - d * .12) * _tau);
       final swell = math.sin((t + i * .09) * _tau);
@@ -167,7 +157,6 @@ class _WavePainter extends CustomPainter {
   bool shouldRepaint(_WavePainter old) => old.t != t || old.intro != intro;
 }
 
-/// A pitch line scrolling through the user's target band, like Live.
 class PitchLineArt extends StatelessWidget {
   const PitchLineArt({
     super.key,
@@ -176,7 +165,7 @@ class PitchLineArt extends StatelessWidget {
     this.height = 190,
   });
 
-  /// Hz; null shows the line without a band ("choose my own").
+  /// Target band in Hz; null draws no band.
   final RangeValues? band;
   final Color bandColor;
   final double height;
@@ -187,8 +176,6 @@ class PitchLineArt extends StatelessWidget {
     return LoopingArt(
       period: const Duration(seconds: 8),
       builder: (context, t, intro) {
-        // The readout updates in steps, like the app's twice-a-second
-        // readout, instead of flickering every frame.
         final step = (t * 16).floor() / 16;
         final hz = _pitchAt(target, step, 1);
         return _ArtFrame(
@@ -235,9 +222,7 @@ class PitchLineArt extends StatelessWidget {
   }
 }
 
-/// A playful pitch contour that mostly stays inside [target]. Whole-number
-/// frequencies make it repeat exactly once per loop, so scrolling never
-/// jumps when the loop restarts.
+/// Whole-number frequencies make the contour repeat exactly once per loop.
 double _pitchAt(RangeValues target, double t, double x) {
   final mid = (target.start + target.end) / 2;
   final span = target.end - target.start;
@@ -294,7 +279,6 @@ class _PitchPainter extends CustomPainter {
     final end = size.width * reveal;
     var drawing = false;
     for (double x = 0; x <= end; x += 1.5) {
-      // Two short breaths per loop scroll by with the line.
       final phase = (x / size.width + t) * 2 % 1;
       if (phase > .44 && phase < .5) {
         drawing = false;
@@ -305,7 +289,6 @@ class _PitchPainter extends CustomPainter {
       drawing = true;
     }
     canvas.drawPath(path, stroke);
-    // The "now" dot at the right edge, with a soft halo.
     final nowPhase = (1 + t) * 2 % 1;
     if (reveal >= 1 && !(nowPhase > .44 && nowPhase < .5)) {
       final dot = Offset(size.width - 2, y(_pitchAt(target, t, 1)));
@@ -319,7 +302,6 @@ class _PitchPainter extends CustomPainter {
       old.t != t || old.reveal != reveal || old.band != band;
 }
 
-/// Session results: bars easing between two plausible sessions.
 class ResultsArt extends StatelessWidget {
   const ResultsArt({super.key, this.height = 190});
   final double height;
@@ -333,7 +315,6 @@ class ResultsArt extends StatelessWidget {
     return LoopingArt(
       period: const Duration(seconds: 6),
       builder: (context, t, intro) {
-        // Hold each result for a moment, glide smoothly between them.
         final mix = Curves.easeInOutCubic.transform(
           ((_breath(t) - .15) / .7).clamp(0, 1),
         );
@@ -397,8 +378,6 @@ class ResultsArt extends StatelessWidget {
   }
 }
 
-/// A week of practice days lighting up one by one, then fading to start a
-/// new week.
 class StreakArt extends StatelessWidget {
   const StreakArt({super.key, this.height = 190});
   final double height;
@@ -519,7 +498,6 @@ class StreakArt extends StatelessWidget {
   }
 }
 
-/// A phone with a lock, inside softly breathing rings.
 class PrivacyArt extends StatelessWidget {
   const PrivacyArt({super.key, this.height = 150});
   final double height;
@@ -534,7 +512,6 @@ class PrivacyArt extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Two rings breathing out of step with each other.
               for (final (r, offset) in [(1.0, 0.0), (.72, .5)])
                 Container(
                   width: height * r * (.88 + .12 * _breath(t + offset)),
@@ -569,7 +546,6 @@ class PrivacyArt extends StatelessWidget {
   }
 }
 
-/// A notification bell that rings, settles, and rings again.
 class BellArt extends StatelessWidget {
   const BellArt({super.key, this.size = 120});
   final double size;
@@ -579,8 +555,6 @@ class BellArt extends StatelessWidget {
     return LoopingArt(
       period: const Duration(milliseconds: 2400),
       builder: (context, t, intro) {
-        // Ring during the first 40%: a swing that fades in and out smoothly,
-        // so the loop restarts from stillness.
         final ring = t < .4
             ? math.sin(t / .4 * 3 * _tau) * math.sin(t / .4 * math.pi)
             : 0.0;
@@ -620,7 +594,6 @@ class BellArt extends StatelessWidget {
   }
 }
 
-/// Bars bouncing in the flag colours with twinkling sparkles.
 class CelebrationArt extends StatelessWidget {
   const CelebrationArt({super.key, this.size = 150});
   final double size;
@@ -647,9 +620,8 @@ class _CelebrationPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    // Sparkles orbiting and twinkling. 15 sparkles with a 5-colour pattern
-    // turn a third of the way round per loop, so each loop ends exactly
-    // where the next begins.
+    // 15 sparkles turn a third of the way round per loop, so loops join
+    // seamlessly.
     for (var i = 0; i < 15; i++) {
       final a = (i / 15 + t / 3) * _tau;
       final r = size.width * (.28 + .2 * intro);

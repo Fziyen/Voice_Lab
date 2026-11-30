@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
-/// Samples a numeric readout at most twice a second, without pacing its source
-/// or any charts. Values are measured snapshots, never interpolated/averaged.
-/// Missing measurements may retain the last detected value for 1.5 seconds.
+/// Samples a readout at most twice a second without pacing its source. Values
+/// are snapshots, never averaged; a missing value may be held for 1.5 s.
 /// Disable [retainMissing] on Stop, source loss, clipping or context changes.
 class PacedReadout<T extends Object> extends StatefulWidget {
   const PacedReadout({

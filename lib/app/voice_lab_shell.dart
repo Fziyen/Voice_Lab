@@ -17,12 +17,11 @@ import '../features/live_analysis/live_analysis_screen.dart';
 import '../features/reference_samples/reference_samples_screen.dart';
 import '../features/reminders/reminder_service.dart';
 
-/// One navigation owner; the workspace retains its existing controller/state.
-/// Every destination change stops input. Home navigation never starts the mic.
+/// Root navigation. Every destination change stops the microphone; Home never
+/// starts it.
 ///
-/// Destinations: 0 Home · 1 Live · 2 History · 3 Settings.
-/// Live hosts the Live / Vowels / Pitch match modes of the analysis workspace
-/// (workspace 0 / 1 / 3); Settings is workspace 2 of the same screen.
+/// Destinations: 0 Home · 1 Live · 2 History · 3 Settings. Live and Settings
+/// are workspaces of the same analysis screen.
 class VoiceLabShell extends StatefulWidget {
   const VoiceLabShell({
     super.key,
@@ -288,13 +287,11 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     }
   }
 
-  /// Tapping a practice reminder opens Home, with its Start button (unless a
-  /// recording is open).
+  /// A reminder tap opens Home (unless a recording is open).
   void _openFromReminder() {
     if (mounted && !openingSession) select(_home);
   }
 
-  /// The reminder's *Start* button opens a new practice session.
   void _startFromReminder() {
     if (!mounted || openingSession) return;
     select(_home);

@@ -124,8 +124,7 @@ void main() {
         await tester.tap(find.text('Reading').last);
         await tester.pumpAndSettle();
         await shot(size.width < 500 ? 'phone-reading' : 'desktop-reading');
-        // Test-owned microphone adapter and explicitly synthetic PCM. No OS
-        // microphone is opened, and these values never ship as app content.
+        // Test-owned microphone adapter and synthetic PCM; no OS microphone.
         await tester.runAsync(c.start);
         await tester.runAsync(() async {
           capture.stream.add(tone(24000));

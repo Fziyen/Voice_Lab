@@ -67,8 +67,8 @@ typedef ReplayReader =
       double viewSeconds,
     );
 
-/// One player timeline for all replay panels. No capture adapter is reachable.
-/// Segments map via exact frame counts; analysis cells use recorded centres.
+/// One player timeline for every replay panel; segments map by exact frame
+/// counts.
 class SessionReplayController extends ChangeNotifier
     implements AnalysisViewSource {
   SessionReplayController(
@@ -136,8 +136,8 @@ class SessionReplayController extends ChangeNotifier
   static bool _covers(AnalysisFrame f, int at) =>
       (at - f.timestampUs).abs() <= f.hopSize * 1000000 ~/ f.analysisRate ~/ 2;
 
-  /// The frame at the playhead, found among the decoded frames (which run a
-  /// little ahead), so the readouts keep up between window reads.
+  /// The frame at the playhead, from the decoded frames (which run ahead), so
+  /// readouts keep up between reads.
   @override
   AnalysisFrame? get current {
     final w = window;
@@ -161,8 +161,7 @@ class SessionReplayController extends ChangeNotifier
     return f != null && _covers(f, positionUs) ? f : null;
   }
 
-  /// The graphed frames: the history window up to the playhead, never the
-  /// decoded frames ahead of it.
+  /// The graphed frames up to the playhead, never the ones decoded ahead.
   @override
   List<AnalysisFrame> get history => (window?.frames ?? const <AnalysisFrame>[])
       .where(
@@ -380,12 +379,9 @@ class SessionReplayController extends ChangeNotifier
     return end >= at + 500000 || end >= session.durationUs - 30000;
   }
 
-  /// Reads the window around the playhead. During playback ([force] false)
-  /// a read is skipped while the decoded frames still cover the playhead,
-  /// and a read that finishes after the playhead moved on is still used:
-  /// only a seek makes it stale. Before, every position tick made the
-  /// in-flight read stale, and on a phone, where a read takes longer than a
-  /// tick, no window was ever accepted and the graphs stayed blank.
+  /// Reads the window around the playhead. During playback a read is skipped
+  /// while the decoded frames still cover the playhead, and a late result is
+  /// still used; only a seek makes it stale.
   Future<void> refresh({bool force = true}) async {
     _revision++;
     if (_reading || _closed) return;

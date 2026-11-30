@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/design_tokens.dart';
 import 'home_tool_tile.dart';
 
-/// Tools as a grouped list on a single surface, with hairline dividers.
-/// Wide layouts (and normal text sizes) split the list into two groups.
+/// Tools as one grouped list; wide layouts split it into two columns.
 class ToolGrid extends StatelessWidget {
   const ToolGrid({super.key, required this.tiles});
   final List<(String, String, IconData, Color, VoidCallback?)> tiles;

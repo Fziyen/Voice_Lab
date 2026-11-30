@@ -7,9 +7,8 @@ import 'voice_dsp.dart';
 
 export 'src/pcm_wave_reader.dart';
 
-/// Explicit offline export. Runs synchronously except for streaming SHA-256.
-/// Creates a NEW output directory; never overwrites existing files or copies PCM.
-/// Failed runs retain a manifest with complete=false, never a success marker.
+/// Offline export into a new directory; never overwrites files or copies PCM.
+/// A failed run leaves a manifest with complete=false.
 Future<Map<String, Object?>> analyzeWave({
   required String inputPath,
   required String outputDirectory,

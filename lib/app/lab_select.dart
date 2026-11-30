@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'design_tokens.dart';
 
-/// EasyJSON-style select: an optional label above a bordered field with a
-/// chevron. The menu opens *below* the field at the field's width (the
-/// stock Material dropdown opens on top of it and covers nearby text), and the
-/// chosen option shows a check mark.
+/// Select field with an optional label. The menu opens below the field at its
+/// width (the stock dropdown covers nearby text) and checks the chosen option.
 class LabSelect<T> extends StatefulWidget {
   const LabSelect({
     super.key,
@@ -99,7 +97,6 @@ class _LabSelectState<T> extends State<LabSelect<T>> {
                       )
                     : null,
               ),
-              // Menu matches the field's width (minus check + padding).
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minWidth: constraints.maxWidth.isFinite

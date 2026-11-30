@@ -5,9 +5,8 @@ import 'package:flutter/services.dart';
 import '../../app/design_tokens.dart';
 import 'streak.dart';
 
-/// Flame button for the top-right of Home. Shows the current streak and
-/// opens the streak calendar, which grows out of the button and shrinks back
-/// into it when closed (tap anywhere else, or Back).
+/// Flame button with the streak count. Opens the streak calendar, which grows
+/// out of the button and shrinks back into it.
 class StreakButton extends StatefulWidget {
   const StreakButton({super.key, required this.stats});
   final StreakStats stats;
@@ -63,8 +62,7 @@ class _StreakButtonState extends State<StreakButton> {
     );
   }
 
-  /// The flame and count; also drawn inside the opening calendar so the
-  /// button visibly turns into it.
+  /// Also drawn inside the opening calendar, so the button turns into it.
   Widget _buttonContent(BuildContext context) {
     final theme = Theme.of(context), colors = theme.colorScheme;
     final s = widget.stats;
@@ -98,10 +96,7 @@ class _StreakButtonState extends State<StreakButton> {
   }
 }
 
-/// See-through route: the calendar floats over Home and tapping outside it
-/// pops the route. The open/close is a container transform: the button's
-/// own shape grows into the calendar panel (and back), so the calendar is
-/// revealed, never stretched.
+/// Transparent popup route; tapping outside closes it.
 class _StreakCalendarRoute extends PopupRoute<void> {
   _StreakCalendarRoute({
     required this.anchor,
@@ -131,11 +126,9 @@ class _StreakCalendarRoute extends PopupRoute<void> {
   ) {
     final size = MediaQuery.sizeOf(context);
     final width = math.min(340.0, size.width - 24);
-    // The panel's top-right corner sits on the button's top-right corner, so
-    // the button expands into it.
+    // The panel's top-right corner sits on the button's, so it expands from it.
     final right = (size.width - anchor.right).clamp(12.0, size.width - width);
     final local = Rect.fromLTWH(
-      // The button's position inside the panel.
       anchor.left - (size.width - right - width),
       0,
       anchor.width,
@@ -168,10 +161,8 @@ class _StreakCalendarRoute extends PopupRoute<void> {
   ) => child; // All motion happens in _ContainerTransform.
 }
 
-/// Morphs a shape from the button's rectangle [from] (in this widget's
-/// coordinates) into the full panel. The panel's content is laid out at full
-/// size the whole time and only fades in once there's room for it; the
-/// button's flame fades out as the shape grows. Reversed on close.
+/// Container transform from the button's rect [from] to the full panel. The
+/// content fades in once there's room; reversed on close.
 class _ContainerTransform extends StatelessWidget {
   const _ContainerTransform({
     required this.animation,
@@ -190,9 +181,6 @@ class _ContainerTransform extends StatelessWidget {
     final flame = FeatureColors.flame(context);
     final curve = CurvedAnimation(
       parent: animation,
-      // Opening: quick out of the button, long gentle settle. Closing: holds
-      // a moment while the content fades, then glides into the button and
-      // settles there.
       curve: Curves.easeInOutCubicEmphasized,
       reverseCurve: Curves.easeInOutCubic,
     );
@@ -206,8 +194,8 @@ class _ContainerTransform extends StatelessWidget {
       builder: (context, content) {
         final t = curve.value;
         final closing = animation.status == AnimationStatus.reverse;
-        // Content appears only once the panel is nearly full size, and goes
-        // first when closing, so the moving shape never cuts through it.
+        // Content shows only near full size, so the moving shape never cuts
+        // through it.
         final contentOpacity = closing
             ? ((t - .8) / .2).clamp(0.0, 1.0)
             : ((t - .72) / .26).clamp(0.0, 1.0);
@@ -222,7 +210,6 @@ class _ContainerTransform extends StatelessWidget {
           child: PhysicalShape(
             clipper: clipper,
             clipBehavior: Clip.antiAlias,
-            // A soft, wide shadow rather than a dark edge.
             elevation: 10 * t,
             shadowColor: Colors.black.withValues(alpha: .14),
             color: Color.lerp(buttonColor, colors.surface, t)!,
@@ -231,7 +218,6 @@ class _ContainerTransform extends StatelessWidget {
                 Opacity(
                   opacity: contentOpacity,
                   child: Transform.translate(
-                    // A short settle into place as it appears.
                     offset: Offset(0, 8 * (1 - contentOpacity)),
                     child: content,
                   ),

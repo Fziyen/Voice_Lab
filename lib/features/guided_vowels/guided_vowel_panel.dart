@@ -136,8 +136,7 @@ class _GuidedVowelPanelState extends State<GuidedVowelPanel> {
                   ).textTheme.labelMedium!.copyWith(color: colors.secondary),
                 ),
                 const SizedBox(height: 6),
-                // Fixed space for the longest state and counter, so the
-                // live check doesn't move everything below it.
+                // Fixed space for the longest state, so the page doesn't move.
                 StableAnalysisText(
                   gate.label,
                   sizingTexts: const [

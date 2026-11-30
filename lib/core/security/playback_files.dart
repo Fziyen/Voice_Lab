@@ -9,10 +9,8 @@ import '../../features/practice_sessions/streaming_session_writer.dart'
 import 'recording_vault.dart';
 import 'sealed_storage.dart';
 
-/// Temporary decrypted copies for the OS audio player, which can only play
-/// files. They live in the app's private cache, exist only while something
-/// is being listened to, are deleted when released, and the whole folder is
-/// cleared at every launch.
+/// Temporary decrypted copies for the OS audio player, in the app's private
+/// cache. Deleted when released, and cleared at every launch.
 class PlaybackFiles {
   PlaybackFiles({VaultKey? key, Future<Directory> Function()? directory})
     : _key = key,

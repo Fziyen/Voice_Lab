@@ -75,8 +75,7 @@ AnalysisFrame decodeAcoustic(Uint8List bytes) {
   );
 }
 
-/// Reanalyse the AUDIO at every native hop on an isolate. Display choices and
-/// display-dropped frames cannot affect final results. Progress is sample-derived.
+/// Analysis was cancelled; the recording is kept.
 class AnalysisCancelled implements Exception {
   @override
   String toString() =>
@@ -301,9 +300,8 @@ class ReplayWindow {
   final int waveStartUs, waveEndUs;
 }
 
-/// Frames decoded past the playhead, so playback keeps showing analysis
-/// while the next window is read (reading takes longer than a position tick
-/// on a phone).
+/// Frames decoded past the playhead, so analysis keeps showing while the
+/// next window is read.
 const replayLookaheadUs = 1500000;
 
 /// Binary search centres; only an eight-second graph window (plus

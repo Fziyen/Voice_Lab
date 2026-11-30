@@ -17,13 +17,11 @@ abstract final class ChartStyle {
   static const gridAlpha = .07, plotAlpha = .025;
   static const lineWidth = 3.0;
 
-  /// Pitch graphs: a dot per detected pitch joined by a thinner line, over
-  /// horizontal lines every [defaultGridStep] Hz (adjustable in Settings).
+  /// A dot per detected pitch, joined by a thinner line.
   static const dotRadius = 2.4, connectorWidth = 2.0;
   static const pitchGridAlpha = .13;
 
-  /// Hz and time labels inside pitch graphs: there if you look, never in
-  /// the way.
+  /// Labels inside pitch graphs: there if you look, never in the way.
   static const faintLabelAlpha = .32;
 
   /// Spectrogram labels sit on top of the colours, so slightly stronger.
@@ -56,11 +54,10 @@ abstract final class ChartStyle {
   }
 }
 
-/// Smooth live scrolling shared by the pitch and formant graphs: the view
-/// clock advances every display frame and is eased toward the newest analysed
-/// frame (shown ~70 ms behind so the line head is drawn), instead of jumping
-/// whenever a ~50 ms batch arrives. Replay, idle and reduced-motion views use
-/// the newest frame time (`viewClock.value == null`).
+/// Smooth live scrolling for the pitch and formant graphs: the view clock
+/// advances every frame, eased toward the newest frame (about 70 ms behind),
+/// instead of jumping with each ~50 ms batch. Replay, idle and reduced motion
+/// use the newest frame time.
 mixin LiveScrollClock<T extends StatefulWidget>
     on State<T>, SingleTickerProviderStateMixin<T> {
   AnalysisViewSource get clockSource;

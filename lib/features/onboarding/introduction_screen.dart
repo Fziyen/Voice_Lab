@@ -10,10 +10,8 @@ import '../reminders/reminder_service.dart';
 import '../reminders/reminders_screen.dart';
 import 'onboarding_art.dart';
 
-/// First-run introduction (also reopened from Settings):
-/// welcome → voice direction → three-page tour → privacy and microphone →
-/// reminders → all set. Nothing is saved until the last page, and the local
-/// audio agreement can't be skipped.
+/// First-run introduction, also reopened from Settings. Nothing is saved until
+/// the last page, and the local audio agreement can't be skipped.
 class IntroductionScreen extends StatefulWidget {
   const IntroductionScreen({
     super.key,
@@ -59,8 +57,8 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       : null;
   late Set<PracticeGoal> goals = widget.initial.practiceGoals.toSet();
 
-  /// The direction page's Continue button, brought into view once a
-  /// direction is chosen so nobody wonders how to go on.
+  /// Brought into view once a direction is chosen, so nobody wonders how to
+  /// go on.
   final _directionContinue = GlobalKey();
 
   void chooseDirection(VoiceGoal goal) {
@@ -70,8 +68,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       if (!mounted || target == null) return;
       Scrollable.ensureVisible(
         target,
-        // Scroll only as far as needed: the button ends at the bottom of the
-        // screen, with the optional choices still visible above it.
+        // Only as far as needed, keeping the optional choices visible.
         alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
@@ -81,7 +78,6 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
     });
   }
 
-  // Reminder choices.
   ReminderSettings? savedReminders;
   final Set<int> reminderTimes = {18 * 60};
   Set<int> reminderDays = {...allDays};
@@ -274,8 +270,6 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
     );
     await _loadReminders();
   }
-
-  // ── Layout ──────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -1023,7 +1017,6 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
   }
 }
 
-/// Segmented progress, one segment per page.
 class _Progress extends StatelessWidget {
   const _Progress({required this.step, required this.total});
   final int step, total;

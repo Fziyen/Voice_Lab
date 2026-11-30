@@ -125,8 +125,8 @@ class SessionRepository {
     return entries;
   }
 
-  /// Explicit recovery only: infer complete frames from OUR canonical WAV files,
-  /// truncate a torn channel frame and repair RIFF lengths. Never auto-save.
+  /// Explicit recovery only, never auto-saved: keeps every complete frame and
+  /// repairs interrupted segments.
   Future<PracticeSession> recover(String id) async {
     final original = await load(id);
     final dir = directory(id), parts = <File>[];
@@ -222,6 +222,5 @@ class SessionRepository {
   );
 }
 
-// No database dependency: one atomic manifest plus fixed-width, timestamp-sorted
-// acoustic and waveform sidecars per session; bounded random-access queries.
+// One atomic manifest plus fixed-width, timestamp-sorted sidecars per session.
 String sessionJson(Map<String, Object?> value) => jsonEncode(value);

@@ -96,9 +96,8 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
       destination = widget.workspaceDestination;
       expandedPitch = false;
     }
-    // Preferences can change elsewhere (introduction, personal goals,
-    // restore). Adopt them so a later toggle here cannot overwrite them with
-    // stale local copies.
+    // Preferences can change elsewhere; adopt them so a later toggle can't
+    // write back stale values.
     if (!identical(widget.preferences, oldWidget.preferences) &&
         widget.preferences.encode() != currentPreferences.encode()) {
       adoptPreferences(widget.preferences);
@@ -146,7 +145,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
   void chooseGoal(VoiceGoal value) {
     setState(() {
       voiceGoal = value;
-      // "Explore / choose my own" keeps whatever range is already set.
+      // Explore keeps the current range.
       if (value.lower != null) {
         goal = RangeValues(value.lower!, value.upper!);
       }
@@ -168,7 +167,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
       widget.onWorkspaceSelected?.call(value);
       return;
     }
-    // Changing tools is a capture boundary. Never restart on navigation.
+    // Changing tools stops the microphone; navigation never restarts it.
     unawaited(controller.stop());
     setState(() => destination = value);
   }
@@ -253,8 +252,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     ],
   );
 
-  /// Note name + where the pitch sits relative to the personal range.
-  /// Space is always reserved, so readouts never shift the layout.
+  /// Note name and position relative to the target range.
   Widget pitchContext(double? hz) {
     final colors = Theme.of(context).colorScheme;
     final g = goal;
@@ -271,8 +269,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     Widget row(String n, String? l, Color c) => Wrap(
       spacing: 8,
       runSpacing: 4,
-      // Each pill keeps the room of its widest value, so the row wraps
-      // the same way whichever note or label is showing.
+      // Each pill reserves its widest value, so the row always wraps the same way.
       children: [
         StableBox(
           sizing: const [StatusPill(label: 'A#4')],
@@ -292,9 +289,6 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
           ),
       ],
     );
-    // Space for the widest combination is always kept, so "In your range"
-    // fitting on one line and "Below your range" wrapping can't make the
-    // card jump.
     final pills = StableBox(
       sizing: [
         for (final l in [
@@ -384,7 +378,6 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
               controller: controller,
               goal: goal,
               showPitchBands: showPitchBands,
-              // Small graph: a line every 100 Hz keeps it uncluttered.
               gridStep: ChartStyle.compactGridStep,
               height: ChartStyle.height(constraints.maxWidth),
             ),
@@ -577,8 +570,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     ),
   ], 'match');
 
-  /// Live / Vowels / Pitch match share one microphone and dock. Switching is
-  /// a capture boundary like any other tool change.
+  /// Live, Vowels and Pitch match share one microphone; switching stops it.
   Widget modeSwitch() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
     child: Center(
@@ -820,7 +812,6 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
           ],
         ),
       ),
-      // Edge to edge: every pixel of width goes to the graph.
       Expanded(
         child: LayoutBuilder(
           builder: (context, constraints) => AnalysisChart(
@@ -847,8 +838,6 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     ],
   );
 
-  /// The spectrogram filling the screen, edge to edge, with the
-  /// microphone controls still at the bottom.
   Widget expandedSpectrogramView() => Column(
     children: [
       Padding(
@@ -1055,8 +1044,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
               : content,
         ),
       );
-      // Expansion is a view change, not a route or audio-session boundary.
-      // Keep vowel selection and scroll state mounted behind the graph.
+      // Expanding is a view change: vowel selection and scroll state stay mounted.
       return PopScope(
         canPop: !expandedPitch,
         onPopInvokedWithResult: (didPop, _) {

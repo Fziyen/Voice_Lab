@@ -44,8 +44,8 @@ abstract interface class ReferenceSampleStore {
   Future<ReferenceFiles> readFiles(String id);
 }
 
-/// Explicit Save only. Transaction staging is not exposed as a finished sample.
-/// root injection keeps tests in temporary folders; no audio in preferences.
+/// Writes only on explicit Save; staging is never exposed as a finished
+/// sample.
 class LocalReferenceSampleStore implements ReferenceSampleStore {
   LocalReferenceSampleStore({Future<Directory> Function()? directory})
     : _directory = directory ?? _defaultDirectory;

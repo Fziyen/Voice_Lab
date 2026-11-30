@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-/// Equal-temperament helpers for a descriptive pitch-matching exercise.
-/// Targets stay inside the native 65–600 Hz analysis range.
+/// Equal-temperament helpers; targets stay inside the 65–600 Hz analysis
+/// range.
 abstract final class PitchNotes {
   static const minHz = 65.0, maxHz = 600.0;
   static const _names = [

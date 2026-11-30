@@ -1,5 +1,5 @@
-// Optional rendered layout preview. No microphone, fake readings or persistence.
-// See docs/ui-design.md. Uses fonts from the developer's installed Flutter SDK.
+// Rendered layout previews with fonts from the installed Flutter SDK; no
+// microphone or persistence.
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';

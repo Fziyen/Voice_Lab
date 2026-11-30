@@ -134,7 +134,6 @@ class _ChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Every graph uses every pixel: labels are drawn inside the plot.
     final area = Offset.zero & size;
     if (area.width <= 0 || area.height <= 0) return;
     final plot = RRect.fromRectAndRadius(
@@ -166,9 +165,8 @@ class _ChartPainter extends CustomPainter {
     canvas.clipRRect(plot);
     if (spectrogram) {
       final paint = Paint();
-      // At ~50 frames/s, draw at most one column per 2 px: every Nth frame
-      // chosen by timestamp, so the same columns (and formant dots) stay
-      // put as the spectrogram scrolls rather than flickering.
+      // At most one column per 2 px, every Nth frame by timestamp, so columns
+      // stay put instead of flickering as it scrolls.
       const hopUs = frameHopUs;
       final every = frameStride(hopUs / spanUs * area.width, 2);
       final drawn = <int>[
@@ -218,14 +216,11 @@ class _ChartPainter extends CustomPainter {
         }
       }
     } else {
-      // Band names and the target caption, kept clear of the Hz and time
-      // labels.
       final reserved = <Rect>[];
       if (showPitchBands) {
         for (final band in PitchBand.values) {
-          // Practice categories move the inner boundaries, but the outer
-          // bands still stop: very low isn't "more masculine" and very high
-          // isn't "more feminine", it's just outside the usual ranges.
+          // The outer bands stop: very low isn't "more masculine" and very high
+          // isn't "more feminine".
           final p = pitchPartition;
           final bandLow = p == null
               ? band.lower
@@ -248,8 +243,7 @@ class _ChartPainter extends CustomPainter {
                   .tone(colors)
                   .withValues(alpha: expanded ? .25 : .12),
           );
-          // Put the label in the largest uncovered part of the guide, so the
-          // personal target remains distinct instead of hiding another label.
+          // Label in the largest part of the band not covered by the target.
           var low = bandLow, high = math.min(bandHigh, maxPitch);
           if (low >= high) continue;
           if (goal != null && goal!.start < high && goal!.end > low) {
@@ -301,7 +295,6 @@ class _ChartPainter extends CustomPainter {
           reserved.add((at & caption.size).inflate(3));
         }
       }
-      // Grid behind the voice: a line every [gridStep] Hz.
       final grid = Paint()
         ..color = colors.onSurface.withValues(alpha: ChartStyle.pitchGridAlpha)
         ..strokeWidth = 1;
@@ -309,7 +302,7 @@ class _ChartPainter extends CustomPainter {
         final py = y(tick.toDouble());
         canvas.drawLine(Offset(area.left, py), Offset(area.right, py), grid);
       }
-      // Faint labels go under the voice, so the line and dots always win.
+      // Labels go under the trace, so the line always wins.
       _pitchOverlay(canvas, area, now, spanUs.toDouble(), y, reserved);
       final trace = controller.pitchTrace;
       final path = pitchTracePath(trace, x, y);
@@ -325,10 +318,7 @@ class _ChartPainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round
           ..isAntiAlias = true,
       );
-      // A dot for each detected pitch, joined by the line. When frames are
-      // closer than a dot apart only every Nth frame gets one, chosen by
-      // its timestamp (not its position on screen), so each moment keeps
-      // its dot as the graph scrolls instead of dots hopping around.
+      // Dots on every Nth frame by timestamp, so they don't hop as it scrolls.
       final r = expanded ? ChartStyle.dotRadius + .8 : ChartStyle.dotRadius;
       final dot = Paint()..color = colors.primary;
       for (final point in pitchDotPoints(
@@ -353,7 +343,6 @@ class _ChartPainter extends CustomPainter {
         canvas.drawCircle(head, 4, Paint()..color = colors.primary);
       }
       if (controller.timelineUs != null) {
-        // Replay cursor.
         canvas.drawLine(
           Offset(area.right - 1, area.top),
           Offset(area.right - 1, area.bottom),
@@ -368,7 +357,6 @@ class _ChartPainter extends CustomPainter {
       _emptyCaptions(canvas, area, frames.isEmpty);
       return;
     }
-    // Evenly spaced ticks on the spectrogram, as dense as the height allows.
     final gap = text('5000 Hz').height + 10;
     final ticks = ChartStyle.ticks(0, 5000, area.height, gap, [
       1000,
@@ -394,8 +382,7 @@ class _ChartPainter extends CustomPainter {
       );
     }
     canvas.restore();
-    // Inside the plot like the pitch graph's, but over the colours (they
-    // would be hidden beneath), so a little less faint.
+    // Over the colours (they'd be hidden underneath), so a little less faint.
     paintInsideLabels(
       canvas,
       area,
@@ -408,21 +395,18 @@ class _ChartPainter extends CustomPainter {
         ),
       ),
       scaler: scaler,
-      // The top edge (5000 Hz) needs no number.
       unlabelled: const {5000},
     );
     _emptyCaptions(canvas, area, frames.isEmpty);
   }
 
-  /// Grid lines every [gridStep] Hz across the pitch axis.
   List<int> get _pitchTicks {
     final first = (65 / gridStep).ceil() * gridStep;
     return [for (var v = first; v <= maxPitch; v += gridStep) v];
   }
 
-  /// Hz labels on the grid lines and the time markers: plain, barely
-  /// visible text inside the plot, drawn beneath the pitch line and never on
-  /// top of the band names or each other.
+  /// Faint Hz and time labels inside the plot, under the trace, never
+  /// overlapping.
   void _pitchOverlay(
     Canvas canvas,
     Rect area,
@@ -448,7 +432,6 @@ class _ChartPainter extends CustomPainter {
     final ticks = _pitchTicks;
     final labelHeight = text('450 Hz').height;
     final pxPerStep = gridStep / (maxPitch - 65) * area.height;
-    // Label every line if there's room, otherwise every 2nd, 4th…
     var every = 1;
     while (pxPerStep * every < labelHeight + 6) {
       every *= 2;
@@ -457,7 +440,6 @@ class _ChartPainter extends CustomPainter {
       if ((tick ~/ gridStep) % every != 0) continue;
       final py = y(tick.toDouble());
       final caption = text('$tick Hz');
-      // Just above its line, or just below when the line hugs the top.
       var top = py - caption.height - 2;
       if (top < area.top + 2) top = py + 2;
       if (top + caption.height > area.bottom - 2) continue;
@@ -468,7 +450,6 @@ class _ChartPainter extends CustomPainter {
         caption.width + 6,
         caption.height + 2,
       );
-      // Never stack one label on another.
       if (taken.any((r) => r.overlaps(box))) continue;
       tag(caption, at);
     }

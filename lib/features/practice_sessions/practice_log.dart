@@ -2,9 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// One finished practice recording: when it started and how long it was.
-/// Holds no audio or measurements, only what the streak and weekly minutes
-/// need, so practice counts even when a recording is discarded.
+/// A finished practice recording's start and length, for the streak and
+/// weekly minutes; no audio or measurements.
 class PracticeRecord {
   const PracticeRecord(this.id, this.created, this.durationUs);
   final String id;
@@ -25,7 +24,6 @@ class PracticeLog {
   /// Completes once every write started so far has finished (or failed).
   static Future<void> get idle => _pending.catchError((Object _) {});
 
-  /// Whether any practice was recorded on [now]'s calendar day.
   Future<bool> practisedOn(DateTime now) async {
     await idle;
     return (await load()).any((e) {

@@ -385,8 +385,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     );
   }
 
-  /// Recording view. When pitch is shown it fills the whole area (like the
-  /// expanded Live graph); any other graphs follow below on scroll.
+  /// Recording view: pitch fills the area; other graphs follow below.
   Widget _graphsView(PracticeSessionController c, PracticePreferences p) {
     final mask = graphMask(mode, p.liveMask);
     final theme = Theme.of(context);
@@ -454,8 +453,6 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
               height: box.maxHeight.isFinite && box.maxHeight > 320
                   ? box.maxHeight
                   : 320,
-              // The pitch graph runs edge to edge; only the text around it
-              // keeps a margin.
               child: Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Column(

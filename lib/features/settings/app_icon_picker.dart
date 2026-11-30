@@ -5,7 +5,6 @@ import '../../app/design_tokens.dart';
 import '../../app/lab_select.dart';
 import '../../core/platform/app_icon_service.dart';
 
-/// Three tappable icon previews; the selected one has a ring.
 class AppIconPicker extends StatefulWidget {
   const AppIconPicker({super.key, this.service});
 
@@ -73,8 +72,6 @@ class _AppIconPickerState extends State<AppIconPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // A dropdown like the other settings: the chosen icon is shown in
-        // the field; open it to pick another.
         LabSelect<AppIcon>(
           label: 'App icon',
           semanticLabel: 'App icon',

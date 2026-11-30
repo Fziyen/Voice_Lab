@@ -5,8 +5,8 @@ import 'practice_session_controller.dart';
 import 'session_graphs.dart';
 import 'session_models.dart';
 
-/// Recording transport only. Changing signal estimates never adds or removes
-/// rows; the passage and graphs retain their space while the microphone runs.
+/// Recording transport. Rows never appear or disappear while recording, so the
+/// passage and graphs keep their space.
 class PracticeRecordingControls extends StatelessWidget {
   const PracticeRecordingControls({
     super.key,

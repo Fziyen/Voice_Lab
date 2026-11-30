@@ -17,10 +17,8 @@ const frameHopUs = 20000;
 int frameStride(double pxPerHop, double minGapPx) =>
     pxPerHop <= 0 ? 1 : (minGapPx / pxPerHop).ceil().clamp(1, 1000);
 
-/// Whether the frame at [timestampUs] is one of the drawn ones. Chosen by
-/// time, not by screen position, so the same moments keep their marks as a
-/// graph scrolls (choosing by position made dots and spectrogram columns
-/// hop around).
+/// Chosen by time, not screen position, so marks don't hop as a graph
+/// scrolls.
 bool isStrideFrame(int timestampUs, int stride) =>
     (timestampUs ~/ frameHopUs) % stride == 0;
 

@@ -14,15 +14,14 @@ abstract interface class LocalPlaybackService {
   Future<void> dispose();
 }
 
-/// Saved local WAVs only. No URL/asset source. A sealed (encrypted) WAV is
-/// played from a temporary decrypted copy that is deleted on stop/dispose.
+/// Plays saved local WAVs. Sealed ones play from a temporary decrypted copy,
+/// deleted on stop or dispose.
 class AudioplayersLocalPlayback implements LocalPlaybackService {
   AudioPlayer? _player;
   StreamSubscription<PlayerState>? _awake;
   AudioPlayer get _audio => _player ??= _create();
   AudioPlayer _create() {
     final p = AudioPlayer();
-    // Listening to a recording keeps the screen on while it plays.
     _awake = ScreenAwake.whilePlaying(p);
     return p;
   }

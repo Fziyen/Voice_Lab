@@ -3,9 +3,8 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'package:voice_vault/voice_vault.dart';
 
-/// Storage helpers for recordings. Everything new is written sealed
-/// (encrypted); readers also accept the plain files of older versions until
-/// they are migrated.
+/// Recording storage. New files are always sealed; readers also accept older
+/// plain files until they're migrated.
 
 /// A stored file's bytes, decrypted (or a legacy plain file as it is).
 Uint8List readStoredBytesSync(String path, VaultKey key) {
@@ -126,8 +125,7 @@ class SegmentAudio {
     );
   }
 
-  /// The next [maxFrames] frames as mono floats (channel mean), like
-  /// `PcmWaveReader.readMono`.
+  /// The next [maxFrames] frames as mono floats (channel mean).
   Float32List readMono(int maxFrames) {
     final bytes = readPcm(framesRead, maxFrames);
     final count = bytes.length ~/ (channels * 2);

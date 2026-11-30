@@ -317,9 +317,8 @@ class VoiceSettingsScreen extends StatelessWidget {
           Theme(
             data: theme.copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
-              // Its own storage key: without one its open/closed state was
-              // saved under the page's scroll key and read back as a scroll
-              // offset, crashing Settings when the page was rebuilt.
+              // Its own storage key: otherwise its open/closed state collides with the
+              // page's scroll position and crashes Settings on rebuild.
               key: const PageStorageKey('settings-technical-details'),
               leading: const Icon(Icons.code_rounded),
               title: const Text('Technical details'),

@@ -134,8 +134,7 @@ class ResonanceMeter extends StatelessWidget {
                   constraints: BoxConstraints(maxWidth: box.maxWidth),
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 4),
-                    // Every possible message reserves the same space, so a
-                    // longer one never wraps differently and moves the page.
+                    // Every message reserves the same space, so the page never moves.
                     child: StableAnalysisText(
                       description,
                       sizingTexts: [

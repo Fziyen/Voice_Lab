@@ -72,7 +72,6 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final tone = color ?? colors.onSurfaceVariant;
-    // Badge: hairline border, small corners (EasyJSON "Local models" chip).
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color == null
@@ -212,8 +211,7 @@ class AboutButton extends StatelessWidget {
   );
 }
 
-/// Destructive confirmation (delete / discard): red fill, like EasyJSON's
-/// `destructive` button variant.
+/// Destructive confirmation (delete, discard): red fill.
 ButtonStyle destructiveButtonStyle(BuildContext context) {
   final colors = Theme.of(context).colorScheme;
   return FilledButton.styleFrom(

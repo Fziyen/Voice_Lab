@@ -120,7 +120,7 @@ void main() {
           expect(find.textContaining('599.9'), findsNothing);
           source.publish(testFrame());
           await tester.pump();
-          // Live no longer has the measurement snapshot button; practice does.
+          // Only practice has the measurement snapshot button.
           expect(
             find.text('Inspect measurements'),
             practice ? findsOneWidget : findsNothing,

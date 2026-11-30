@@ -4,8 +4,7 @@ import 'analysis_view_source.dart';
 import 'chart_labels.dart';
 import 'live_scroll_clock.dart';
 
-/// Native formant history only. Gaps/unavailable estimates never interpolate.
-/// Three labelled tracks with distinct dash patterns; no resonance score.
+/// F1–F3 history. Gaps are never interpolated.
 class FormantHistoryChart extends StatefulWidget {
   const FormantHistoryChart({
     super.key,
@@ -120,8 +119,7 @@ class _FormantPainter extends CustomPainter {
   )..layout();
   @override
   void paint(Canvas canvas, Size size) {
-    // Every pixel is plot: Hz and time labels are drawn faintly inside it,
-    // beneath the formant tracks, as on the pitch graph.
+    // Labels go inside the plot, under the tracks.
     final area = Offset.zero & size;
     if (area.width <= 0 || area.height <= 0) return;
     double y(double hz) => area.bottom - hz / 5000 * area.height;
@@ -168,7 +166,6 @@ class _FormantPainter extends CustomPainter {
         color: colors.onSurface.withValues(alpha: ChartStyle.faintLabelAlpha),
       ),
       scaler: scaler,
-      // The top edge (5000 Hz) needs no number.
       unlabelled: const {5000},
     );
     canvas.save();

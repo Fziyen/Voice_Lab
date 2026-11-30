@@ -10,16 +10,14 @@ import 'package:timezone/timezone.dart' as tz;
 import '../practice_sessions/practice_log.dart';
 import 'reminder_models.dart';
 
-/// What the user did with a reminder.
 enum ReminderAction {
-  /// Tapped the notification itself: opens Practice.
+  /// Tapped the notification itself: opens Home.
   open,
 
-  /// The *Start* button: opens a new practice session.
+  /// The Start button: opens a new practice session.
   start,
 
-  /// The *Remind me later* button: shows it again after the snooze time,
-  /// without opening the app.
+  /// Remind me later: shows it again after the snooze time, without opening the app.
   snooze,
 }
 
@@ -27,24 +25,18 @@ class ReminderResponse {
   const ReminderResponse(this.action, this.body);
   final ReminderAction action;
 
-  /// The reminder's message, reused for the snoozed reminder.
   final String body;
 }
 
-/// What the app needs from the system's notifications. Swapped for a fake in
-/// tests.
 abstract class ReminderNotifier {
-  /// Whether this platform can schedule reminders at all.
   bool get supported;
 
-  /// Sets up the plugin. [onResponse] runs when the user taps a reminder or
-  /// one of its buttons while the app is running. Returns what launched the
-  /// app, if it was a reminder.
+  /// [onResponse] runs on taps while the app is running. Returns the reminder
+  /// that launched the app, if any.
   Future<ReminderResponse?> initialize(
     void Function(ReminderResponse) onResponse,
   );
 
-  /// Asks the system for permission. Returns whether it was granted.
   Future<bool> requestPermission();
 
   /// Null when the platform can't say.
@@ -60,8 +52,7 @@ abstract class ReminderNotifier {
   Future<void> showTest(String body);
 }
 
-/// Runs in a background isolate when *Remind me later* is pressed while the
-/// app isn't open (Android and iPhone). Must be a top-level function.
+/// Handles Remind me later in a background isolate. Must be top-level.
 @pragma('vm:entry-point')
 Future<void> reminderActionInBackground(NotificationResponse response) async {
   final r = LocalReminderNotifier.decode(response);
@@ -76,7 +67,6 @@ Future<void> reminderActionInBackground(NotificationResponse response) async {
   }
 }
 
-/// Keeps the scheduled notifications in step with the saved settings.
 class Reminders {
   Reminders({
     ReminderNotifier? notifier,
@@ -88,23 +78,21 @@ class Reminders {
        practisedOn = practisedOn ?? PracticeLog().practisedOn,
        clock = clock ?? DateTime.now;
 
-  /// The app-wide instance. [start] is called from `main`; until then
-  /// [refresh] does nothing, so widget tests never touch the plugin.
+  /// Until [start] runs, [refresh] does nothing, so widget tests never touch
+  /// the plugin.
   static Reminders instance = Reminders();
 
   static const key = 'voice_lab.reminders.v1';
   final ReminderNotifier notifier;
 
-  /// Whether any practice was recorded on that calendar day.
   final Future<bool> Function(DateTime now) practisedOn;
   final Future<String?> Function()? read;
   final Future<void> Function(String)? write;
   final DateTime Function() clock;
 
-  /// Bumped when the user taps a reminder; the shell opens Practice.
+  /// Bumped on a reminder tap; the shell opens Home.
   final ValueNotifier<int> taps = ValueNotifier(0);
 
-  /// Bumped when the user presses *Start*; the shell opens a session.
   final ValueNotifier<int> starts = ValueNotifier(0);
   ReminderAction? _launch;
   bool _started = false;
@@ -112,8 +100,7 @@ class Reminders {
 
   bool get started => _started;
 
-  /// Reads (and clears) how a reminder launched the app: [ReminderAction.open]
-  /// or [ReminderAction.start], or null.
+  /// Reads and clears how a reminder launched the app.
   ReminderAction? consumeLaunchAction() {
     final value = _launch;
     _launch = null;
@@ -131,8 +118,7 @@ class Reminders {
     }
   }
 
-  /// Shows [body] again after the snooze time chosen in settings.
-  /// Never throws.
+  /// Shows [body] again after the snooze time. Never throws.
   Future<void> snooze(String body) async {
     try {
       final settings = await load();
@@ -181,9 +167,8 @@ class Reminders {
     await refresh();
   }
 
-  /// Rebuilds the schedule from the saved settings and today's practice.
-  /// Runs on start, on resume, after practice and after every change.
-  /// Calls are serialised; failures are logged, never thrown.
+  /// Rebuilds the schedule from the settings and today's practice. Calls are
+  /// serialised; failures are logged, never thrown.
   Future<void> refresh() {
     if (!_started) return Future.value();
     final next = _pending.catchError((Object _) {}).then((_) async {
@@ -207,8 +192,7 @@ class Reminders {
   }
 }
 
-/// flutter_local_notifications on Android, iOS and macOS. Reminders repeat
-/// weekly, so they keep working even if the app isn't opened for a while.
+/// Weekly repeats keep working even if the app isn't opened for a while.
 class LocalReminderNotifier implements ReminderNotifier {
   final _plugin = FlutterLocalNotificationsPlugin();
   static const _payload = 'practice';
@@ -241,7 +225,6 @@ class LocalReminderNotifier implements ReminderNotifier {
   /// The message travels in the payload so a snooze can repeat it.
   static String _encode(String body) => '$_payload\n$body';
 
-  /// Null for notifications that aren't practice reminders.
   static ReminderResponse? decode(NotificationResponse r) {
     final payload = r.payload;
     if (payload == null || !payload.startsWith(_payload)) return null;
@@ -306,8 +289,7 @@ class LocalReminderNotifier implements ReminderNotifier {
         : null;
   }
 
-  /// Uses the device's current time zone so a reminder at 18:00 stays at
-  /// 18:00 local time after travelling.
+  /// Follows the device time zone, so 18:00 stays 18:00 local time.
   Future<void> _syncTimeZone() async {
     try {
       final name = (await FlutterTimezone.getLocalTimezone()).identifier;
@@ -400,8 +382,7 @@ class LocalReminderNotifier implements ReminderNotifier {
           p.minute,
         ),
         notificationDetails: _details,
-        // Inexact: no exact-alarm permission, kinder to the battery. Android
-        // may deliver a few minutes late.
+        // Inexact: no exact-alarm permission; may arrive a few minutes late.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
         title: 'Voice Lab',

@@ -463,8 +463,6 @@ void main() {
     'replay keeps showing analysis when reading is slower than playback',
     () async {
       // On a phone a window read takes longer than the 100 ms position tick.
-      // Every read used to go stale before it finished, so the graphs stayed
-      // blank for most of the recording.
       final player = FakeSessionPlayer(),
           s = metadata(
             segments: const [SessionSegment('part-000000.wav', 480000)],

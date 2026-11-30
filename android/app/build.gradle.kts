@@ -4,14 +4,11 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("kotlin-android")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Release signing: android/key.properties (never committed) points at your
-// upload keystore. See docs/RELEASING.md. Without it, release builds fall
-// back to the debug key so `flutter run --release` still works locally, but
-// such builds cannot be uploaded to Google Play.
+// Release builds are signed with the upload key in android/key.properties
+// (git-ignored); without it they fall back to the debug key.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKey = keystorePropertiesFile.exists()
@@ -25,7 +22,7 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
-        // Needed by flutter_local_notifications (java.time on older Android).
+        // flutter_local_notifications needs java.time on older Android.
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -37,8 +34,6 @@ android {
 
     defaultConfig {
         applicationId = "app.voicelab.trainer"
-        // Android 7.0+. Google Play requires targeting a recent API level
-        // (Flutter's default is the latest stable SDK, currently 36).
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

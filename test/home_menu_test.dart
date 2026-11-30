@@ -367,7 +367,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The streak isn't on the page any more; the flame shows the count.
+    // The streak shows on the flame, not on the page.
     expect(find.textContaining('3-day streak'), findsNothing);
     expect(find.text('3'), findsOneWidget);
     await tester.tap(find.byTooltip('Practice streak'));

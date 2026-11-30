@@ -206,7 +206,6 @@ class SessionGraphs extends StatelessWidget {
   );
 }
 
-/// The small "expand" icon in a graph card's heading.
 class ExpandGraphButton extends StatelessWidget {
   const ExpandGraphButton({
     super.key,
@@ -223,9 +222,8 @@ class ExpandGraphButton extends StatelessWidget {
   );
 }
 
-/// Shows one graph on its own page, filling the screen edge to edge.
-/// It's a view on the same source, so recording or playback carries on
-/// underneath; Back (or the exit button) returns to the session.
+/// Shows one graph full screen. It's a view on the same source, so recording
+/// or playback carries on underneath.
 Future<void> openFullScreenGraph(
   BuildContext context, {
   required String title,
@@ -412,9 +410,8 @@ class GraphToggles extends StatelessWidget {
   );
 }
 
-/// Pitch graph that fills all the space it is given, like the expanded Live
-/// graph: a one-line readout on top, then the chart using every remaining
-/// pixel. Used while recording a practice session.
+/// Pitch graph filling all the space it's given: a one-line readout, then the
+/// chart. Used while recording.
 class PitchFullView extends StatelessWidget {
   const PitchFullView({
     super.key,
@@ -494,7 +491,6 @@ class PitchFullView extends StatelessWidget {
                       ],
                     ),
                   ),
-                  // Hides the toolbar and controls for an even bigger graph.
                   ExpandGraphButton(
                     tooltip: 'Expand pitch graph',
                     onPressed: () => openFullScreenPitch(

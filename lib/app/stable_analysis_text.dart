@@ -3,9 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-/// Reserves the largest text layout in a known set of readout states.
-/// Reservation responds to width, theme and text scaling, not incoming audio.
-/// Only the current text is rendered/exposed to accessibility services.
+/// Reserves the largest layout among known readout texts, so a changing
+/// readout never resizes its surroundings. Only the current text is shown and
+/// announced.
 class StableAnalysisText extends StatefulWidget {
   const StableAnalysisText(
     this.text, {
@@ -83,10 +83,9 @@ class _StableAnalysisTextState extends State<StableAnalysisText> {
   );
 }
 
-/// Keeps the space of the largest of [sizing] (laid out invisibly), so a
-/// [child] whose content changes (chips, rows of values) never changes the
-/// height of what's around it. Use for anything that isn't plain text;
-/// for text, use [StableAnalysisText].
+/// Keeps the space of the largest of [sizing], laid out invisibly, so a
+/// changing [child] never moves what's around it. For plain text use
+/// [StableAnalysisText].
 class StableBox extends StatelessWidget {
   const StableBox({
     super.key,

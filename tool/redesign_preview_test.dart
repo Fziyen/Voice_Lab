@@ -1,6 +1,6 @@
-// Mic-off renders of the reworked navigation, Pitch match and
-// History/progress. History uses clearly synthetic in-memory summaries only.
-// Run: VOICE_LAB_FONT_DIR=<flutter>/bin/cache/artifacts/material_fonts \
+// Store screenshots and previews rendered from the real app with a synthetic
+// voice. Run:
+// VOICE_LAB_FONT_DIR=<flutter>/bin/cache/artifacts/material_fonts \
 //   flutter test tool/redesign_preview_test.dart
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -454,7 +454,6 @@ Future<void> renderStoreSet(
       });
     }
 
-    // App destinations.
     final capture = FakeCapture();
     final controller = LiveAnalysisController(
       capture,

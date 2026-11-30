@@ -100,8 +100,7 @@ static double yin_depth(vd_state *s,int lag) {
   return denom>1e-12?fmax(0,b-(a-c)*(a-c)/(8*denom)):b;
 }
 static float pitch(vd_state *s, float *periodicity) {
-  /* Include both neighbours of the lowest-frequency trough. The previous
-   * truncated search extrapolated a descending edge into out-of-range pitch. */
+  /* Include both neighbours of the lowest-frequency trough. */
   int maxlag=(int)ceil(s->arate/65.0), minlag=s->arate/600;
   int last=maxlag+1, n=s->frame-last;
   double sum=0;
@@ -263,11 +262,9 @@ static int lpc_roots(const double *a, int p, vd_cpx *roots) {
   for (int j=0;j<p;++j) if (!laguerre(c,p,&roots[j])) return 0;
   return p;
 }
-/* Autocorrelation LPC; formants from the LPC poles (Experimental note kept
- * in docs). The envelope and its peaks are still computed for diagnostics.
- * Experimental: order depends on analysis rate; 50Hz pre-emphasis; Hamming.
- * Reject low prediction residual, weak/broad peaks, implausible triples.
- * Grid bandwidth is an envelope estimate, not a fitted pole bandwidth. */
+/* Autocorrelation LPC (50 Hz pre-emphasis, Hamming window); formants come
+ * from the poles. Low residual, weak or broad peaks and implausible triples
+ * are rejected. The envelope and its peaks are kept for diagnostics. */
 static int formants(vd_state *s, vd_result *r) {
   /* Automatic order follows the measured pitch, not any assumption about the
    * speaker: above 160 Hz the harmonics are sparse enough that the usual

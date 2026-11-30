@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'design_tokens.dart';
 
-/// The Voice Lab logo: seven sound-wave bars in the transgender pride flag
-/// colours (white centre, then pink, then blue), on the dark ink tile.
-/// Matches `tool/icon/generate_icons.py`, which draws the app icons.
+/// The Voice Lab logo: seven bars in trans-flag colours on the ink tile.
+/// Matches tool/icon/generate_icons.py.
 class VoiceLabMark extends StatelessWidget {
   const VoiceLabMark({super.key, this.size = 30});
   final double size;

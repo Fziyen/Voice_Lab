@@ -29,7 +29,6 @@ Widget _page(List<Widget> children) => SingleChildScrollView(
   ),
 );
 
-/// Settings → Practice reminders.
 class RemindersScreen extends StatefulWidget {
   const RemindersScreen({super.key, this.reminders});
 
@@ -454,7 +453,6 @@ class _ReminderTile extends StatelessWidget {
   }
 }
 
-/// Seven toggle chips plus Every day / Weekdays / Weekends shortcuts.
 class DayPicker extends StatelessWidget {
   const DayPicker({super.key, required this.days, required this.onChanged});
   final Set<int> days;
@@ -553,7 +551,6 @@ class _EditResult {
   final bool deleted;
 }
 
-/// Add or change one reminder: time, days and an optional message.
 class ReminderEditorScreen extends StatefulWidget {
   const ReminderEditorScreen({
     super.key,
@@ -684,8 +681,6 @@ class _ReminderEditorScreenState extends State<ReminderEditorScreen> {
   }
 }
 
-/// Adds a reminder every N minutes between two times, e.g. every two hours
-/// from 9:00 to 21:00.
 class AddSeveralScreen extends StatefulWidget {
   const AddSeveralScreen({super.key, required this.room});
   final int room;

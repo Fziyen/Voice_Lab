@@ -43,7 +43,6 @@ void main() {
     final t = VoiceLabTheme.dark;
     expect(t.brightness, Brightness.dark);
     expect(t.scaffoldBackgroundColor, isNot(const Color(0xff000000)));
-    // Darker than the previous Primer default (#0d1117).
     expect(
       t.scaffoldBackgroundColor.computeLuminance(),
       lessThan(const Color(0xff0d1117).computeLuminance()),

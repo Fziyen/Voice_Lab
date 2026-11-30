@@ -68,7 +68,7 @@ void main() {
           preferences: const VoicePreferences().withAudioConsent(
             DateTime.utc(2026, 10, 19),
           ),
-          // The old opt-out no longer turns it off.
+          // The legacy opt-out has no effect.
           practicePreferences: PracticePreferences(write: (_) async {})
             ..keepAwake = false,
           defaultText: 'Rainbow',

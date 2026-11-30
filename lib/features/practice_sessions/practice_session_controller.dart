@@ -20,8 +20,8 @@ enum PracticeState {
   closed,
 }
 
-/// Owns input + disk + DSP independently of whichever view is visible. Display
-/// mode never participates in this state machine. Operations share one future.
+/// Owns the microphone, disk and analysis of a practice session, independent
+/// of the visible view. Operations share one future.
 class PracticeSessionController extends ChangeNotifier {
   PracticeSessionController(
     AudioCaptureService capture,
@@ -204,10 +204,9 @@ class PracticeSessionController extends ChangeNotifier {
       });
   Future<void> retryAnalysis() => _own(_analyze);
 
-  /// Makes a session from the WAV file at [path]: converts it into the same
-  /// encrypted storage a recording uses, then analyses it. The result opens
-  /// like a finished recording (review, replay, Save, export). The source
-  /// file is never changed; on failure or Cancel nothing is kept.
+  /// Converts the WAV at [path] into the same encrypted storage a recording
+  /// uses, then analyses it. The source file is never changed; on failure or
+  /// Cancel nothing is kept.
   Future<void> importWav(String path, {required String name}) => _own(() async {
     if (state != PracticeState.ready || session != null) return;
     state = PracticeState.finalizing;

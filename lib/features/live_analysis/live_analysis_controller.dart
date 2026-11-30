@@ -23,8 +23,7 @@ class LiveAnalysisController extends ChangeNotifier
        _clockUs = clockUs;
   final AudioCaptureService capture;
   final ProcessorFactory _factory;
-  // Production uses Stopwatch. Injection permits deterministic timeout tests;
-  // callers must supply monotonic microseconds, never a hardware-latency claim.
+  // Injectable monotonic clock (microseconds) for deterministic timeout tests.
   final int Function()? _clockUs;
   CaptureState state = CaptureState.stopped;
   String message = 'Microphone off';
@@ -53,8 +52,8 @@ class LiveAnalysisController extends ChangeNotifier
   /// Eight seconds of 20 ms hops plus slack.
   static const maxHistory = 450;
 
-  /// Monotonic clock reading when the newest frame was published. Lets the
-  /// graph scroll smoothly between batches instead of jumping per batch.
+  /// When the newest frame was published, so graphs scroll smoothly between
+  /// batches.
   int frameArrivalUs = 0;
   int get clockUs => _nowUs;
   double publicationAgeMs = 0;
@@ -131,8 +130,7 @@ class LiveAnalysisController extends ChangeNotifier
             current = null;
             _breakNext = true;
             message = _gapMessage;
-            // Blank measurements immediately once; repeated loss counters are
-            // coalesced to the normal display cadence, not every audio chunk.
+            // Blank the readouts at once; further losses update at the display rate.
             _lossUiDirty = !invalidate;
             if (invalidate) _notify();
           }
@@ -205,8 +203,8 @@ class LiveAnalysisController extends ChangeNotifier
       processingMs = watch.elapsedMicroseconds / 1000;
       if (frames.isNotEmpty) {
         final frame = frames.last;
-        // From the received PCM time reference to result publication, including
-        // window-centre age; excludes unknown hardware/OS input latency.
+        // From PCM arrival to publication, including window-centre age; excludes
+        // unknown hardware input latency.
         publicationAgeMs =
             (_nowUs - arrivalUs + batch.endTimeUs - frame.timestampUs) / 1000;
         current = frame;

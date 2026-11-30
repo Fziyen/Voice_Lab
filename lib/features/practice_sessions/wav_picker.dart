@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 
-/// A WAV file the user chose to import.
 class PickedWav {
   const PickedWav(this.path, this.name);
   final String path, name;
@@ -17,7 +16,6 @@ class PickedWav {
 
 typedef WavPicker = Future<PickedWav?> Function();
 
-/// Opens the system file picker for one WAV file.
 Future<PickedWav?> pickWavFile() async {
   final file = await FilePicker.pickFile(
     dialogTitle: 'Choose a WAV file',

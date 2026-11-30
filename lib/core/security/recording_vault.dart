@@ -22,8 +22,8 @@ class SecureRecordingKeyStore implements RecordingKeyStore {
     // Keystore-wrapped. Never wipe on a read error: that would silently lose
     // the key and with it every recording.
     aOptions: AndroidOptions(resetOnError: false),
-    // This device only, readable after the first unlock (so recordings stay
-    // usable while the app runs in the background), never synced or backed up.
+    // This device only, readable after first unlock (recordings stay usable in
+    // the background), never synced or backed up.
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
       synchronizable: false,
@@ -56,11 +56,9 @@ class MemoryRecordingKeyStore implements RecordingKeyStore {
   Future<void> write(Uint8List key) async => value = Uint8List.fromList(key);
 }
 
-/// The one key that encrypts every recording, its analysis and its details.
-///
-/// Created on first use and kept in the OS key store; held in memory only
-/// while the app runs. Storage code reads [key], which fails closed (throws)
-/// until [load] finished, so nothing can ever be written unencrypted.
+/// The key that encrypts every recording, its analysis and details. Created
+/// on first use, kept in the OS key store, held in memory while the app runs.
+/// [key] throws until [load] finishes, so nothing is written unencrypted.
 class RecordingVault {
   RecordingVault._();
   static VaultKey? _key;
@@ -75,9 +73,8 @@ class RecordingVault {
 
   static bool get isLoaded => _key != null;
 
-  /// Loads the key, creating it on first launch. A failing key store throws
-  /// and is retried on the next call; a new key is only ever created when the
-  /// store reports that none exists, never after a read error.
+  /// Loads the key, creating it on first launch. A new key is only created
+  /// when the store reports none, never after a read error.
   static Future<VaultKey> load([
     RecordingKeyStore store = const SecureRecordingKeyStore(),
   ]) {

@@ -1,6 +1,5 @@
-/// Practice reminders: what the user chose, and the weekly notifications
-/// that choice turns into. Pure Dart so the planning can be tested without a
-/// device or the notification plugin.
+/// Practice reminder settings and the weekly notifications they become.
+/// Pure Dart, so planning is testable without a device.
 library;
 
 /// Days use [DateTime.monday] (1) … [DateTime.sunday] (7).
@@ -18,8 +17,8 @@ const dayNames = [
   'Sunday',
 ];
 
-/// Used when a reminder has no message of its own. Rotated across times and
-/// days so a busy schedule doesn't repeat the same line all day.
+/// Used when a reminder has no message; rotated so a busy schedule doesn't
+/// repeat one line.
 const defaultReminderMessages = [
   'Time for a few minutes of voice practice.',
   'A short practice session keeps your streak going.',
@@ -53,7 +52,6 @@ class Reminder {
   final Set<int> days;
   final bool enabled;
 
-  /// Optional text shown instead of the built-in messages.
   final String message;
 
   static const maxMessageLength = 120;
@@ -118,12 +116,11 @@ class ReminderSettings {
     this.snoozeMinutes = defaultSnoozeMinutes,
   });
 
-  /// How long *Remind me later* waits before showing a reminder again.
   final int snoozeMinutes;
   static const defaultSnoozeMinutes = 15;
   static const snoozeChoices = [5, 10, 15, 20, 30, 45, 60];
 
-  /// Master switch. Reminders are kept while it's off.
+  /// Master switch; reminders are kept while it's off.
   final bool enabled;
   final List<Reminder> reminders;
 
@@ -135,12 +132,10 @@ class ReminderSettings {
   /// is left for the test notification.
   static const maxWeekly = 60;
 
-  /// How many weekly notifications the switched-on reminders need.
   int get weeklyCount => reminders
       .where((r) => r.enabled)
       .fold(0, (sum, r) => sum + r.days.length);
 
-  /// Reminders sorted by time of day, for display.
   List<Reminder> get sorted =>
       [...reminders]..sort((a, b) => a.minuteOfDay.compareTo(b.minuteOfDay));
 
@@ -186,8 +181,7 @@ class ReminderSettings {
   }
 }
 
-/// One weekly notification: shown first at [first], then every week on
-/// [weekday] at [hour]:[minute].
+/// Shown first at [first], then weekly.
 class PlannedReminder {
   const PlannedReminder({
     required this.id,
@@ -202,9 +196,9 @@ class PlannedReminder {
   final String body;
 }
 
-/// The next time [weekday] at [hour]:[minute] comes round strictly after
-/// [now]. Built from calendar fields, so daylight-saving changes keep the
-/// clock time. With [skipToday], an occurrence later today moves a week on.
+/// The next [weekday] at [hour]:[minute] strictly after [now], from calendar
+/// fields so daylight saving keeps the clock time. [skipToday] moves a later
+/// occurrence today to next week.
 DateTime nextOccurrence(
   DateTime now,
   int weekday,
@@ -221,9 +215,8 @@ DateTime nextOccurrence(
   throw StateError('unreachable');
 }
 
-/// Turns [settings] into weekly notifications. Nothing is planned while the
-/// master switch is off. Two reminders at the same time on the same day
-/// produce one notification.
+/// Weekly notifications for [settings]: none while off, and reminders at the
+/// same time on the same day merge.
 List<PlannedReminder> planReminders(
   ReminderSettings settings,
   DateTime now, {

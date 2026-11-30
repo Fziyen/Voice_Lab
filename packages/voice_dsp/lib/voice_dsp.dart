@@ -13,9 +13,8 @@ class LpcPeak {
   final bool widthEligible;
 }
 
-/// Experimental diagnostic snapshot: lengths exclude unused native capacity.
-/// Coefficients represent A(z)=1+sum(a[k] z^-k). Envelope is relative to this
-/// prediction polynomial, NOT audio dBFS. No roots or confidence fabricated.
+/// LPC diagnostic snapshot. Coefficients represent A(z)=1+sum(a[k] z^-k); the
+/// envelope is relative to it, not audio dBFS.
 class LpcDiagnostics {
   const LpcDiagnostics({
     required this.timestampUs,
@@ -63,8 +62,7 @@ class LpcDiagnostics {
   };
 }
 
-/// Experimental output-spectrum phonation features, never a weight score.
-/// Separate nullable fields preserve partial availability and legacy recordings.
+/// Spectral phonation features; each is null when unavailable.
 class PhonationFrame {
   const PhonationFrame({
     required this.timestampUs,
@@ -128,9 +126,8 @@ class AnalysisFrame {
       : 'Voiced';
 }
 
-/// Synchronous engine: call only on a DSP worker, never from a widget.
-/// Owns one C state and fixed caller-side input/result allocations.
-/// Dispose is idempotent; using a disposed instance throws. No finalizer races.
+/// Synchronous engine for a DSP worker isolate. Dispose is idempotent; a
+/// disposed instance throws.
 class NativeDsp {
   NativeDsp(
     int sampleRate, {

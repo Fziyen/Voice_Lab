@@ -4,11 +4,9 @@ import 'audio_capture_service.dart';
 import 'audio_operation_trace.dart';
 import 'screen_awake.dart';
 
-/// record 6.2.1 PCM16 path audited against locked native implementation sources.
-/// This is the OUTPUT PCM format, not the device's native hardware format.
-/// Apple explicitly AVAudioConverts to it; Android passthrough AudioRecord uses
-/// this exact format or fails initialization; Windows SetCurrentMediaType
-/// establishes it or fails. Never infer a rate from byte counts/wall-clock time.
+/// PCM16 output format of the record plugin (not the device's hardware
+/// format): Apple converts to it, and Android and Windows use it exactly or
+/// fail. Never infer a rate from byte counts or wall-clock time.
 class RecordAudioCaptureService implements InputSelectableCapture {
   AudioRecorder _recorder = AudioRecorder();
   CaptureInput? _input;

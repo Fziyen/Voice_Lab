@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Faint Hz and time labels drawn inside a plot, like the pitch graph: plain
-/// text (no background), each Hz label just above its grid line at the left,
-/// the time markers along the bottom edge, and never one label on another.
-/// The plot keeps every pixel; nothing sits in a margin beside it. Lines in
-/// [unlabelled] keep their grid line but get no number.
+/// Faint Hz and time labels inside a plot, with no background and never
+/// overlapping. Lines in [unlabelled] keep their grid line but get no number.
 void paintInsideLabels(
   Canvas canvas,
   Rect area, {

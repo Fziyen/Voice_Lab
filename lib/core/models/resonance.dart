@@ -3,19 +3,11 @@ import 'dart:math' as math;
 /// How bright or dark a voice's resonance is, from F1–F3, compared fairly
 /// across vowels.
 ///
-/// Each vowel has its own formant pattern, so raw formants mostly tell you
-/// which vowel was said. Here every measurement is matched to the closest of
-/// twelve vowel templates (the average adult formants of the Hillenbrand et
-/// al. 1995 corpus), and the result is how far all three formants sit above
-/// or below that template on a log scale: a uniform shift of the whole
-/// pattern. A shorter or more forward vocal tract (or a raised larynx,
-/// spread lips) shifts formants up and sounds brighter; the opposite sounds
-/// darker. This is the classic log-mean formant normalisation used to
-/// compare speakers, and it describes sound, not gender or identity.
-///
-/// Validated on 1,668 recordings (docs/FORMANT_VALIDATION.md): the vowel
-/// effect largely cancels, one speaker's single vowels vary by about ±7%,
-/// so readings are a median over several seconds of speech.
+/// Each measurement is matched to the closest of twelve vowel templates
+/// (Hillenbrand et al. 1995) and scored as the log-mean shift of all three
+/// formants from it: higher is brighter. It describes sound, not gender.
+/// Single vowels vary by about ±7%, so readings are a median over several
+/// seconds (see docs/FORMANT_VALIDATION.md).
 abstract final class Resonance {
   /// Average adult (men and women) F1/F2/F3 in Hz per vowel, Hillenbrand et
   /// al. (1995) steady-state measurements, geometric mean.

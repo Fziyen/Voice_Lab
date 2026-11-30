@@ -5,17 +5,14 @@ import 'dart:typed_data';
 import 'package:voice_vault/voice_vault.dart';
 import 'sealed_storage.dart';
 
-/// Result of encrypting the recordings an older version left unencrypted.
 class MigrationReport {
   const MigrationReport(this.converted, this.failed);
   final int converted, failed;
 }
 
-/// Encrypts every remaining plain recording file under [roots] (practice
-/// sessions and reference samples). Each file is sealed to a temporary copy,
-/// verified byte for byte, and only then replaces the original, so a failure
-/// or crash never loses a recording; failed files stay as they were and are
-/// retried on the next launch. Old WAV segments become sealed raw PCM16.
+/// Encrypts every remaining plain recording under [roots]. Each file is sealed
+/// to a temporary copy and verified before it replaces the original; failures
+/// stay as they were and are retried next launch.
 Future<MigrationReport> migrateRecordings(VaultKey key, List<Directory> roots) {
   final keyBytes = Uint8List.fromList(key.bytes);
   final paths = [for (final r in roots) r.path];

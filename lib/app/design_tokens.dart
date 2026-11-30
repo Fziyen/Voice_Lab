@@ -5,14 +5,12 @@ abstract final class LabSpace {
   static const page = EdgeInsets.fromLTRB(16, 16, 16, 32);
 }
 
-/// Small, consistent corners (EasyJSON / Primer style: 6 px controls).
+/// Small, consistent corners: 6 px controls.
 abstract final class LabRadius {
   static const double control = 6, panel = 8, plot = 6, pill = 999;
 }
 
-/// Monochrome Primer-style greys. Chrome (text, borders, buttons) stays
-/// neutral; colour is reserved for data: blue pitch, orange resonance,
-/// amber experimental labels, green success.
+/// Neutral greys for chrome; colour is reserved for data and feature icons.
 abstract final class LabColors {
   // Light
   static const lightBackground = Color(0xffffffff);
@@ -24,7 +22,6 @@ abstract final class LabColors {
   static const lightMuted = Color(0xff59636e);
 
   // Dark
-  // A deep dark grey theme (darker than Primer's default dark).
   static const darkBackground = Color(0xff07090c);
   static const darkSurface = Color(0xff0d1014);
   static const darkSubtle = Color(0xff171b20);
@@ -33,10 +30,8 @@ abstract final class LabColors {
   static const darkText = Color(0xfff0f6fc);
   static const darkMuted = Color(0xff9198a1);
 
-  // AMOLED black: every background, card and fill is #000000 so OLED pixels
-  // switch off. Borders separate cards; only thin tracks (switches,
-  // sliders, progress, the selected tab marker) keep a faint shade so they
-  // stay visible.
+  // AMOLED: pure black fills so OLED pixels switch off; only thin tracks keep a
+  // faint shade.
   static const amoledBackground = Color(0xff000000);
   static const amoledSurface = Color(0xff000000);
   static const amoledSubtle = Color(0xff000000);
@@ -55,7 +50,7 @@ abstract final class LabColors {
   static const dangerLight = Color(0xffcf222e);
   static const dangerDark = Color(0xfff85149);
 
-  // Feature accents (Primer purple and teal) for icons, never for buttons.
+  // Feature accents for icons, never for buttons.
   static const matchLight = Color(0xff8250df);
   static const matchDark = Color(0xffa371f7);
   static const spectrumLight = Color(0xff1b7c83);
@@ -65,9 +60,8 @@ abstract final class LabColors {
   static const lightSurface = lightBackground;
 }
 
-/// One colour per kind of feature, used on icons and small labels so each
-/// tool is recognisable at a glance. Buttons, cards and body text stay
-/// monochrome. Every colour meets AA contrast on both themes' surfaces.
+/// One colour per feature, for icons and small labels. AA contrast on both
+/// themes.
 abstract final class FeatureColors {
   static bool _dark(BuildContext c) =>
       Theme.of(c).brightness == Brightness.dark;

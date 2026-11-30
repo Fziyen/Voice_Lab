@@ -63,8 +63,7 @@ String _relativeDay(DateTime when, DateTime now) {
 class _HomeScreenState extends State<HomeScreen> {
   SessionEntry? recent;
 
-  /// Every practice recording we know of: saved sessions plus the log of
-  /// unsaved ones, de-duplicated by session ID.
+  /// Every known practice recording: saved sessions plus the log, de-duplicated.
   List<PracticeRecord> practiced = const [];
   bool loading = true, failed = false;
   DateTime get now => (widget.now ?? DateTime.now)();
@@ -183,7 +182,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(width: LabSpace.sm),
-                  // The streak lives behind this flame instead of on the page.
                   StreakButton(stats: StreakStats.from(practiced, now)),
                 ],
               ),
@@ -316,8 +314,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Practice minutes for the last seven days, counting every recording
-/// (saved or discarded). The streak is behind the flame button.
+/// Practice minutes for the last seven days, counting every recording.
 class _WeekCard extends StatelessWidget {
   const _WeekCard({
     required this.sessions,

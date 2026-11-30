@@ -37,11 +37,9 @@ String exportFileName(PracticeSession s) {
   return '${safe.isEmpty ? 'practice-session' : safe}-$stamp.zip';
 }
 
-/// Builds a zip with one merged `recording.wav`, `session.json` (name, notes,
-/// time, engine, stored summary) and a short README. Segment files are read
-/// (and decrypted) from [directory]; each segment's declared frame count
-/// bounds what is read. The export itself is not encrypted: the user chose
-/// to take a copy out of the app.
+/// Builds a zip with one merged recording.wav, session.json and a README.
+/// Segments are decrypted from [directory], bounded by their frame counts. The
+/// export itself is plain: the user chose to take a copy out.
 Future<Uint8List> buildSessionExport(
   PracticeSession session,
   String directory, {
@@ -66,7 +64,6 @@ Future<Uint8List> buildSessionExport(
   final rate = session.rate, channels = session.channels;
   final keyBytes = Uint8List.fromList((key ?? RecordingVault.key).bytes);
   return Isolate.run(() {
-    // Stored audio is decrypted only here, into the export the user asked for.
     final pcm = BytesBuilder(copy: false);
     for (final (file, frames) in segments) {
       final audio = SegmentAudio.open(

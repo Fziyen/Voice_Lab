@@ -131,8 +131,7 @@ class MicrophoneControl extends StatelessWidget {
         icon: const Icon(Icons.mic_rounded, size: 20),
         label: const Text('Start'),
       );
-      // Start and Stop take the same room, so the status text beside the
-      // button never re-wraps when the microphone turns on or off.
+      // Start and Stop take the same room, so the status text never re-wraps.
       final plainButton = running ? stopButton() : startButton();
       final button = StableBox(
         alignment: Alignment.center,
