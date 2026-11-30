@@ -239,7 +239,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 | [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) | How pitch, formants and the resonance meter were validated on human speech |
 | [`docs/RESONANCE_RESEARCH.md`](docs/RESONANCE_RESEARCH.md) | Background on formants and their limits |
 | [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md) | How practice recordings and their analysis are stored on the device |
-| [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md) | Privacy policy (also in the app under Settings) |
+| [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md) | Privacy policy (also in the app under Settings); this page is the published policy |
 
 ---
 

@@ -1,6 +1,6 @@
 # Voice Lab Privacy Policy
 
-Effective date: 29 November 2026
+Effective date: 30 November 2026
 
 Voice Lab ("the app") is made by Lena Fziyen. This policy explains what the app does with your information. The short version: **Voice Lab does not collect, share or sell any personal data. Your voice and recordings stay on your device.**
 
@@ -45,7 +45,7 @@ Voice Lab is not directed at children under 13 and does not knowingly collect da
 Voice Lab is a practice and feedback tool. It is not a medical device and does not diagnose or treat any condition. Pitch ranges and resonance estimates describe sound only, not gender or identity.
 
 ## Changes
-If this policy changes, the new version will be included in an app update and published at https://fziyen.dev, with a new effective date.
+This policy is published at https://github.com/Fziyen/Voice_Lab/blob/main/docs/PRIVACY_POLICY.md. If it changes, the new version will be included in an app update and published there, with a new effective date.
 
 ## Contact
 Questions or requests: https://fziyen.dev
