@@ -63,6 +63,9 @@ class MeasurementHelp extends StatelessWidget {
   const MeasurementHelp({super.key});
   @override
   Widget build(BuildContext context) => ExpansionTile(
+    // Its own storage key, so its open/closed state never collides with the
+    // scroll position the page remembers.
+    key: const PageStorageKey('about-these-measurements'),
     title: const Text('About these measurements'),
     childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
     children: const [

@@ -458,98 +458,117 @@ class _CaptureSetup extends StatelessWidget {
   final ReferenceCaptureController controller;
   @override
   Widget build(BuildContext context) => ExpansionTile(
+    key: const PageStorageKey('reference-capture-setup'),
     tilePadding: EdgeInsets.zero,
     title: const Text('Capture setup (optional)'),
     childrenPadding: const EdgeInsets.only(bottom: 16),
     expandedCrossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(
-        'Document the setup for later comparisons. Device selection requests a microphone; actual routing and hardware rate remain unverified. Notes are your description, not measured acoustic quality. Avoid real names.',
-      ),
-      const SizedBox(height: 12),
-      if (controller.inputSelectionSupported) ...[
-        OutlinedButton.icon(
-          onPressed: controller.canListInputs ? controller.listInputs : null,
-          icon: const Icon(Icons.refresh),
-          label: Text(
-            controller.listingInputs
-                ? 'Listing microphones…'
-                : 'List microphones',
-          ),
-        ),
-        const Text(
-          'List microphones checks system permission. It does not start capture.',
-        ),
-        const SizedBox(height: 12),
-        LabSelect<String>(
-          label: 'Requested microphone',
-          value: controller.selectedInput?.id ?? '',
-          options: [
-            ('', 'System default'),
-            for (final input in controller.inputs) (input.id, input.label),
-            if (controller.selectedInput != null &&
-                !controller.inputs.any(
-                  (d) => d.id == controller.selectedInput!.id,
-                ))
-              (
-                controller.selectedInput!.id,
-                '${controller.selectedInput!.label} (not listed)',
+      // The text fields inside remember their scroll offsets: keep them
+      // under their own key, apart from the tile's open/closed state.
+      KeyedSubtree(
+        key: const PageStorageKey('reference-capture-setup-fields'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Document the setup for later comparisons. Device selection requests a microphone; actual routing and hardware rate remain unverified. Notes are your description, not measured acoustic quality. Avoid real names.',
+            ),
+            const SizedBox(height: 12),
+            if (controller.inputSelectionSupported) ...[
+              OutlinedButton.icon(
+                onPressed: controller.canListInputs
+                    ? controller.listInputs
+                    : null,
+                icon: const Icon(Icons.refresh),
+                label: Text(
+                  controller.listingInputs
+                      ? 'Listing microphones…'
+                      : 'List microphones',
+                ),
               ),
+              const Text(
+                'List microphones checks system permission. It does not start capture.',
+              ),
+              const SizedBox(height: 12),
+              LabSelect<String>(
+                label: 'Requested microphone',
+                value: controller.selectedInput?.id ?? '',
+                options: [
+                  ('', 'System default'),
+                  for (final input in controller.inputs)
+                    (input.id, input.label),
+                  if (controller.selectedInput != null &&
+                      !controller.inputs.any(
+                        (d) => d.id == controller.selectedInput!.id,
+                      ))
+                    (
+                      controller.selectedInput!.id,
+                      '${controller.selectedInput!.label} (not listed)',
+                    ),
+                ],
+                onChanged: controller.canConfigureSetup && controller.consent
+                    ? controller.selectInputId
+                    : null,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                controller.inputMessage,
+                key: const Key('reference-input-status'),
+              ),
+            ] else
+              const Text(
+                'This adapter uses automatic/system routing. Device selection is unavailable here.',
+              ),
+            const SizedBox(height: 16),
+            TextFormField(
+              key: const Key('reference-microphone-note'),
+              initialValue: controller.setup.microphone,
+              enabled: controller.canConfigureSetup,
+              maxLength: 160,
+              decoration: const InputDecoration(
+                labelText: 'Microphone/setup description',
+                hintText: 'Optional • unknown if blank',
+              ),
+              onChanged: (value) => controller.setSetup(microphone: value),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const Key('reference-distance-note'),
+              initialValue: controller.setup.distanceCm?.toString() ?? '',
+              enabled: controller.canConfigureSetup,
+              maxLength: 16,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Approximate mic distance (cm)',
+                hintText: 'Optional • your estimate',
+              ),
+              onChanged: (value) => controller.setSetup(distance: value),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const Key('reference-environment-note'),
+              initialValue: controller.setup.environment,
+              enabled: controller.canConfigureSetup,
+              maxLength: 240,
+              decoration: const InputDecoration(
+                labelText: 'Environment',
+                hintText: 'Optional • e.g. quiet room',
+              ),
+              onChanged: (value) => controller.setSetup(environment: value),
+            ),
+            if (controller.setupError != null) Text(controller.setupError!),
+            if (controller.take != null)
+              const Text(
+                'Setup is attached to this take. Save or discard it before editing setup.',
+              ),
+            const Text(
+              'Setup and device details are saved only with Save sample. PCM output rate does not measure the hardware rate.',
+            ),
           ],
-          onChanged: controller.canConfigureSetup && controller.consent
-              ? controller.selectInputId
-              : null,
         ),
-        const SizedBox(height: 8),
-        Text(controller.inputMessage, key: const Key('reference-input-status')),
-      ] else
-        const Text(
-          'This adapter uses automatic/system routing. Device selection is unavailable here.',
-        ),
-      const SizedBox(height: 16),
-      TextFormField(
-        key: const Key('reference-microphone-note'),
-        initialValue: controller.setup.microphone,
-        enabled: controller.canConfigureSetup,
-        maxLength: 160,
-        decoration: const InputDecoration(
-          labelText: 'Microphone/setup description',
-          hintText: 'Optional • unknown if blank',
-        ),
-        onChanged: (value) => controller.setSetup(microphone: value),
-      ),
-      const SizedBox(height: 12),
-      TextFormField(
-        key: const Key('reference-distance-note'),
-        initialValue: controller.setup.distanceCm?.toString() ?? '',
-        enabled: controller.canConfigureSetup,
-        maxLength: 16,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: const InputDecoration(
-          labelText: 'Approximate mic distance (cm)',
-          hintText: 'Optional • your estimate',
-        ),
-        onChanged: (value) => controller.setSetup(distance: value),
-      ),
-      const SizedBox(height: 12),
-      TextFormField(
-        key: const Key('reference-environment-note'),
-        initialValue: controller.setup.environment,
-        enabled: controller.canConfigureSetup,
-        maxLength: 240,
-        decoration: const InputDecoration(
-          labelText: 'Environment',
-          hintText: 'Optional • e.g. quiet room',
-        ),
-        onChanged: (value) => controller.setSetup(environment: value),
-      ),
-      if (controller.setupError != null) Text(controller.setupError!),
-      if (controller.take != null)
-        const Text(
-          'Setup is attached to this take. Save or discard it before editing setup.',
-        ),
-      const Text(
-        'Setup and device details are saved only with Save sample. PCM output rate does not measure the hardware rate.',
       ),
     ],
   );

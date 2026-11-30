@@ -117,6 +117,9 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                     children: [
                       if (c.error != null)
                         ExpansionTile(
+                          key: const PageStorageKey(
+                            'recording-needs-attention',
+                          ),
                           tilePadding: EdgeInsets.zero,
                           title: Text(
                             'Recording needs attention',

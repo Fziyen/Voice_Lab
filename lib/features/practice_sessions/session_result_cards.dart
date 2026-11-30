@@ -424,6 +424,7 @@ class ResultDetails extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => ExpansionTile(
+    key: PageStorageKey('result-details-$title'),
     tilePadding: EdgeInsets.zero,
     childrenPadding: const EdgeInsets.only(bottom: 16),
     title: Text(title, style: Theme.of(context).textTheme.bodyMedium),
