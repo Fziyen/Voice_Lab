@@ -159,19 +159,94 @@ def _font(size, bold=False):
 
 
 def feature_graphic():
-    """Google Play feature graphic, 1024 x 500, no alpha."""
+    """Google Play feature graphic, 1024 x 500, no alpha.
+
+    Logo, name and tagline on the left; the real app (the dark practice
+    screenshot from docs/screenshots) in a phone on the right; a soft
+    trans-flag glow behind. Important content stays clear of the edges.
+    """
+    from PIL import ImageFilter
+
     w, h = 1024, 500
-    img = Image.new("RGB", (w, h), INK)
-    mark = draw_mark(300, 0.62)
-    img.paste(mark, (80, (h - 300) // 2))
-    d = ImageDraw.Draw(img)
-    d.text((420, 170), "Voice Lab", font=_font(92, bold=True), fill=WHITE)
-    d.text(
-        (424, 290),
-        "Private, on-device voice practice",
-        font=_font(36),
-        fill=(145, 152, 161),
+    s = 2  # supersample
+    W, H = w * s, h * s
+    img = Image.new("RGB", (W, H), INK)
+
+    # Soft pink and blue glows.
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    g = ImageDraw.Draw(glow)
+    g.ellipse([-260 * s, -220 * s, 520 * s, 560 * s], fill=TRANS_PINK + (46,))
+    g.ellipse([560 * s, -120 * s, 1300 * s, 700 * s], fill=TRANS_BLUE + (52,))
+    glow = glow.filter(ImageFilter.GaussianBlur(140 * s))
+    img.paste(glow, (0, 0), glow)
+
+    # A faint pitch line across the background, like the app's graph.
+    import math
+
+    line = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(line)
+    points = []
+    for x in range(0, W + 1, 4 * s):
+        t = x / W
+        y = H * (0.62 - 0.11 * math.sin(t * math.pi * 3.2) - 0.05 * math.sin(t * math.pi * 9))
+        points.append((x, y))
+    ld.line(points, fill=WHITE + (22,), width=4 * s, joint="curve")
+    img.paste(line, (0, 0), line)
+
+    # Phone with the real app on the right, running off the bottom edge.
+    shot_path = "docs/screenshots/practice-recording-dark.png"
+    if os.path.exists(shot_path):
+        shot = Image.open(shot_path).convert("RGB")
+        ph = 560 * s
+        pw = round(ph * shot.width / shot.height)
+        bezel = 10 * s
+        radius = 46 * s
+        px, py = 662 * s, 46 * s
+        frame = Image.new("RGBA", (pw + 2 * bezel, ph + 2 * bezel), (0, 0, 0, 0))
+        fd = ImageDraw.Draw(frame)
+        fd.rounded_rectangle(
+            [0, 0, frame.width - 1, frame.height - 1],
+            radius=radius + bezel,
+            fill=(10, 12, 15, 255),
+            outline=(70, 76, 84, 255),
+            width=2 * s,
+        )
+        screen = shot.resize((pw, ph), Image.LANCZOS)
+        mask = Image.new("L", (pw, ph), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, pw - 1, ph - 1], radius=radius, fill=255)
+        frame.paste(screen, (bezel, bezel), mask)
+        # Shadow under the phone.
+        shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).rounded_rectangle(
+            [px + 14 * s, py + 24 * s, px + frame.width + 14 * s, py + frame.height + 24 * s],
+            radius=radius,
+            fill=(0, 0, 0, 120),
+        )
+        shadow = shadow.filter(ImageFilter.GaussianBlur(26 * s))
+        img.paste(shadow, (0, 0), shadow)
+        img.paste(frame, (px, py), frame)
+
+    # Logo, name and tagline on the left.
+    # The app icon itself: rounded tile with a hairline edge.
+    tile = rounded(draw_mark(132 * s, 0.6), 0.23)
+    edge = Image.new("RGBA", tile.size, (0, 0, 0, 0))
+    ImageDraw.Draw(edge).rounded_rectangle(
+        [0, 0, tile.width - 1, tile.height - 1],
+        radius=tile.width * 0.23,
+        outline=(255, 255, 255, 40),
+        width=2 * s,
     )
+    tile.paste(edge, (0, 0), edge)
+    img.paste(tile, (78 * s, 104 * s), tile)
+    d = ImageDraw.Draw(img)
+    d.text((76 * s, 262 * s), "Voice Lab", font=_font(78 * s, bold=True), fill=WHITE)
+    d.text(
+        (79 * s, 360 * s),
+        "Private pitch & resonance practice",
+        font=_font(29 * s),
+        fill=(176, 183, 192),
+    )
+    img = img.resize((w, h), Image.LANCZOS)
     img.save("docs/store/play-feature-graphic-1024x500.png", optimize=True)
 
 
