@@ -20,7 +20,7 @@ if (hasReleaseKey) {
 }
 
 android {
-    namespace = "dev.fziyen.voicelab"
+    namespace = "app.voicelab.trainer"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -36,7 +36,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.fziyen.voicelab"
+        applicationId = "app.voicelab.trainer"
         // Android 7.0+. Google Play requires targeting a recent API level
         // (Flutter's default is the latest stable SDK, currently 36).
         minSdk = flutter.minSdkVersion

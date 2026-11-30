@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/features/settings/legal_screens.dart';
+import 'package:voice_trainer/main.dart' show registerBundledLicenses;
 
 void main() {
   testWidgets('bundled privacy policy renders in the app', (tester) async {
@@ -34,7 +36,7 @@ void main() {
     final project = File(
       'ios/Runner.xcodeproj/project.pbxproj',
     ).readAsStringSync();
-    expect(gradle, contains('applicationId = "dev.fziyen.voicelab"'));
+    expect(gradle, contains('applicationId = "app.voicelab.trainer"'));
     expect(gradle, isNot(contains('com.example')));
     expect(manifest, contains('android:allowBackup="false"'));
     // Reminders: restored after reboot; inexact, so no exact-alarm permission
@@ -51,7 +53,7 @@ void main() {
     );
     expect(
       project,
-      contains('PRODUCT_BUNDLE_IDENTIFIER = dev.fziyen.voicelab;'),
+      contains('PRODUCT_BUNDLE_IDENTIFIER = app.voicelab.trainer;'),
     );
     expect(project, isNot(contains('com.example')));
     expect(project, contains('PrivacyInfo.xcprivacy in Resources'));
@@ -61,5 +63,40 @@ void main() {
     expect(File('ios/Runner/PrivacyInfo.xcprivacy').existsSync(), isTrue);
     expect(File('LICENSE').readAsStringSync(), contains('Lena Fziyen'));
     expect(File('LICENSE').readAsStringSync(), contains('Commons Clause'));
+  });
+
+  test('no permission that needs a special Play declaration', () {
+    final manifest = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    for (final permission in [
+      'INTERNET',
+      'SCHEDULE_EXACT_ALARM',
+      'USE_EXACT_ALARM',
+      'FOREGROUND_SERVICE',
+      'ACCESS_BACKGROUND_LOCATION',
+      'MANAGE_EXTERNAL_STORAGE',
+      'READ_EXTERNAL_STORAGE',
+      'QUERY_ALL_PACKAGES',
+      'SYSTEM_ALERT_WINDOW',
+    ]) {
+      expect(
+        manifest,
+        isNot(contains('android.permission.$permission')),
+        reason: permission,
+      );
+    }
+    expect(manifest, contains('android.permission.RECORD_AUDIO'));
+  });
+
+  testWidgets('bundled third-party licences are listed', (tester) async {
+    registerBundledLicenses();
+    final names = await tester.runAsync(
+      () => LicenseRegistry.licenses.expand((l) => l.packages).toList(),
+    );
+    expect(
+      names,
+      containsAll(['DM Serif Display (font)', 'Monocypher (encryption)']),
+    );
   });
 }

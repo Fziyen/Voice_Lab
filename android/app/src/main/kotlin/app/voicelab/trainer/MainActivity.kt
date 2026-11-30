@@ -1,4 +1,4 @@
-package dev.fziyen.voicelab
+package app.voicelab.trainer
 
 import android.content.ComponentName
 import android.content.pm.PackageManager
@@ -13,9 +13,9 @@ import io.flutter.plugin.common.MethodChannel
  */
 open class MainActivity : FlutterActivity() {
     private val icons = linkedMapOf(
-        "default" to "dev.fziyen.voicelab.MainActivity",
-        "dark" to "dev.fziyen.voicelab.DarkIconActivity",
-        "light" to "dev.fziyen.voicelab.LightIconActivity",
+        "default" to "app.voicelab.trainer.MainActivity",
+        "dark" to "app.voicelab.trainer.DarkIconActivity",
+        "light" to "app.voicelab.trainer.LightIconActivity",
     )
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

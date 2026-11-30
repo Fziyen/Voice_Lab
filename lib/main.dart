@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'features/reminders/reminder_service.dart';
 import 'features/practice_sessions/session_repository.dart';
 import 'app/voice_lab_theme.dart';
@@ -12,9 +14,25 @@ import 'app/voice_lab_shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  registerBundledLicenses();
   runApp(const VoiceLabApp());
   // Reminders never delay or block the first frame.
   unawaited(Reminders.instance.start());
+}
+
+/// Licences of bundled third-party work that isn't a Dart package (those
+/// are listed automatically), shown under Settings → Licenses.
+void registerBundledLicenses() {
+  LicenseRegistry.addLicense(() async* {
+    for (final (name, asset) in const [
+      ('DM Serif Display (font)', 'assets/fonts/OFL-DMSerifDisplay.txt'),
+      ('Monocypher (encryption)', 'assets/legal/MONOCYPHER_LICENCE.md'),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        name,
+      ], await rootBundle.loadString(asset));
+    }
+  });
 }
 
 class VoiceLabApp extends StatefulWidget {
