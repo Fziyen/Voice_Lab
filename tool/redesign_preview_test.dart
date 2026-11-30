@@ -14,14 +14,19 @@ import 'package:voice_trainer/core/audio/audio_capture_service.dart';
 import 'package:voice_trainer/core/dsp/analysis_worker.dart';
 import 'package:voice_trainer/core/models/analysis_frame.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
+import 'package:voice_trainer/core/security/recording_vault.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
+import 'package:voice_trainer/features/practice_sessions/session_analysis.dart';
 import 'package:voice_trainer/features/practice_sessions/session_models.dart';
+import 'package:voice_trainer/features/practice_sessions/session_replay_controller.dart';
 import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
+import 'package:voice_trainer/features/practice_sessions/streaming_session_writer.dart';
 import 'package:voice_trainer/main.dart';
+import '../test/practice_session_test.dart' show FakeSessionPlayer;
 import '../test/test_doubles.dart';
 import '../test/voice_preferences_test.dart' show MemoryPreferencesStore;
 
@@ -192,6 +197,9 @@ void main() {
           ).readAsBytes().then(ByteData.sublistView),
         ))
         .load();
+    // Recordings are always encrypted: give this run its own key.
+    // ignore: invalid_use_of_visible_for_testing_member
+    RecordingVault.useKey(VaultKey.random());
   });
 
   testWidgets('render reworked destinations', (tester) async {
@@ -377,9 +385,15 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final speech = (await tester.runAsync(syntheticSpeech))!;
     final text = (await tester.runAsync(PracticePreferences.defaultText))!;
+    // End on a moment of voiced speech, not a pause.
+    final voicedEnd = speech.lastIndexWhere(
+      (b) => b.isNotEmpty && b.last.f0 != null && !b.last.silent,
+      speech.length - 10,
+    );
     const prefs = VoicePreferences(
       onboardingComplete: true,
-      appearance: AppAppearance.light,
+      goal: VoiceGoal.feminize,
+      appearance: AppAppearance.dark,
       lower: 165,
       upper: 220,
     );
@@ -395,6 +409,9 @@ void main() {
       final key = GlobalKey();
       Future<void> shot(String name) async {
         await tester.pump(const Duration(milliseconds: 500));
+        // One more frame: a few controls take their final colours on the
+        // second frame after a screen opens.
+        await tester.pump();
         expect(tester.takeException(), isNull, reason: '$store $name');
         final boundary =
             key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -435,6 +452,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       Future<void> go(int destination) async {
         final rail = find.byType(NavigationRail);
         if (rail.evaluate().isNotEmpty) {
@@ -451,20 +469,27 @@ void main() {
       await go(1);
       await tester.tap(find.text('Start'));
       await tester.pump();
-      for (var i = 0; i < speech.length; i++) {
+      for (var i = 0; i <= voicedEnd; i++) {
         capture.stream.add(Uint8List(4800));
         await tester.pump(const Duration(milliseconds: 50));
       }
       await shot('02-live-analysis');
       await tester.tap(find.text('Stop'));
-      await tester.pump();
+      // Let the microphone finish stopping before the next screen.
+      for (var i = 0; i < 10 && controller.state != CaptureState.stopped; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
       await tester.tap(find.text('Pitch match'));
-      await shot('04-pitch-match');
+      await shot('05-pitch-match');
       await go(2);
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await shot('05-progress');
+      await tester.pump();
+      await shot('06-progress');
       await go(3);
-      await shot('06-settings');
+      await shot('07-settings');
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(controller.shutdown);
       controller.dispose();
@@ -483,7 +508,7 @@ void main() {
         RepaintBoundary(
           key: key,
           child: MaterialApp(
-            theme: VoiceLabTheme.light,
+            theme: VoiceLabTheme.dark,
             debugShowCheckedModeBanner: false,
             home: PracticeSessionScreen(
               controller: c,
@@ -500,7 +525,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
         await c.start();
-        for (var i = 0; i < speech.length; i++) {
+        for (var i = 0; i <= voicedEnd; i++) {
           practiceCapture.stream.add(Uint8List(4800));
           await Future<void>.delayed(const Duration(milliseconds: 50));
         }
@@ -511,11 +536,63 @@ void main() {
       }
       await shot('03-practice-session');
       await tester.pumpWidget(const SizedBox());
-      await tester.runAsync(() async {
-        await c.shutdown();
-        await root.delete(recursive: true);
-      });
+      await tester.runAsync(c.shutdown);
       c.dispose();
+
+      // Results of an analysed 20-second recording.
+      final repo = SessionRepository(root);
+      final session = (await tester.runAsync(() async {
+        final dir = repo.directory('demo');
+        await dir.create(recursive: true);
+        final w = StreamingSessionWriter(dir, 48000, 1);
+        w.add(syntheticSpeechPcm(seconds: 20));
+        await w.close();
+        final s = PracticeSession(
+          id: 'demo',
+          created: DateTime(2026, 11, 29, 18, 30),
+          rate: 48000,
+          channels: 1,
+          segments: w.segments,
+          categories: const PitchCategories(),
+          name: 'Evening reading',
+        );
+        await repo.write(s);
+        return analyzeSession(dir.path, s);
+      }))!;
+      final results = PracticeSessionController(
+        FakeCapture(),
+        repo,
+        processorFactory: (_) async => FakeProcessor(),
+      );
+      results.session = session;
+      results.state = PracticeState.results;
+      SessionReplayController? replay;
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+            theme: VoiceLabTheme.dark,
+            debugShowCheckedModeBanner: false,
+            home: PracticeSessionScreen(
+              controller: results,
+              preferences: prefs.withAudioConsent(DateTime.utc(2026, 10, 19)),
+              practicePreferences: PracticePreferences(write: (_) async {}),
+              defaultText: text,
+              replayFactory: (path, s) => replay = SessionReplayController(
+                path,
+                s,
+                player: FakeSessionPlayer(),
+              ),
+            ),
+          ),
+        ),
+      );
+      replay!.positionUs = 6000000;
+      await tester.runAsync(replay!.refresh);
+      await shot('04-results');
+      // Removing the screen disposes its replay.
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() => root.delete(recursive: true));
     }
   });
 }
