@@ -33,7 +33,7 @@ void main() {
     // A snooze is kept when reminders are rebuilt, then can be cleared.
     await notifier.snooze('Snoozed', const Duration(minutes: 15));
     await notifier.replaceAll(plan);
-    var ids =
+    final ids =
         (await FlutterLocalNotificationsPlugin().pendingNotificationRequests())
             .map((p) => p.id);
     expect(ids, contains(LocalReminderNotifier.snoozeId));

@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,23 +11,24 @@ import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/core/models/analysis_frame.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/features/live_analysis/analysis_view_source.dart';
-import 'package:voice_trainer/features/live_analysis/pitch_trace.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_trainer/features/live_analysis/pitch_trace.dart';
 import 'package:voice_trainer/features/onboarding/introduction_screen.dart';
 import 'package:voice_trainer/features/onboarding/personal_goals_screen.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
+import 'package:voice_trainer/features/practice_sessions/session_analysis.dart';
 import 'package:voice_trainer/features/practice_sessions/session_models.dart';
+import 'package:voice_trainer/features/practice_sessions/session_replay_controller.dart';
 import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
 import 'package:voice_trainer/features/settings/recording_storage_screen.dart';
 import 'package:voice_trainer/main.dart';
-import 'test_doubles.dart';
-import 'voice_preferences_test.dart' show MemoryPreferencesStore;
-import 'ui_flow_test.dart' show EmptySessionRepository;
+
 import 'practice_session_test.dart' show metadata, tone, FakeSessionPlayer;
-import 'package:voice_trainer/features/practice_sessions/session_replay_controller.dart';
-import 'package:voice_trainer/features/practice_sessions/session_analysis.dart';
+import 'test_doubles.dart';
+import 'ui_flow_test.dart' show EmptySessionRepository;
+import 'voice_preferences_test.dart' show MemoryPreferencesStore;
 
 class FixtureSource extends ChangeNotifier implements AnalysisViewSource {
   AnalysisFrame? frame = testFrame();
@@ -63,10 +66,10 @@ Future<void> closePractice(
   PracticeSessionController c,
 ) async {
   var done = false;
-  c.discard().then((_) => done = true);
+  unawaited(c.discard().then((_) => done = true));
   await pumpDiskUntil(tester, () => done);
   done = false;
-  c.shutdown().then((_) => done = true);
+  unawaited(c.shutdown().then((_) => done = true));
   await pumpDiskUntil(tester, () => done);
   c.dispose();
 }
@@ -431,7 +434,7 @@ void main() {
       expect(c.session!.frames, 48000);
       await tester.pumpWidget(const SizedBox());
       var discarded = false, shutdown = false;
-      c.discard().then((_) => discarded = true);
+      unawaited(c.discard().then((_) => discarded = true));
       for (var i = 0; i < 100 && !discarded; i++) {
         await tester.pump();
         await tester.runAsync(
@@ -439,7 +442,7 @@ void main() {
         );
       }
       expect(discarded, true);
-      c.shutdown().then((_) => shutdown = true);
+      unawaited(c.shutdown().then((_) => shutdown = true));
       for (var i = 0; i < 100 && !shutdown; i++) {
         await tester.pump();
         await tester.runAsync(
@@ -534,7 +537,7 @@ void main() {
             .isNotEmpty,
       );
       await tester.pumpAndSettle();
-      expect((await tester.runAsync(repo.list))!, isEmpty);
+      expect(await tester.runAsync(repo.list), isEmpty);
       expect(
         await tester.runAsync(
           () => File('${root.path}/unrelated-preference').exists(),

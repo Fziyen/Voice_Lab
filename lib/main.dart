@@ -1,16 +1,19 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'features/reminders/reminder_service.dart';
-import 'features/practice_sessions/session_repository.dart';
-import 'app/voice_lab_theme.dart';
-import 'core/models/voice_preferences.dart';
-import 'core/audio/microphone_permission_service.dart';
-import 'core/storage/voice_preferences_store.dart';
-import 'features/onboarding/introduction_screen.dart';
-import 'features/live_analysis/live_analysis_controller.dart';
+
+import 'app/confirm_dialog.dart';
 import 'app/voice_lab_shell.dart';
+import 'app/voice_lab_theme.dart';
+import 'core/audio/microphone_permission_service.dart';
+import 'core/models/voice_preferences.dart';
+import 'core/storage/voice_preferences_store.dart';
+import 'features/live_analysis/live_analysis_controller.dart';
+import 'features/onboarding/introduction_screen.dart';
+import 'features/practice_sessions/session_repository.dart';
+import 'features/reminders/reminder_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -79,26 +82,14 @@ class _VoiceLabAppState extends State<VoiceLabApp> with WidgetsBindingObserver {
   }
 
   Future<void> restorePreferences() async {
-    final confirmed = await showDialog<bool>(
-      context: navigatorKey.currentContext!,
-      builder: (context) => AlertDialog(
-        title: const Text('Restore app preferences?'),
-        content: const Text(
+    final confirmed = await confirmAction(
+      navigatorKey.currentContext!,
+      title: 'Restore app preferences?',
+      message:
           'This resets appearance, personal goals, pitch target and live display preferences. Practice text and recordings are kept.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Restore'),
-          ),
-        ],
-      ),
+      confirm: 'Restore',
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     try {
       final defaults = VoicePreferences(
         onboardingComplete: preferences?.onboardingComplete ?? false,

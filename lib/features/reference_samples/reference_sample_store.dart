@@ -1,15 +1,17 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math';
+
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:voice_dsp/voice_dsp.dart' show dspEngineVersion;
+
 import '../../core/models/local_audio_agreement.dart';
+import '../../core/security/random_name.dart';
 import '../../core/security/recording_vault.dart';
 import '../../core/security/sealed_storage.dart';
-import 'reference_take.dart';
 import 'reference_files.dart';
+import 'reference_take.dart';
 
 const referenceConsentText =
     'I consent to recording my own voice for private local acoustic validation. '
@@ -73,9 +75,7 @@ class LocalReferenceSampleStore implements ReferenceSampleStore {
         take.seconds > 6) {
       throw const FormatException('Invalid reference identity/vowel/duration');
     }
-    final random = Random.secure();
-    final id =
-        'ref_${List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
+    final id = 'ref_${randomHex(16)}';
     final root = await _directory();
     await root.create(recursive: true);
     final staging = await root.createTemp('.pending_');

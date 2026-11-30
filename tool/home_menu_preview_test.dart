@@ -1,6 +1,7 @@
 // Mic-off production-shell renders. No measurements, recordings or user files.
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -8,9 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
 import 'package:voice_trainer/main.dart';
+
 import '../test/test_doubles.dart';
-import '../test/voice_preferences_test.dart' show MemoryPreferencesStore;
 import '../test/ui_flow_test.dart' show EmptySessionRepository;
+import '../test/voice_preferences_test.dart' show MemoryPreferencesStore;
 
 void main() {
   setUpAll(() async {
@@ -77,7 +79,7 @@ void main() {
       final boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       await tester.runAsync(() async {
-        final image = await boundary.toImage(pixelRatio: 1);
+        final image = await boundary.toImage();
         try {
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
           await File(

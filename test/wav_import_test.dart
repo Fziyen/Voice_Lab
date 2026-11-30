@@ -2,6 +2,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,13 +16,14 @@ import 'package:voice_trainer/features/live_analysis/live_analysis_controller.da
 import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
 import 'package:voice_trainer/features/practice_sessions/session_analysis.dart';
 import 'package:voice_trainer/features/practice_sessions/session_models.dart';
+import 'package:voice_trainer/features/practice_sessions/session_replay_controller.dart';
 import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
 import 'package:voice_trainer/features/practice_sessions/wav_import.dart';
 import 'package:voice_trainer/features/practice_sessions/wav_picker.dart';
 import 'package:voice_vault/voice_vault.dart' show looksSealed;
-import 'test_doubles.dart';
+
 import 'practice_session_test.dart' show FakeSessionPlayer;
-import 'package:voice_trainer/features/practice_sessions/session_replay_controller.dart';
+import 'test_doubles.dart';
 
 /// Interleaved test signal: a 180 Hz tone (channel c phase-shifted), -1..1.
 List<double> signal(int frames, int channels, int rate, {double hz = 180}) => [

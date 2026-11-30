@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import 'analysis_view_source.dart';
 import 'chart_labels.dart';
-import 'pitch_bands.dart';
 import 'live_scroll_clock.dart';
+import 'pitch_bands.dart';
 import 'pitch_trace_path.dart';
 
 class AnalysisChart extends StatefulWidget {
@@ -123,12 +125,13 @@ class _ChartPainter extends CustomPainter {
   final RangeValues? pitchPartition;
   final int gridStep;
   final bool edgeToEdge;
-  TextPainter text(String value, {double width = double.infinity}) =>
-      TextPainter(
-        text: TextSpan(text: value, style: labelStyle),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-      )..layout(maxWidth: width);
+  TextPainter text(String value, {double? width}) => width == null
+      ? chartLabel(value, labelStyle, scaler)
+      : (TextPainter(
+          text: TextSpan(text: value, style: labelStyle),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+        )..layout(maxWidth: width));
   void label(Canvas canvas, String value, Offset position) =>
       text(value).paint(canvas, position);
 
@@ -149,13 +152,7 @@ class _ChartPainter extends CustomPainter {
             : colors.onSurface.withValues(alpha: ChartStyle.plotAlpha),
     );
     final frames = controller.history;
-    final now =
-        controller.timelineUs ??
-        viewNow.value?.round() ??
-        (frames.isEmpty ? 0 : frames.last.timestampUs);
-    final spanUs = controller.timelineUs == null
-        ? 8000000.0
-        : math.min(controller.historySeconds * 1000000, math.max(1000000, now));
+    final (now, spanUs) = controller.viewWindow(viewNow.value);
     double x(int time) => area.right - (now - time) / spanUs * area.width;
     double y(double hz) =>
         area.bottom -
@@ -419,11 +416,7 @@ class _ChartPainter extends CustomPainter {
     final faint = labelStyle.copyWith(
       color: colors.onSurface.withValues(alpha: ChartStyle.faintLabelAlpha),
     );
-    TextPainter text(String value) => TextPainter(
-      text: TextSpan(text: value, style: faint),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout();
+    TextPainter text(String value) => chartLabel(value, faint, scaler);
     void tag(TextPainter p, Offset at) {
       p.paint(canvas, at);
       taken.add(Rect.fromLTWH(at.dx - 3, at.dy - 1, p.width + 6, p.height + 2));

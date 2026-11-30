@@ -42,7 +42,7 @@ void main() {
     final out = Directory('build/onboarding-motion')
       ..createSync(recursive: true);
     for (final (name, period, art) in [
-      ('wave', 3200, const VoiceWaveArt(size: 168) as Widget),
+      ('wave', 3200, const VoiceWaveArt() as Widget),
       (
         'pitch',
         8000,
@@ -74,7 +74,7 @@ void main() {
       for (var i = 0; i < 6; i++) {
         final boundary =
             key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        frames.add((await tester.runAsync(() => boundary.toImage()))!);
+        frames.add((await tester.runAsync(boundary.toImage))!);
         await tester.pump(Duration(milliseconds: period ~/ 20));
       }
       await tester.runAsync(() async {

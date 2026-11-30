@@ -2,19 +2,21 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_dsp/pcm_wave_reader.dart';
 import 'package:voice_trainer/core/models/analysis_frame.dart';
-import 'package:voice_trainer/features/practice_sessions/session_models.dart';
-import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
-import 'package:voice_trainer/features/practice_sessions/streaming_session_writer.dart';
-import 'package:voice_trainer/features/practice_sessions/session_analysis.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
-import 'package:voice_trainer/features/practice_sessions/session_replay_controller.dart';
-import 'test_doubles.dart';
 import 'package:voice_trainer/core/security/recording_vault.dart';
 import 'package:voice_trainer/core/security/sealed_storage.dart';
+import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
+import 'package:voice_trainer/features/practice_sessions/session_analysis.dart';
+import 'package:voice_trainer/features/practice_sessions/session_models.dart';
+import 'package:voice_trainer/features/practice_sessions/session_replay_controller.dart';
+import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
+import 'package:voice_trainer/features/practice_sessions/streaming_session_writer.dart';
 import 'package:voice_vault/voice_vault.dart' show looksSealed;
+
+import 'test_doubles.dart';
 
 Uint8List tone(int frames, {double hz = 180, int rate = 48000}) {
   final bytes = Uint8List(frames * 2), data = ByteData.sublistView(bytes);

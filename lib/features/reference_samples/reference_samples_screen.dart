@@ -1,11 +1,14 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
-import '../../app/lab_select.dart';
+
 import '../../app/analysis_widgets.dart';
-import '../../core/audio/record_audio_capture_service.dart';
+import '../../app/confirm_dialog.dart';
+import '../../app/lab_select.dart';
 import '../../core/audio/local_playback_service.dart';
-import 'reference_export_service.dart';
+import '../../core/audio/record_audio_capture_service.dart';
 import 'reference_capture_controller.dart';
+import 'reference_export_service.dart';
 import 'reference_sample_store.dart';
 import 'reference_take.dart';
 
@@ -68,50 +71,27 @@ class _ReferenceSamplesScreenState extends State<ReferenceSamplesScreen>
   }
 
   Future<void> delete(SavedReferenceSample sample) async {
-    final approved = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this sample?'),
-        content: const Text(
+    final approved = await confirmAction(
+      context,
+      title: 'Delete this sample?',
+      message:
           'Deletes the entire sample folder, including its WAV, receipt, draft and any files added there. Copies or reports elsewhere must be deleted separately.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep'),
-          ),
-          FilledButton(
-            style: destructiveButtonStyle(context),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      confirm: 'Delete',
+      cancel: 'Keep',
+      destructive: true,
     );
-    if (approved == true) await controller.deleteSample(sample.id);
+    if (approved) await controller.deleteSample(sample.id);
   }
 
   Future<void> export(SavedReferenceSample sample) async {
-    final approved = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Export a private reference copy?'),
-        content: const Text(
+    final approved = await confirmAction(
+      context,
+      title: 'Export a private reference copy?',
+      message:
           'Creates a ZIP containing your voice, participant/session IDs, microphone/setup details, consent receipt and unreviewed draft. Choose a private local destination. The system picker may offer cloud locations; the app does not upload automatically. Delete exported copies separately. This does not grant permission to redistribute your recording or validate a baseline.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Choose destination'),
-          ),
-        ],
-      ),
+      confirm: 'Choose destination',
     );
-    if (approved == true && mounted) {
+    if (approved && mounted) {
       await controller.exportSample(sample, privateCopyConfirmed: true);
     }
   }

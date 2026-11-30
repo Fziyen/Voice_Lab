@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math';
 import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 import 'package:voice_vault/voice_vault.dart';
 import '../../features/practice_sessions/streaming_session_writer.dart'
     show waveHeader;
+import 'random_name.dart';
 import 'recording_vault.dart';
 import 'sealed_storage.dart';
 
@@ -38,12 +38,7 @@ class PlaybackFiles {
   Future<String> _newPath() async {
     final dir = await _directory();
     await dir.create(recursive: true);
-    final random = Random.secure();
-    final name = List.generate(
-      16,
-      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ).join();
-    final path = '${dir.path}/$name.wav';
+    final path = '${dir.path}/${randomHex(16)}.wav';
     _made.add(path);
     return path;
   }

@@ -253,10 +253,6 @@ class SealedChunker {
   /// Plaintext bytes accepted so far.
   int get length => _length;
 
-  /// Plaintext bytes sealed into chunks returned so far (the rest is only
-  /// buffered in memory and would be lost on a crash).
-  int get sealedLength => _chunks * chunkBytes;
-
   List<Uint8List> add(List<int> bytes) {
     if (_finished) throw StateError('Sealed stream already finished');
     final out = <Uint8List>[];

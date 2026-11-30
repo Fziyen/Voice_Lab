@@ -1,9 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+
 import '../../app/analysis_widgets.dart';
-import '../../app/stable_analysis_text.dart';
 import '../../app/design_tokens.dart';
+import '../../app/stable_analysis_text.dart';
 import '../live_analysis/live_analysis_controller.dart';
 import 'pitch_match_logic.dart';
 import 'tone_player.dart';
@@ -317,7 +319,7 @@ class _PitchMatchPanelState extends State<PitchMatchPanel> {
             children: [
               Text('Tolerance', style: theme.textTheme.labelLarge),
               ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 0),
+                constraints: const BoxConstraints(),
                 child: SegmentedButton<double>(
                   showSelectedIcon: false,
                   segments: const [
@@ -400,7 +402,7 @@ class _CentsPainter extends CustomPainter {
     final y = size.height * .45, h = 14.0;
     double x(double c) =>
         (c.clamp(-range, range) + range) / (2 * range) * size.width;
-    final r = const Radius.circular(7);
+    const r = Radius.circular(7);
     canvas.drawRRect(
       RRect.fromLTRBR(0, y - h / 2, size.width, y + h / 2, r),
       Paint()..color = track,

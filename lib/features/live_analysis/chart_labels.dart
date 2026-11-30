@@ -1,5 +1,21 @@
 import 'package:flutter/material.dart';
 
+/// Laid-out label text, reused across frames: graphs repaint every frame but
+/// their labels rarely change.
+TextPainter chartLabel(String value, TextStyle style, TextScaler scaler) {
+  final key = (value, style, scaler);
+  final hit = _labels.remove(key);
+  if (hit != null) return _labels[key] = hit;
+  if (_labels.length >= 128) _labels.remove(_labels.keys.first)!.dispose();
+  return _labels[key] = TextPainter(
+    text: TextSpan(text: value, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  )..layout();
+}
+
+final _labels = <(String, TextStyle, TextScaler), TextPainter>{};
+
 /// Faint Hz and time labels inside a plot, with no background and never
 /// overlapping. Lines in [unlabelled] keep their grid line but get no number.
 void paintInsideLabels(
@@ -14,11 +30,7 @@ void paintInsideLabels(
   Set<int> unlabelled = const {},
 }) {
   final taken = [...reserved];
-  TextPainter text(String value) => TextPainter(
-    text: TextSpan(text: value, style: style),
-    textDirection: TextDirection.ltr,
-    textScaler: scaler,
-  )..layout();
+  TextPainter text(String value) => chartLabel(value, style, scaler);
   bool place(TextPainter p, Offset at) {
     final box = Rect.fromLTWH(at.dx - 3, at.dy - 1, p.width + 6, p.height + 2);
     if (taken.any((r) => r.overlaps(box))) return false;

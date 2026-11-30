@@ -44,21 +44,23 @@ void main() {
       }
 
       Future<void> show(PracticeSessionController c) async {
-        nav.currentState!.push(
-          MaterialPageRoute<void>(
-            builder: (_) => PracticeSessionScreen(
-              controller: c,
-              preferences: const VoicePreferences().withAudioConsent(
-                DateTime.utc(2026, 10, 19),
-              ),
-              practicePreferences: PracticePreferences(write: (_) async {}),
-              defaultText: 'Read at your own pace.',
-              replayFactory: (path, session) => SessionReplayController(
-                path,
-                session,
-                player: stuck ? StuckPausePlayer() : FakeSessionPlayer(),
-                reader: (_, at, d, v) async =>
-                    ReplayWindow(const [], null, const [], 0, d),
+        unawaited(
+          nav.currentState!.push(
+            MaterialPageRoute<void>(
+              builder: (_) => PracticeSessionScreen(
+                controller: c,
+                preferences: const VoicePreferences().withAudioConsent(
+                  DateTime.utc(2026, 10, 19),
+                ),
+                practicePreferences: PracticePreferences(write: (_) async {}),
+                defaultText: 'Read at your own pace.',
+                replayFactory: (path, session) => SessionReplayController(
+                  path,
+                  session,
+                  player: stuck ? StuckPausePlayer() : FakeSessionPlayer(),
+                  reader: (_, at, d, v) async =>
+                      ReplayWindow(const [], null, const [], 0, d),
+                ),
               ),
             ),
           ),
@@ -100,7 +102,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save Session'));
       await settle(() => c.saved && !c.busy);
-      expect(c.saved, isTrue, reason: "save error: ${c.error}");
+      expect(c.saved, isTrue, reason: 'save error: ${c.error}');
       await leaveExpectingNoPrompt();
       await tester.runAsync(c.shutdown);
 

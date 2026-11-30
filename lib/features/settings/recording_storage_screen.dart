@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../app/analysis_widgets.dart';
-import '../practice_sessions/session_repository.dart';
+import '../../app/confirm_dialog.dart';
 import '../practice_sessions/session_graphs.dart' show sessionTime;
+import '../practice_sessions/session_repository.dart';
 
 /// Does not request capture, touch reference samples or reset preferences.
 class RecordingStorageScreen extends StatefulWidget {
@@ -43,31 +45,16 @@ class _RecordingStorageScreenState extends State<RecordingStorageScreen> {
 
   Future<void> remove([SessionEntry? entry]) async {
     final all = entry == null;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          all ? 'Delete all practice recordings?' : 'Delete this session?',
-        ),
-        content: Text(
-          all
-              ? 'This deletes all saved practice sessions, temporary drafts and their analysis. It cannot be undone. Reference samples and preferences are kept.'
-              : 'This deletes the recording and its analysis. It cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: destructiveButtonStyle(context),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: all ? 'Delete all practice recordings?' : 'Delete this session?',
+      message: all
+          ? 'This deletes all saved practice sessions, temporary drafts and their analysis. It cannot be undone. Reference samples and preferences are kept.'
+          : 'This deletes the recording and its analysis. It cannot be undone.',
+      confirm: 'Delete',
+      destructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => busy = true);
     try {
       for (final e in all ? entries! : [entry]) {

@@ -2,13 +2,15 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
+
 import '../../core/audio/audio_capture_service.dart';
 import '../../core/audio/local_playback_service.dart';
 import 'reference_export_service.dart';
 import 'reference_sample_store.dart';
-import 'reference_take.dart';
 import 'reference_setup.dart';
+import 'reference_take.dart';
 
 enum ReferenceCaptureState {
   ready,
@@ -97,7 +99,7 @@ class ReferenceCaptureController extends ChangeNotifier {
   List<SavedReferenceSample> samples = const [];
   CaptureFormat? _format;
   DateTime? _consentAt, _recordedAt, _lastBytes;
-  final _buffer = BytesBuilder(copy: true);
+  final _buffer = BytesBuilder();
   StreamSubscription<Uint8List>? _audio;
   Timer? _timer;
   Future<void>? _starting, _stopping, _saving, _discarding, _shutdown;

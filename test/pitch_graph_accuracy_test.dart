@@ -119,7 +119,7 @@ void main() {
           150 *
           pow(
             2,
-            (0.45 * sin(2 * pi * .9 * t) + .2 * sin(2 * pi * 2.3 * t)),
+            0.45 * sin(2 * pi * .9 * t) + .2 * sin(2 * pi * 2.3 * t),
           ).toDouble(),
     };
     for (final entry in cases.entries) {

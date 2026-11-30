@@ -24,12 +24,6 @@ Future<void> writeSealed(String path, VaultKey key, List<int> plain) async {
   await temp.rename(path);
 }
 
-void writeSealedSync(String path, VaultKey key, List<int> plain) {
-  final temp = File('$path.pending');
-  temp.writeAsBytesSync(sealBytes(key, plain), flush: true);
-  temp.renameSync(path);
-}
-
 /// Random access to a stored file, sealed or legacy plain.
 abstract class StoredFile {
   factory StoredFile.open(String path, VaultKey key) => isSealedFile(path)

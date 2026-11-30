@@ -1,15 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/features/history/progress_chart.dart';
-import 'package:voice_trainer/features/pitch_match/pitch_match_logic.dart';
 import 'package:voice_trainer/features/home/home_screen.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_settings_screen.dart';
+import 'package:voice_trainer/features/pitch_match/pitch_match_logic.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
+import 'package:voice_trainer/features/practice_sessions/practice_settings_screen.dart';
 import 'package:voice_trainer/features/practice_sessions/session_export.dart';
 import 'package:voice_trainer/features/practice_sessions/session_models.dart';
 import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
@@ -24,7 +25,7 @@ PracticeSession _session(
   String name = 'Practice session',
 }) => PracticeSession(
   id: id,
-  created: created ?? DateTime.utc(2026, 11, 1),
+  created: created ?? DateTime.utc(2026, 11),
   rate: 8000,
   channels: 1,
   segments: segments,
@@ -131,7 +132,7 @@ void main() {
         true,
         _session(
           'a',
-          created: DateTime.utc(2026, 11, 1),
+          created: DateTime.utc(2026, 11),
           summary: {'median_hz': null, 'mean_hz': 170.0},
         ),
         null,

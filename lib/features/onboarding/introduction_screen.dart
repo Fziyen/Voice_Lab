@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../app/design_tokens.dart';
 import '../../app/voice_lab_mark.dart';
-import '../../core/models/voice_preferences.dart';
-import '../../core/models/local_audio_agreement.dart';
 import '../../core/audio/microphone_permission_service.dart';
+import '../../core/models/local_audio_agreement.dart';
+import '../../core/models/voice_preferences.dart';
 import '../live_analysis/pitch_bands.dart';
 import '../reminders/reminder_models.dart';
 import '../reminders/reminder_service.dart';
@@ -978,7 +979,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
         ),
       ),
       const SizedBox(height: 24),
-      Container(
+      DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(LabRadius.panel),
           border: Border.all(color: theme.colorScheme.outlineVariant),

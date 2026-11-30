@@ -1,15 +1,17 @@
 import 'dart:async';
-import '../../app/adaptive_control_dock.dart';
+
 import 'package:flutter/material.dart';
+
+import '../../app/adaptive_control_dock.dart';
+import '../../app/confirm_dialog.dart';
 import '../../app/lab_select.dart';
-import '../../app/analysis_widgets.dart';
 import '../../core/audio/screen_awake.dart';
 import '../../core/models/voice_preferences.dart';
-import 'practice_session_controller.dart';
-import 'practice_recording_controls.dart';
 import 'practice_preferences.dart';
-import 'session_models.dart';
+import 'practice_recording_controls.dart';
+import 'practice_session_controller.dart';
 import 'session_graphs.dart';
+import 'session_models.dart';
 import 'session_replay_controller.dart';
 import 'session_results_view.dart';
 
@@ -137,12 +139,10 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
       if (previous != null) {
         previous.dispose();
       }
-      replay =
-          (widget.replayFactory ??
-          ((path, session) => SessionReplayController(path, session)))(
-            c.repository.directory(c.session!.id, saved: c.saved).path,
-            c.session!,
-          );
+      replay = (widget.replayFactory ?? SessionReplayController.new)(
+        c.repository.directory(c.session!.id, saved: c.saved).path,
+        c.session!,
+      );
       replay!.positionUs = previous?.positionUs ?? 0;
       unawaited(replay!.initialize());
     }
@@ -175,30 +175,15 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     }
   }
 
-  Future<bool> confirm(String label) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(label),
-          content: Text(
-            widget.controller.session?.imported == true
-                ? 'This removes the imported copy and its analysis from this app. Your original file is not affected.'
-                : 'This removes the recording and its acoustic data from this app. This cannot be undone.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: destructiveButtonStyle(context),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete recording'),
-            ),
-          ],
-        ),
-      ) ??
-      false;
+  Future<bool> confirm(String label) => confirmAction(
+    context,
+    title: label,
+    message: widget.controller.session?.imported == true
+        ? 'This removes the imported copy and its analysis from this app. Your original file is not affected.'
+        : 'This removes the recording and its acoustic data from this app. This cannot be undone.',
+    confirm: 'Delete recording',
+    destructive: true,
+  );
   Future<void> discard() async {
     if (!await confirm(
           widget.controller.saved
@@ -224,30 +209,17 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
       if (c.state == PracticeState.recording ||
           c.state == PracticeState.paused ||
           c.state == PracticeState.starting) {
-        final review = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(
-              c.state == PracticeState.paused
-                  ? 'Recording paused'
-                  : 'Recording in progress',
-            ),
-            content: const Text(
+        final review = await confirmAction(
+          context,
+          title: c.state == PracticeState.paused
+              ? 'Recording paused'
+              : 'Recording in progress',
+          message:
               'Stay here to keep practising, or stop and review your recording. Nothing is discarded.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Continue practice'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Stop and Review'),
-              ),
-            ],
-          ),
+          confirm: 'Stop and Review',
+          cancel: 'Continue practice',
         );
-        if (review == true && mounted) await c.stop();
+        if (review && mounted) await c.stop();
         return;
       }
       if (c.session != null && !c.saved) {

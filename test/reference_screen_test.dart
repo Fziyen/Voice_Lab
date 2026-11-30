@@ -1,15 +1,17 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_trainer/app/lab_select.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/features/reference_samples/reference_capture_controller.dart';
 import 'package:voice_trainer/features/reference_samples/reference_samples_screen.dart';
+
 import 'reference_capture_test.dart' show MemoryReferenceStore;
-import 'test_doubles.dart';
-import 'reference_setup_test.dart' show SelectableFixtureCapture;
 import 'reference_media_test.dart'
     show FakePlayback, FakeExport, fixtureSample, fixtureFiles;
+import 'reference_setup_test.dart' show SelectableFixtureCapture;
+import 'test_doubles.dart';
 
 void main() {
   testWidgets(

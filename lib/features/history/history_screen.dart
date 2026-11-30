@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+
 import '../../app/analysis_widgets.dart';
+import '../../app/confirm_dialog.dart';
 import '../../app/design_tokens.dart';
 import '../../app/page_widgets.dart';
 import '../practice_sessions/session_export.dart';
-import '../practice_sessions/session_repository.dart';
 import '../practice_sessions/session_graphs.dart';
+import '../practice_sessions/session_repository.dart';
 import 'progress_chart.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -83,27 +85,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> remove(SessionEntry entry) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete session?'),
-        content: const Text(
+    final yes = await confirmAction(
+      context,
+      title: 'Delete session?',
+      message:
           'Remove this recording and its acoustic data from this app? This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: destructiveButtonStyle(context),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      confirm: 'Delete',
+      destructive: true,
     );
-    if (yes != true) return;
+    if (!yes) return;
     try {
       await repo!.delete(entry.id, saved: entry.saved);
       if (mounted) reload();

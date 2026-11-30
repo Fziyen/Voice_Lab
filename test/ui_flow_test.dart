@@ -1,20 +1,22 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/features/live_analysis/analysis_charts.dart';
 import 'package:voice_trainer/app/lab_select.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/features/guided_vowels/guided_vowel_panel.dart';
+import 'package:voice_trainer/features/live_analysis/analysis_charts.dart';
 import 'package:voice_trainer/features/live_analysis/formant_history_chart.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
 import 'package:voice_trainer/main.dart';
+
+import 'navigation_ui_test.dart' show settleStopped;
 import 'test_doubles.dart';
 import 'voice_preferences_test.dart' show MemoryPreferencesStore;
-import 'navigation_ui_test.dart' show settleStopped;
 
 class EmptySessionRepository extends SessionRepository {
   EmptySessionRepository()

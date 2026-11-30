@@ -172,9 +172,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('Start'));
-    await tester.runAsync(
-      () async => await Future<void>.delayed(Duration.zero),
-    );
+    await tester.runAsync(() async => Future<void>.delayed(Duration.zero));
     await tester.pump();
     expect(find.text('Permission denied'), findsOneWidget);
     expect(find.textContaining('Enable it in system settings'), findsOneWidget);

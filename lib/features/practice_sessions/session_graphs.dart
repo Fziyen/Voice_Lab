@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
-import '../live_analysis/live_scroll_clock.dart';
-import '../../app/lab_select.dart';
+
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
-import '../../app/stable_analysis_text.dart';
+import '../../app/lab_select.dart';
+import '../../app/measurement_summary.dart';
 import '../../app/paced_readout.dart';
 import '../../app/page_widgets.dart';
-import '../../app/measurement_summary.dart';
+import '../../app/stable_analysis_text.dart';
 import '../../core/models/voice_preferences.dart';
-import '../live_analysis/analysis_view_source.dart';
-import '../live_analysis/analysis_charts.dart';
-import '../live_analysis/formant_history_chart.dart';
-import '../live_analysis/resonance_meter.dart';
 import '../guided_vowels/guided_vowel_panel.dart';
+import '../live_analysis/analysis_charts.dart';
+import '../live_analysis/analysis_view_source.dart';
+import '../live_analysis/formant_history_chart.dart';
+import '../live_analysis/live_scroll_clock.dart';
+import '../live_analysis/resonance_meter.dart';
 import 'session_models.dart';
 
 class SessionGraphs extends StatelessWidget {
@@ -140,10 +141,7 @@ class SessionGraphs extends StatelessWidget {
             const Text(
               'F1–F3 change with every vowel; the meter above compares fairly across vowels.',
             ),
-            FormantHistoryChart(
-              controller: source,
-              height: ChartStyle.compactHeight,
-            ),
+            FormantHistoryChart(controller: source),
           ],
         ),
       );

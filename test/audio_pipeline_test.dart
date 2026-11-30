@@ -106,7 +106,7 @@ void main() {
   ) async {
     final capture = FakeCapture();
     final first = HeldProcessor();
-    final second = FakeProcessor()..next = testFrame(f0: 240, time: 100000);
+    final second = FakeProcessor()..next = testFrame(f0: 240);
     var session = 0;
     final controller = LiveAnalysisController(
       capture,

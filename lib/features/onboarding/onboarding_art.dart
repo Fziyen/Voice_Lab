@@ -456,7 +456,7 @@ class StreakArt extends StatelessWidget {
                                       opacity: fade * day(i).clamp(0, 1),
                                       child: Transform.scale(
                                         scale: day(i),
-                                        child: Container(
+                                        child: DecoratedBox(
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
                                             color: i.isEven
@@ -553,7 +553,6 @@ class BellArt extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return LoopingArt(
-      period: const Duration(milliseconds: 2400),
       builder: (context, t, intro) {
         final ring = t < .4
             ? math.sin(t / .4 * 3 * _tau) * math.sin(t / .4 * math.pi)
@@ -599,7 +598,6 @@ class CelebrationArt extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) => LoopingArt(
-    period: const Duration(milliseconds: 2400),
     builder: (context, t, intro) => SizedBox.square(
       dimension: size,
       child: CustomPaint(painter: _CelebrationPainter(t, intro)),

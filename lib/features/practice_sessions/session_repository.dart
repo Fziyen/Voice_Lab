@@ -221,6 +221,3 @@ class SessionRepository {
     saved: saved,
   );
 }
-
-// One atomic manifest plus fixed-width, timestamp-sorted sidecars per session.
-String sessionJson(Map<String, Object?> value) => jsonEncode(value);

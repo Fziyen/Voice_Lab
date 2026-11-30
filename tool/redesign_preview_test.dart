@@ -3,20 +3,21 @@
 // VOICE_LAB_FONT_DIR=<flutter>/bin/cache/artifacts/material_fonts \
 //   flutter test tool/redesign_preview_test.dart
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'dart:math' as math;
-import 'dart:typed_data';
+import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/core/audio/audio_capture_service.dart';
 import 'package:voice_trainer/core/dsp/analysis_worker.dart';
 import 'package:voice_trainer/core/models/analysis_frame.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/core/security/recording_vault.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
@@ -26,6 +27,7 @@ import 'package:voice_trainer/features/practice_sessions/session_replay_controll
 import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
 import 'package:voice_trainer/features/practice_sessions/streaming_session_writer.dart';
 import 'package:voice_trainer/main.dart';
+
 import '../test/practice_session_test.dart' show FakeSessionPlayer;
 import '../test/test_doubles.dart';
 import '../test/voice_preferences_test.dart' show MemoryPreferencesStore;
@@ -245,7 +247,7 @@ void main() {
         final boundary =
             key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
         await tester.runAsync(() async {
-          final image = await boundary.toImage(pixelRatio: 1);
+          final image = await boundary.toImage();
           try {
             final bytes = await image.toByteData(
               format: ui.ImageByteFormat.png,
@@ -359,7 +361,7 @@ void main() {
       final boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       await tester.runAsync(() async {
-        final image = await boundary.toImage(pixelRatio: 1);
+        final image = await boundary.toImage();
         try {
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
           await File(

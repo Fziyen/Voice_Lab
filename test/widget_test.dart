@@ -1,11 +1,13 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
+import 'package:voice_trainer/features/guided_vowels/guided_vowel_panel.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_screen.dart';
+
 import 'test_doubles.dart';
-import 'package:voice_trainer/features/guided_vowels/guided_vowel_panel.dart';
 
 void main() {
   testWidgets(
@@ -127,7 +129,7 @@ void main() {
       expect(find.text('700 Hz'), findsOneWidget);
       await tester.pumpWidget(panel(null));
       expect(find.text('700 Hz'), findsNothing);
-      await tester.pumpWidget(panel(testFrame(time: 100000)));
+      await tester.pumpWidget(panel(testFrame()));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('700 Hz'), findsOneWidget);
       expect(find.textContaining('Selected /i/'), findsOneWidget);
@@ -199,7 +201,7 @@ void main() {
       await tester.pumpWidget(panel(null));
       expect(find.text('Unavailable'), findsOneWidget);
       expect(find.text('700 Hz'), findsNothing);
-      await tester.pumpWidget(panel(testFrame(time: 100000)));
+      await tester.pumpWidget(panel(testFrame()));
       expect(
         find.textContaining('Collecting a one-second window'),
         findsOneWidget,

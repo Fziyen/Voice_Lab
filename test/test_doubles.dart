@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
-import 'package:voice_trainer/core/audio/microphone_permission_service.dart';
 
 import 'package:voice_trainer/core/audio/audio_capture_service.dart';
+import 'package:voice_trainer/core/audio/microphone_permission_service.dart';
 import 'package:voice_trainer/core/dsp/analysis_worker.dart';
 import 'package:voice_trainer/core/models/analysis_frame.dart';
 

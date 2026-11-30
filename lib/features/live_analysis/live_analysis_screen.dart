@@ -1,26 +1,28 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'live_scroll_clock.dart';
+
+import '../../app/adaptive_control_dock.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
-import '../../app/stable_analysis_text.dart';
 import '../../app/paced_readout.dart';
-import '../../app/adaptive_control_dock.dart';
-import '../pitch_match/pitch_match_panel.dart';
-import '../pitch_match/pitch_match_logic.dart';
-import '../settings/settings_sections.dart';
-import 'formant_history_chart.dart';
-import 'resonance_meter.dart';
+import '../../app/stable_analysis_text.dart';
 import '../../core/audio/record_audio_capture_service.dart';
 import '../../core/models/voice_preferences.dart';
 import '../guided_vowels/guided_vowel_panel.dart';
-import '../reference_samples/reference_samples_screen.dart';
-import 'analysis_charts.dart';
-import 'live_analysis_controller.dart';
-import 'microphone_control.dart';
 import '../onboarding/introduction_screen.dart';
 import '../onboarding/personal_goals_screen.dart';
+import '../pitch_match/pitch_match_logic.dart';
+import '../pitch_match/pitch_match_panel.dart';
+import '../reference_samples/reference_samples_screen.dart';
 import '../settings/recording_storage_screen.dart';
+import '../settings/settings_sections.dart';
+import 'analysis_charts.dart';
+import 'formant_history_chart.dart';
+import 'live_analysis_controller.dart';
+import 'live_scroll_clock.dart';
+import 'microphone_control.dart';
+import 'resonance_meter.dart';
 
 class LiveAnalysisScreen extends StatefulWidget {
   const LiveAnalysisScreen({

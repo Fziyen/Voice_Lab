@@ -1,9 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/lab_select.dart';
 import 'package:voice_trainer/app/adaptive_control_dock.dart';
+import 'package:voice_trainer/app/lab_select.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/core/models/analysis_frame.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
@@ -77,7 +78,7 @@ Future<void> _close(
   await tester.pumpWidget(const SizedBox());
   for (final operation in [controller.discard, controller.shutdown]) {
     var completed = false;
-    operation().then((_) => completed = true);
+    unawaited(operation().then((_) => completed = true));
     await _until(tester, () => completed);
   }
   controller.dispose();

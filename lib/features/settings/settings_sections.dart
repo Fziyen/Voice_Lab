@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import 'legal_screens.dart';
-import 'app_icon_picker.dart';
-import '../../core/platform/app_icon_service.dart';
-import '../../app/lab_select.dart';
-import '../practice_sessions/practice_settings_screen.dart';
-import '../reminders/reminders_screen.dart';
-import '../../core/models/analysis_frame.dart' show dspEngineVersion;
+
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
+import '../../app/lab_select.dart';
+import '../../core/models/analysis_frame.dart' show dspEngineVersion;
 import '../../core/models/voice_preferences.dart';
+import '../../core/platform/app_icon_service.dart';
+import '../practice_sessions/practice_settings_screen.dart';
+import '../reminders/reminders_screen.dart';
+import 'app_icon_picker.dart';
+import 'legal_screens.dart';
 
 /// Settings, most-used first: your range, practice, graphs, then the
 /// set-once appearance choices, recordings and app details.
@@ -322,7 +323,7 @@ class VoiceSettingsScreen extends StatelessWidget {
               key: const PageStorageKey('settings-technical-details'),
               leading: const Icon(Icons.code_rounded),
               title: const Text('Technical details'),
-              subtitle: AppVersionText(suffix: ' · $dspEngineVersion'),
+              subtitle: const AppVersionText(suffix: ' · $dspEngineVersion'),
               childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
               children: [

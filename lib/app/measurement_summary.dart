@@ -62,13 +62,13 @@ class MeasurementSummaryButton extends StatelessWidget {
 class MeasurementHelp extends StatelessWidget {
   const MeasurementHelp({super.key});
   @override
-  Widget build(BuildContext context) => ExpansionTile(
+  Widget build(BuildContext context) => const ExpansionTile(
     // Its own storage key, so its open/closed state never collides with the
     // scroll position the page remembers.
-    key: const PageStorageKey('about-these-measurements'),
-    title: const Text('About these measurements'),
-    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-    children: const [
+    key: PageStorageKey('about-these-measurements'),
+    title: Text('About these measurements'),
+    childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+    children: [
       Text(
         'Pitch (F0) describes the vibration rate of voiced sound, in hertz. Formants are estimated frequency bands that change with the vowel; they do not measure gender or overall vocal size. A spectrogram shows sound intensity across frequencies over time. Silence, clipping, noise and uncertain estimates can leave gaps.',
       ),

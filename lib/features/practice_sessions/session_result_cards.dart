@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../app/design_tokens.dart';
 
 import '../../app/analysis_widgets.dart';
-import '../live_analysis/pitch_bands.dart';
-import 'session_models.dart';
+import '../../app/design_tokens.dart';
 import '../../core/models/voice_preferences.dart';
+import '../live_analysis/pitch_bands.dart';
 import '../live_analysis/resonance_meter.dart';
+import 'session_models.dart';
 
 /// Static, recorded measurements. These cards never infer a voice or gender score.
 class PitchResultCard extends StatelessWidget {

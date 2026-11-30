@@ -74,7 +74,7 @@ void main() {
           final boundary =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
           await tester.runAsync(() async {
-            final image = await boundary.toImage(pixelRatio: 1);
+            final image = await boundary.toImage();
             try {
               final bytes = await image.toByteData(
                 format: ui.ImageByteFormat.png,

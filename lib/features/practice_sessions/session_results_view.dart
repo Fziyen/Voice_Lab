@@ -1,17 +1,19 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
-import '../../app/design_tokens.dart';
+
 import '../../app/adaptive_control_dock.dart';
-import '../../core/models/voice_preferences.dart';
-import 'practice_session_controller.dart';
-import 'practice_preferences.dart';
-import 'session_replay_controller.dart';
-import 'session_graphs.dart';
-import 'session_models.dart';
 import '../../app/analysis_widgets.dart';
-import 'session_result_cards.dart';
+import '../../app/design_tokens.dart';
 import '../../app/measurement_summary.dart';
 import '../../app/review_keyboard_controls.dart';
+import '../../core/models/voice_preferences.dart';
+import 'practice_preferences.dart';
+import 'practice_session_controller.dart';
+import 'session_graphs.dart';
+import 'session_models.dart';
+import 'session_replay_controller.dart';
+import 'session_result_cards.dart';
 
 class SessionResultsView extends StatefulWidget {
   const SessionResultsView({
@@ -182,7 +184,6 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                         const InfoNote(
                           text:
                               'Recording interrupted. You can review the audio captured so far.',
-                          icon: Icons.info_outline_rounded,
                         ),
                       ],
                       const SizedBox(height: 20),
@@ -612,7 +613,7 @@ class _PlaybackDock extends StatelessWidget {
                   label: '${(replay.volume * 100).round()}%',
                   semanticFormatterCallback: (v) =>
                       'Playback volume ${(v * 100).round()} percent',
-                  onChanged: (v) => replay.setVolume(v),
+                  onChanged: replay.setVolume,
                 ),
                 Text(
                   '${(replay.volume * 100).round()}%',

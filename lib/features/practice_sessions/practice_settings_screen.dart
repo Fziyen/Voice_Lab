@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+
+import '../../app/confirm_dialog.dart';
 import '../../app/lab_select.dart';
 import 'practice_preferences.dart';
-import 'session_models.dart';
 import 'session_graphs.dart';
+import 'session_models.dart';
 
 class PracticeSettingsScreen extends StatefulWidget {
   const PracticeSettingsScreen({super.key, this.loadPreferences});
@@ -49,26 +51,14 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
   }
 
   Future<void> restorePreferences() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Restore practice preferences?'),
-        content: const Text(
+    final yes = await confirmAction(
+      context,
+      title: 'Restore practice preferences?',
+      message:
           'This resets your custom passage, reading appearance, graph choices and future pitch category boundaries. Recordings and their original boundaries are kept.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Restore'),
-          ),
-        ],
-      ),
+      confirm: 'Restore',
     );
-    if (yes != true) return;
+    if (!yes) return;
     try {
       await PracticePreferences().save();
       await load();

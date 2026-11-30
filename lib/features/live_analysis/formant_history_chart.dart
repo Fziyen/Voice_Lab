@@ -112,11 +112,7 @@ class _FormantPainter extends CustomPainter {
   final ColorScheme colors;
   final TextScaler scaler;
   final TextStyle labelStyle;
-  TextPainter text(String value) => TextPainter(
-    text: TextSpan(text: value, style: labelStyle),
-    textDirection: TextDirection.ltr,
-    textScaler: scaler,
-  )..layout();
+  TextPainter text(String value) => chartLabel(value, labelStyle, scaler);
   @override
   void paint(Canvas canvas, Size size) {
     // Labels go inside the plot, under the tracks.
@@ -124,13 +120,7 @@ class _FormantPainter extends CustomPainter {
     if (area.width <= 0 || area.height <= 0) return;
     double y(double hz) => area.bottom - hz / 5000 * area.height;
     final frames = controller.history;
-    final now =
-        controller.timelineUs ??
-        viewNow.value?.round() ??
-        (frames.isEmpty ? 0 : frames.last.timestampUs);
-    final spanUs = controller.timelineUs == null
-        ? 8000000.0
-        : math.min(controller.historySeconds * 1000000, math.max(1000000, now));
+    final (now, spanUs) = controller.viewWindow(viewNow.value);
     double x(int timestamp) =>
         area.right - (now - timestamp) / spanUs * area.width;
     canvas.drawRRect(

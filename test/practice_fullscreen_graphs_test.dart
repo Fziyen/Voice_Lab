@@ -9,7 +9,6 @@ import 'package:voice_trainer/features/practice_sessions/practice_preferences.da
 import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
 import 'package:voice_trainer/features/practice_sessions/session_graphs.dart';
-import 'package:voice_trainer/features/practice_sessions/session_models.dart';
 import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
 import 'analysis_layout_stability_test.dart' show ReadoutSource;
 import 'test_doubles.dart';
@@ -122,10 +121,7 @@ void main() {
           preferences: const VoicePreferences().withAudioConsent(
             DateTime.utc(2026, 10, 19),
           ),
-          practicePreferences: PracticePreferences(
-            write: (_) async {},
-            liveDisplay: SessionDisplay.all,
-          ),
+          practicePreferences: PracticePreferences(write: (_) async {}),
           defaultText: 'Rainbow',
         ),
       ),

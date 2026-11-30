@@ -22,10 +22,11 @@ abstract interface class SessionAudioPlayer {
 }
 
 class LocalSessionPlayer implements SessionAudioPlayer {
-  final _player = AudioPlayer();
-  late final _awake = ScreenAwake.whilePlaying(_player);
-  LocalSessionPlayer() {
-    _awake; // Listening back keeps the screen on while it plays.
+  final AudioPlayer _player;
+  late final StreamSubscription<PlayerState> _awake;
+  LocalSessionPlayer() : _player = AudioPlayer() {
+    // Listening back keeps the screen on while it plays.
+    _awake = ScreenAwake.whilePlaying(_player);
     _player.positionUpdater = TimerPositionUpdater(
       interval: const Duration(milliseconds: 100),
       getPosition: _player.getCurrentPosition,

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../../app/stable_analysis_text.dart';
 import 'live_analysis_controller.dart';
 import 'pitch_bands.dart';
-import '../../app/stable_analysis_text.dart';
 
 class MicrophoneControl extends StatelessWidget {
   const MicrophoneControl({

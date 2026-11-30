@@ -1,12 +1,14 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../../core/audio/audio_capture_service.dart';
-import '../../core/audio/pcm16_buffer.dart';
 import '../../core/audio/audio_operation_trace.dart';
+import '../../core/audio/pcm16_buffer.dart';
 import '../../core/dsp/analysis_worker.dart';
 import '../../core/models/analysis_frame.dart';
-import 'pitch_trace.dart';
 import 'analysis_view_source.dart';
+import 'pitch_trace.dart';
 
 enum CaptureState { stopped, starting, active, stopping, denied, error }
 

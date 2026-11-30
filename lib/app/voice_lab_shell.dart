@@ -1,21 +1,23 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'voice_lab_mark.dart';
+
 import '../core/audio/record_audio_capture_service.dart';
-import '../features/practice_sessions/practice_session_controller.dart';
-import '../features/practice_sessions/practice_session_screen.dart';
-import '../features/practice_sessions/practice_preferences.dart';
-import '../features/practice_sessions/session_repository.dart';
-import '../features/practice_sessions/session_models.dart';
-import '../features/practice_sessions/session_replay_controller.dart';
-import '../features/practice_sessions/wav_picker.dart';
 import '../core/models/voice_preferences.dart';
-import '../features/home/home_screen.dart';
 import '../features/history/history_screen.dart';
+import '../features/home/home_screen.dart';
 import '../features/live_analysis/live_analysis_controller.dart';
 import '../features/live_analysis/live_analysis_screen.dart';
+import '../features/practice_sessions/practice_preferences.dart';
+import '../features/practice_sessions/practice_session_controller.dart';
+import '../features/practice_sessions/practice_session_screen.dart';
+import '../features/practice_sessions/session_models.dart';
+import '../features/practice_sessions/session_replay_controller.dart';
+import '../features/practice_sessions/session_repository.dart';
+import '../features/practice_sessions/wav_picker.dart';
 import '../features/reference_samples/reference_samples_screen.dart';
 import '../features/reminders/reminder_service.dart';
+import 'voice_lab_mark.dart';
 
 /// Root navigation. Every destination change stops the microphone; Home never
 /// starts it.
@@ -184,7 +186,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text(
               'Unable to open this session. Existing recordings are kept. Retry, or check Practice settings and History.',
             ),
@@ -197,7 +199,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            const SnackBar(
               content: Text(
                 'Practice cleanup could not finish. Close this app before starting another recording.',
               ),
@@ -253,7 +255,6 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => ReferenceSamplesScreen(
-            vowel: 'a',
             audioConsentAcceptedAt: widget.preferences.hasAudioConsent
                 ? widget.preferences.audioConsentAcceptedAt
                 : null,
@@ -337,7 +338,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               onAnalyse: () => select(1, mode: 0),
               onVowels: () => select(1, mode: 1),
               onPitchMatch: () => select(1, mode: 3),
-              onSession: () => openSession(),
+              onSession: openSession,
               onHistory: () => select(_history),
               onReferences: openReferences,
               repository: widget.sessionRepository,
@@ -346,7 +347,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               onReading: () => openSession(null, SessionDisplay.reading),
               onSpectrogram: () =>
                   openSession(null, SessionDisplay.spectrogram),
-              onRecent: (entry) => openSession(entry),
+              onRecent: openSession,
             ),
           ),
           slot(
@@ -357,7 +358,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               onPreferencesChanged: widget.onPreferencesChanged,
               embedded: true,
               workspaceDestination: workspace,
-              onPracticeSession: () => openSession(),
+              onPracticeSession: openSession,
               onExpansionChanged: (value) => setState(() => expanded = value),
               onWorkspaceSelected: (value) =>
                   value == 2 ? select(_settings) : select(_live, mode: value),

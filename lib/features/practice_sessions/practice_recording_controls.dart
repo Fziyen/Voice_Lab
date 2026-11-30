@@ -120,7 +120,6 @@ class PracticeRecordingControls extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         if (recording || paused) ...[
                           IconButton.outlined(
@@ -158,7 +157,7 @@ class PracticeRecordingControls extends StatelessWidget {
                               onPressed:
                                   c.busy && c.state != PracticeState.starting
                                   ? null
-                                  : () => c.stop(),
+                                  : c.stop,
                               icon: const Icon(Icons.stop_rounded),
                               label: const Text('Stop recording'),
                             ),

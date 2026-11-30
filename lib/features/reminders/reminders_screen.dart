@@ -1,6 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../../app/analysis_widgets.dart';
+import '../../app/confirm_dialog.dart';
 import '../../app/design_tokens.dart';
 import '../../app/lab_select.dart';
 import 'reminder_models.dart';
@@ -188,25 +191,14 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Future<void> _clearAll() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete all reminders?'),
-        content: const Text('Every reminder time will be removed.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: destructiveButtonStyle(context),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete all'),
-          ),
-        ],
-      ),
+    final yes = await confirmAction(
+      context,
+      title: 'Delete all reminders?',
+      message: 'Every reminder time will be removed.',
+      confirm: 'Delete all',
+      destructive: true,
     );
-    if (yes == true) _update(settings!.copyWith(reminders: const []));
+    if (yes) _update(settings!.copyWith(reminders: const []));
   }
 
   Future<void> _test() async {

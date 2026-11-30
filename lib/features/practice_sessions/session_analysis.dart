@@ -1,10 +1,12 @@
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import 'package:voice_dsp/voice_dsp.dart' show NativeDsp;
 import 'package:voice_vault/voice_vault.dart';
+
 import '../../core/models/analysis_frame.dart';
 import '../../core/security/recording_vault.dart';
 import '../../core/security/sealed_storage.dart';

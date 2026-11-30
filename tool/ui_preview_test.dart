@@ -2,23 +2,25 @@
 // microphone or persistence.
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
+import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_screen.dart';
-import '../test/test_doubles.dart';
-import '../test/voice_preferences_test.dart' show MemoryPreferencesStore;
-import '../test/ui_flow_test.dart' show EmptySessionRepository;
-import 'package:voice_trainer/main.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/features/onboarding/introduction_screen.dart';
 import 'package:voice_trainer/features/reference_samples/reference_capture_controller.dart';
 import 'package:voice_trainer/features/reference_samples/reference_samples_screen.dart';
+import 'package:voice_trainer/main.dart';
+
 import '../test/reference_capture_test.dart' show MemoryReferenceStore;
 import '../test/reference_setup_test.dart' show SelectableFixtureCapture;
+import '../test/test_doubles.dart';
+import '../test/ui_flow_test.dart' show EmptySessionRepository;
+import '../test/voice_preferences_test.dart' show MemoryPreferencesStore;
 
 void main() {
   setUpAll(() async {
@@ -35,9 +37,7 @@ void main() {
       'Roboto-Bold.ttf',
     ]) {
       roboto.addFont(
-        File(
-          '$directory/$file',
-        ).readAsBytes().then((b) => ByteData.sublistView(b)),
+        File('$directory/$file').readAsBytes().then(ByteData.sublistView),
       );
     }
     await roboto.load();
@@ -45,7 +45,7 @@ void main() {
       ..addFont(
         File(
           '$directory/MaterialIcons-Regular.otf',
-        ).readAsBytes().then((b) => ByteData.sublistView(b)),
+        ).readAsBytes().then(ByteData.sublistView),
       );
     await icons.load();
   });
@@ -320,7 +320,7 @@ void main() {
       final render =
           boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       await tester.runAsync(() async {
-        final image = await render.toImage(pixelRatio: 1);
+        final image = await render.toImage();
         try {
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
           await File(

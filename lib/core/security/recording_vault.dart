@@ -26,12 +26,10 @@ class SecureRecordingKeyStore implements RecordingKeyStore {
     // the background), never synced or backed up.
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
-      synchronizable: false,
     ),
     // The login keychain works for local (unsigned) builds too.
     mOptions: MacOsOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
-      synchronizable: false,
       usesDataProtectionKeychain: false,
     ),
   );

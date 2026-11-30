@@ -1,12 +1,14 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import '../../app/design_tokens.dart';
+
 import '../../app/analysis_widgets.dart';
-import '../../app/stable_analysis_text.dart';
+import '../../app/design_tokens.dart';
 import '../../app/paced_readout.dart';
+import '../../app/stable_analysis_text.dart';
 import '../../core/models/analysis_frame.dart';
-import '../../core/models/formant_window_gate.dart';
 import '../../core/models/baseline_quality_gate.dart';
+import '../../core/models/formant_window_gate.dart';
 
 class GuidedVowelPanel extends StatefulWidget {
   const GuidedVowelPanel({

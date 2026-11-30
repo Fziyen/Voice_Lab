@@ -1,15 +1,17 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'home_tool_tile.dart';
-import 'streak.dart';
-import 'streak_button.dart';
-import 'tool_grid.dart';
+
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
 import '../../core/models/voice_preferences.dart';
 import '../practice_sessions/practice_log.dart';
-import '../practice_sessions/session_repository.dart';
 import '../practice_sessions/session_graphs.dart' show sessionTime;
+import '../practice_sessions/session_repository.dart';
+import 'home_tool_tile.dart';
+import 'streak.dart';
+import 'streak_button.dart';
+import 'tool_grid.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({

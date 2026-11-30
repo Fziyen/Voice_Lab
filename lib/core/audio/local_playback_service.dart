@@ -1,10 +1,12 @@
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
+
 import 'package:audioplayers/audioplayers.dart';
+import 'package:voice_vault/voice_vault.dart' show isSealedFile;
+
 import '../security/playback_files.dart';
 import '../security/recording_vault.dart';
 import '../security/sealed_storage.dart';
-import 'package:voice_vault/voice_vault.dart' show isSealedFile;
 import 'screen_awake.dart';
 
 abstract interface class LocalPlaybackService {

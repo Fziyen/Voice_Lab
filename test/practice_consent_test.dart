@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -158,7 +159,7 @@ void main() {
     // it rather than await the cached future inside runAsync.
     Future<void> finish(Future<void> Function() operation) async {
       var completed = false;
-      operation().then((_) => completed = true);
+      unawaited(operation().then((_) => completed = true));
       for (var i = 0; i < 100 && !completed; i++) {
         await tester.pump();
         await tester.runAsync(

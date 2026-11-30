@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+
+import '../../app/stable_analysis_text.dart';
 import '../../core/models/resonance.dart';
 import '../../core/models/voice_preferences.dart';
 import 'analysis_view_source.dart';
-import '../../app/stable_analysis_text.dart';
 
 /// Rolling resonance reading for a live or replayed source: the median
 /// vowel-normalised shift over the last [windowUs] of voiced frames.

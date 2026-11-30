@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/models/formant_window_gate.dart';
 import 'package:voice_trainer/core/models/analysis_frame.dart';
+import 'package:voice_trainer/core/models/formant_window_gate.dart';
 
 AnalysisFrame frame(
   int time, {

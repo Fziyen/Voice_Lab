@@ -2,6 +2,7 @@
 // the production native analysis + replay reader. Never shipped as app data.
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -9,18 +10,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_trainer/app/lab_select.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
+import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
-import 'package:voice_trainer/features/practice_sessions/session_models.dart';
-import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
-import 'package:voice_trainer/features/practice_sessions/session_replay_controller.dart';
-import 'package:voice_trainer/features/practice_sessions/session_result_cards.dart';
 import 'package:voice_trainer/features/practice_sessions/session_analysis.dart';
+import 'package:voice_trainer/features/practice_sessions/session_models.dart';
+import 'package:voice_trainer/features/practice_sessions/session_replay_controller.dart';
+import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
+import 'package:voice_trainer/features/practice_sessions/session_result_cards.dart';
 import 'package:voice_trainer/features/practice_sessions/streaming_session_writer.dart';
-import '../test/test_doubles.dart';
+
 import '../test/practice_session_test.dart'
     show metadata, FakeSessionPlayer, tone;
+import '../test/test_doubles.dart';
 
 void main() {
   setUpAll(() async {
@@ -37,9 +39,7 @@ void main() {
       'Roboto-Bold.ttf',
     ]) {
       roboto.addFont(
-        File(
-          '$directory/$name',
-        ).readAsBytes().then((b) => ByteData.sublistView(b)),
+        File('$directory/$name').readAsBytes().then(ByteData.sublistView),
       );
     }
     await roboto.load();
@@ -53,7 +53,7 @@ void main() {
       ..addFont(
         File(
           '$directory/MaterialIcons-Regular.otf',
-        ).readAsBytes().then((b) => ByteData.sublistView(b)),
+        ).readAsBytes().then(ByteData.sublistView),
       );
     await icons.load();
   });
@@ -75,7 +75,7 @@ void main() {
         find.byKey(const ValueKey('preview')),
       );
       await tester.runAsync(() async {
-        final image = await boundary.toImage(pixelRatio: 1);
+        final image = await boundary.toImage();
         try {
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
           await File(

@@ -90,12 +90,12 @@ void main() {
     });
 
     test('one weekly notification per reminder and day', () {
-      final s = ReminderSettings(
+      const s = ReminderSettings(
         enabled: true,
         reminders: [
-          const Reminder(id: 'a', hour: 18, minute: 0),
-          const Reminder(id: 'b', hour: 9, minute: 15, days: weekdays),
-          const Reminder(id: 'c', hour: 12, minute: 0, enabled: false),
+          Reminder(id: 'a', hour: 18, minute: 0),
+          Reminder(id: 'b', hour: 9, minute: 15, days: weekdays),
+          Reminder(id: 'c', hour: 12, minute: 0, enabled: false),
         ],
       );
       final plan = planReminders(s, wed10);
@@ -428,7 +428,7 @@ void main() {
       expect(find.text('9:00 AM'), findsOneWidget);
       expect(find.text('9:00 PM'), findsOneWidget);
       expect(find.text('35 a week'), findsOneWidget);
-      final saved = (await service.load());
+      final saved = await service.load();
       expect(saved.reminders.length, 7);
       expect(saved.reminders.every((r) => r.days.length == 5), isTrue);
     });

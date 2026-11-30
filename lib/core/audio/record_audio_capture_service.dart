@@ -108,9 +108,6 @@ class RecordAudioCaptureService implements InputSelectableCapture {
       encoder: AudioEncoder.pcm16bits,
       sampleRate: 48000,
       numChannels: 1,
-      autoGain: false,
-      echoCancel: false,
-      noiseSuppress: false,
       audioInterruption: AudioInterruptionMode.none,
       device: input == null
           ? null
