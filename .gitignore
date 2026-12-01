@@ -133,3 +133,14 @@ venv/
 /docs/validation/*
 !/docs/validation/hillenbrand-2026-11-28.json
 !/docs/validation/hillenbrand-conditions-2026-11-28.json
+
+# ── Tests and developer tooling (kept locally) ─────────────────────
+/test/
+/integration_test/
+/test_driver/
+/tool/*
+!/tool/icon/
+/tool/icon/*
+!/tool/icon/generate_icons.py
+/packages/*/test/
+/packages/*/tool/

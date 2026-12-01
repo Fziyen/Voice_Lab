@@ -110,7 +110,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS an
 
 ![Desktop history with median pitch per session and saved sessions](docs/screenshots/desktop-history.png)
 
-_Screenshots are rendered from the real app with a synthetic voice analysed by the real engine and demo sessions (no microphone or human audio), using `tool/readme_screenshots_test.dart`._
+_Screenshots are rendered from the real app with a synthetic voice analysed by the real engine and demo sessions (no microphone or human audio)._
 
 ---
 
@@ -160,8 +160,13 @@ The same works with `ios` and `apk`/`appbundle` (Windows: `windows`, not yet ver
 
 ## Running the checks
 
-| What | Command |
-| --- | --- |
+```bash
+flutter analyze
+```
+
+The test suites and developer tools are kept on the maintainer's machine and aren't part of this repository.
+
+--- | --- |
 | Static analysis | `flutter analyze` |
 | App tests (widget, unit, layout, accessibility) | `flutter test` |
 | Native DSP tests (ASan/UBSan) | `./tool/test_native.sh` |
@@ -198,9 +203,7 @@ lib/
     ├── onboarding/         # Introduction, goals, local-audio agreement
     └── settings/           # Range, appearance, storage
 packages/voice_dsp/         # Shared C DSP engine (C ABI v1) + Dart FFI bindings
-test/                       # Flutter tests
-integration_test/           # On-device microphone / session smoke tests
-tool/                       # Checks, previews, benchmarks, validation scripts
+tool/icon/                  # App icon generator
 docs/                       # Specification, research, validation reports, screenshots
 ```
 
