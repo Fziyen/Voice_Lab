@@ -1,2 +1,6 @@
 #include "../../Flutter/Flutter-Release.xcconfig"
 #include "Warnings.xcconfig"
+
+// Xcode 27's lipo rejects the universal-binary check in Flutter 3.41, so
+// release builds target Apple silicon only.
+ARCHS = arm64
