@@ -1,4 +1,4 @@
-"""Generates the Voice Lab app icons for iOS and Android from one drawing.
+"""Generates the Voice Lab app icons for iOS, Android and macOS from one drawing.
 
 Run from the repository root:  python3 tool/icon/generate_icons.py
 Requires Pillow. Output overwrites the platform icon files in place.
@@ -321,6 +321,32 @@ def android_alternates():
         )
 
 
+def macos():
+    """macOS does not mask app icons, so the artwork carries its own shape:
+    Apple's grid puts an 824 px rounded tile on a 1024 px transparent canvas,
+    with a soft shadow below it."""
+    from PIL import ImageFilter
+
+    base = "macos/Runner/Assets.xcassets/AppIcon.appiconset"
+    canvas, body = 1024, 824
+    offset = (canvas - body) // 2
+    tile = rounded(draw_mark(body, 0.56), 0.225)
+    shadow = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle(
+        [offset, offset + 12, offset + body - 1, offset + body + 11],
+        radius=body * 0.225,
+        fill=(0, 0, 0, 90),
+    )
+    master = shadow.filter(ImageFilter.GaussianBlur(14))
+    master.paste(tile, (offset, offset), tile)
+    contents = json.load(open(os.path.join(base, "Contents.json")))
+    for name in {image["filename"] for image in contents["images"]}:
+        px = int(name.rsplit("_", 1)[1].split(".")[0])
+        master.resize((px, px), Image.LANCZOS).save(
+            os.path.join(base, name), optimize=True
+        )
+
+
 def flutter_previews():
     """Small previews for the App icon picker in Settings."""
     os.makedirs("assets/app_icons", exist_ok=True)
@@ -335,6 +361,7 @@ if __name__ == "__main__":
     ios_alternates()
     android()
     android_alternates()
+    macos()
     flutter_previews()
     store()
     print("Icons written.")
