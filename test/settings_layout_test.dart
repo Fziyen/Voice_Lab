@@ -2,13 +2,13 @@
 // hidden.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/analysis_widgets.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_screen.dart';
-import 'package:voice_trainer/features/live_analysis/resonance_meter.dart';
-import 'package:voice_trainer/features/practice_sessions/session_graphs.dart';
-import 'package:voice_trainer/features/settings/settings_sections.dart';
+import 'package:voice_lab/app/analysis_widgets.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/core/models/voice_preferences.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_screen.dart';
+import 'package:voice_lab/features/live_analysis/resonance_meter.dart';
+import 'package:voice_lab/features/practice_sessions/session_graphs.dart';
+import 'package:voice_lab/features/settings/settings_sections.dart';
 import 'layout_jitter_test.dart' show LiveSource, prefs;
 
 void main() {

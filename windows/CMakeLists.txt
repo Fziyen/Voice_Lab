@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
-project(voice_trainer LANGUAGES CXX)
+project(voice_lab LANGUAGES CXX)
 
-set(BINARY_NAME "voice_trainer")
+set(BINARY_NAME "voice_lab")
 
 cmake_policy(VERSION 3.14...3.25)
 

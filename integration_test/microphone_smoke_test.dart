@@ -5,15 +5,15 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/core/audio/record_audio_capture_service.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_screen.dart';
-import 'package:voice_trainer/features/reference_samples/reference_capture_controller.dart';
-import 'package:voice_trainer/features/reference_samples/reference_files.dart';
-import 'package:voice_trainer/features/reference_samples/reference_sample_store.dart';
-import 'package:voice_trainer/features/reference_samples/reference_samples_screen.dart';
-import 'package:voice_trainer/features/reference_samples/reference_take.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/core/audio/record_audio_capture_service.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_screen.dart';
+import 'package:voice_lab/features/reference_samples/reference_capture_controller.dart';
+import 'package:voice_lab/features/reference_samples/reference_files.dart';
+import 'package:voice_lab/features/reference_samples/reference_sample_store.dart';
+import 'package:voice_lab/features/reference_samples/reference_samples_screen.dart';
+import 'package:voice_lab/features/reference_samples/reference_take.dart';
 
 /// This hardware smoke must never persist real input, even accidentally.
 class NoWriteReferenceStore implements ReferenceSampleStore {

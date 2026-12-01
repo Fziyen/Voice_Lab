@@ -8,10 +8,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
-import 'package:voice_trainer/features/onboarding/introduction_screen.dart';
-import 'package:voice_trainer/features/reminders/reminder_service.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/core/models/voice_preferences.dart';
+import 'package:voice_lab/features/onboarding/introduction_screen.dart';
+import 'package:voice_lab/features/reminders/reminder_service.dart';
 import '../test/first_run_consent_test.dart' show FixtureMicrophonePermission;
 import '../test/reminders_test.dart' show FakeNotifier;
 

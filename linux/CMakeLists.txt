@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.13)
 project(runner LANGUAGES CXX)
 
-set(BINARY_NAME "voice_trainer")
+set(BINARY_NAME "voice_lab")
 set(APPLICATION_ID "app.voicelab.trainer")
 
 cmake_policy(SET CMP0063 NEW)

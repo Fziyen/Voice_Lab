@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
-import 'package:voice_trainer/core/audio/audio_capture_service.dart';
-import 'package:voice_trainer/core/audio/pcm16_buffer.dart';
-import 'package:voice_trainer/core/dsp/analysis_worker.dart';
+import 'package:voice_lab/core/audio/audio_capture_service.dart';
+import 'package:voice_lab/core/audio/pcm16_buffer.dart';
+import 'package:voice_lab/core/dsp/analysis_worker.dart';
 
 Future<void> main() async {
   const rate = 48000, channels = 2, frames = 2400;

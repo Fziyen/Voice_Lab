@@ -3,15 +3,15 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/adaptive_control_dock.dart';
-import 'package:voice_trainer/app/lab_select.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/core/models/analysis_frame.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_recording_controls.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
-import 'package:voice_trainer/features/practice_sessions/session_models.dart';
-import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
+import 'package:voice_lab/app/adaptive_control_dock.dart';
+import 'package:voice_lab/app/lab_select.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/core/models/analysis_frame.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_lab/features/practice_sessions/practice_recording_controls.dart';
+import 'package:voice_lab/features/practice_sessions/practice_session_controller.dart';
+import 'package:voice_lab/features/practice_sessions/session_models.dart';
+import 'package:voice_lab/features/practice_sessions/session_repository.dart';
 
 import 'practice_session_test.dart' show tone;
 import 'test_doubles.dart';

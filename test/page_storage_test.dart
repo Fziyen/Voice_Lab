@@ -5,8 +5,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_screen.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_screen.dart';
 import 'layout_jitter_test.dart' show LiveSource;
 
 void main() {

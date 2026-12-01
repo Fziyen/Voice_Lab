@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/audio/local_playback_service.dart';
-import 'package:voice_trainer/features/reference_samples/reference_capture_controller.dart';
-import 'package:voice_trainer/features/reference_samples/reference_export_service.dart';
-import 'package:voice_trainer/features/reference_samples/reference_files.dart';
-import 'package:voice_trainer/features/reference_samples/reference_sample_store.dart';
+import 'package:voice_lab/core/audio/local_playback_service.dart';
+import 'package:voice_lab/features/reference_samples/reference_capture_controller.dart';
+import 'package:voice_lab/features/reference_samples/reference_export_service.dart';
+import 'package:voice_lab/features/reference_samples/reference_files.dart';
+import 'package:voice_lab/features/reference_samples/reference_sample_store.dart';
 import 'reference_capture_test.dart' show MemoryReferenceStore;
 import 'test_doubles.dart';
 

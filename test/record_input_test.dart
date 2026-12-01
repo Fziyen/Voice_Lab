@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:record/record.dart';
-import 'package:voice_trainer/core/audio/audio_capture_service.dart';
-import 'package:voice_trainer/core/audio/record_audio_capture_service.dart';
+import 'package:voice_lab/core/audio/audio_capture_service.dart';
+import 'package:voice_lab/core/audio/record_audio_capture_service.dart';
 
 class FixtureRecordPlatform extends RecordPlatform {
   bool allowed = true;

@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:voice_trainer/features/reference_samples/reference_export_service.dart';
-import 'package:voice_trainer/features/reference_samples/reference_sample_store.dart';
+import 'package:voice_lab/features/reference_samples/reference_export_service.dart';
+import 'package:voice_lab/features/reference_samples/reference_sample_store.dart';
 import '../test/reference_store_test.dart' show syntheticTake;
 
 void main() {

@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/models/analysis_frame.dart';
-import 'package:voice_trainer/features/guided_vowels/guided_vowel_panel.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_lab/core/models/analysis_frame.dart';
+import 'package:voice_lab/features/guided_vowels/guided_vowel_panel.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_controller.dart';
 import 'test_doubles.dart';
 
 class HeldProcessor extends FakeProcessor {

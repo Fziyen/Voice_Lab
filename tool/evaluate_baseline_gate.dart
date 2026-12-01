@@ -1,8 +1,8 @@
 // Developer replay: same candidate gate as Guided Vowels, no baseline saving.
 import 'dart:convert';
 import 'dart:io';
-import 'package:voice_trainer/core/models/analysis_frame.dart';
-import 'package:voice_trainer/core/models/baseline_quality_gate.dart';
+import 'package:voice_lab/core/models/analysis_frame.dart';
+import 'package:voice_lab/core/models/baseline_quality_gate.dart';
 
 Future<void> main(List<String> args) async {
   try {

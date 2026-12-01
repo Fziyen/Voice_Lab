@@ -5,15 +5,15 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/audio/audio_capture_service.dart';
-import 'package:voice_trainer/core/models/local_audio_agreement.dart';
-import 'package:voice_trainer/core/security/recording_vault.dart';
-import 'package:voice_trainer/core/security/sealed_storage.dart';
-import 'package:voice_trainer/features/reference_samples/reference_files.dart'
+import 'package:voice_lab/core/audio/audio_capture_service.dart';
+import 'package:voice_lab/core/models/local_audio_agreement.dart';
+import 'package:voice_lab/core/security/recording_vault.dart';
+import 'package:voice_lab/core/security/sealed_storage.dart';
+import 'package:voice_lab/features/reference_samples/reference_files.dart'
     show referenceFileNames;
-import 'package:voice_trainer/features/reference_samples/reference_sample_store.dart';
-import 'package:voice_trainer/features/reference_samples/reference_setup.dart';
-import 'package:voice_trainer/features/reference_samples/reference_take.dart';
+import 'package:voice_lab/features/reference_samples/reference_sample_store.dart';
+import 'package:voice_lab/features/reference_samples/reference_setup.dart';
+import 'package:voice_lab/features/reference_samples/reference_take.dart';
 import 'package:voice_vault/voice_vault.dart' show looksSealed;
 
 // All files in this suite are explicitly synthetic, temporary test artifacts.

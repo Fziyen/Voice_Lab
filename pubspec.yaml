@@ -1,4 +1,4 @@
-name: voice_trainer
+name: voice_lab
 description: "Voice Lab: private, on-device voice training."
 publish_to: 'none'
 version: 1.0.0

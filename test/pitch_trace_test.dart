@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/features/live_analysis/pitch_trace.dart';
-import 'package:voice_trainer/features/live_analysis/pitch_trace_path.dart';
+import 'package:voice_lab/features/live_analysis/pitch_trace.dart';
+import 'package:voice_lab/features/live_analysis/pitch_trace_path.dart';
 
 /// Native frames arrive every 20 ms.
 const hop = 20000;

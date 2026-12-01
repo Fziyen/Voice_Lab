@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/core/models/analysis_frame.dart';
-import 'package:voice_trainer/core/models/resonance.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
-import 'package:voice_trainer/features/live_analysis/resonance_meter.dart';
-import 'package:voice_trainer/features/practice_sessions/session_models.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/core/models/analysis_frame.dart';
+import 'package:voice_lab/core/models/resonance.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_lab/features/live_analysis/resonance_meter.dart';
+import 'package:voice_lab/features/practice_sessions/session_models.dart';
 
 import 'test_doubles.dart';
 

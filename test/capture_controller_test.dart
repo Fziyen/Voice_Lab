@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/audio/audio_capture_service.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_lab/core/audio/audio_capture_service.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_controller.dart';
 import 'test_doubles.dart';
 
 void main() {

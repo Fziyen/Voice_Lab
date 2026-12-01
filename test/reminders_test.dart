@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_log.dart';
-import 'package:voice_trainer/features/reminders/reminder_models.dart';
-import 'package:voice_trainer/features/reminders/reminder_service.dart';
-import 'package:voice_trainer/features/reminders/reminders_screen.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/features/practice_sessions/practice_log.dart';
+import 'package:voice_lab/features/reminders/reminder_models.dart';
+import 'package:voice_lab/features/reminders/reminder_service.dart';
+import 'package:voice_lab/features/reminders/reminders_screen.dart';
 
 class FakeNotifier implements ReminderNotifier {
   FakeNotifier({this.grant = true, this.supported = true, this.launch});

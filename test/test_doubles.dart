@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:voice_trainer/core/audio/audio_capture_service.dart';
-import 'package:voice_trainer/core/audio/microphone_permission_service.dart';
-import 'package:voice_trainer/core/dsp/analysis_worker.dart';
-import 'package:voice_trainer/core/models/analysis_frame.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_lab/core/audio/audio_capture_service.dart';
+import 'package:voice_lab/core/audio/microphone_permission_service.dart';
+import 'package:voice_lab/core/dsp/analysis_worker.dart';
+import 'package:voice_lab/core/models/analysis_frame.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_controller.dart';
 
 class FakeMicrophonePermission implements MicrophonePermissionService {
   FakeMicrophonePermission({this.allowed = true});

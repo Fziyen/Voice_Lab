@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/audio/audio_capture_service.dart';
-import 'package:voice_trainer/core/audio/pcm16_buffer.dart';
+import 'package:voice_lab/core/audio/audio_capture_service.dart';
+import 'package:voice_lab/core/audio/pcm16_buffer.dart';
 
 void main() {
   test(

@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
-import 'package:voice_trainer/core/storage/voice_preferences_store.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
-import 'package:voice_trainer/features/live_analysis/pitch_bands.dart';
-import 'package:voice_trainer/main.dart';
+import 'package:voice_lab/core/models/voice_preferences.dart';
+import 'package:voice_lab/core/storage/voice_preferences_store.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_lab/features/live_analysis/pitch_bands.dart';
+import 'package:voice_lab/main.dart';
 import 'test_doubles.dart';
 
 class MemoryPreferencesStore implements VoicePreferencesStore {

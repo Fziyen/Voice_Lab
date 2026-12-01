@@ -2,9 +2,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/features/settings/legal_screens.dart';
-import 'package:voice_trainer/main.dart' show registerBundledLicenses;
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/features/settings/legal_screens.dart';
+import 'package:voice_lab/main.dart' show registerBundledLicenses;
 
 void main() {
   testWidgets('bundled privacy policy renders in the app', (tester) async {

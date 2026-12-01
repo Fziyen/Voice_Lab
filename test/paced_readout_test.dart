@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/paced_readout.dart';
-import 'package:voice_trainer/features/live_analysis/analysis_charts.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_screen.dart';
-import 'package:voice_trainer/features/practice_sessions/session_graphs.dart';
+import 'package:voice_lab/app/paced_readout.dart';
+import 'package:voice_lab/features/live_analysis/analysis_charts.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_screen.dart';
+import 'package:voice_lab/features/practice_sessions/session_graphs.dart';
 import 'test_doubles.dart';
 
 // Presentation fixtures only; no microphone or production DSP is substituted.

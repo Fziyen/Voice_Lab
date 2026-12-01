@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/audio/audio_capture_service.dart';
-import 'package:voice_trainer/features/reference_samples/reference_capture_controller.dart';
+import 'package:voice_lab/core/audio/audio_capture_service.dart';
+import 'package:voice_lab/features/reference_samples/reference_capture_controller.dart';
 import 'reference_capture_test.dart' show MemoryReferenceStore;
 import 'test_doubles.dart';
 

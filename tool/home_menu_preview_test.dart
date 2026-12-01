@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
-import 'package:voice_trainer/features/live_analysis/live_analysis_controller.dart';
-import 'package:voice_trainer/main.dart';
+import 'package:voice_lab/core/models/voice_preferences.dart';
+import 'package:voice_lab/features/live_analysis/live_analysis_controller.dart';
+import 'package:voice_lab/main.dart';
 
 import '../test/test_doubles.dart';
 import '../test/ui_flow_test.dart' show EmptySessionRepository;

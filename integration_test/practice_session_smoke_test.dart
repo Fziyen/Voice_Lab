@@ -7,17 +7,17 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:voice_trainer/app/lab_select.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/core/audio/record_audio_capture_service.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
-import 'package:voice_trainer/core/security/recording_vault.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
-import 'package:voice_trainer/features/practice_sessions/session_models.dart';
-import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
-import 'package:voice_trainer/features/practice_sessions/session_results_view.dart';
+import 'package:voice_lab/app/lab_select.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/core/audio/record_audio_capture_service.dart';
+import 'package:voice_lab/core/models/voice_preferences.dart';
+import 'package:voice_lab/core/security/recording_vault.dart';
+import 'package:voice_lab/features/practice_sessions/practice_preferences.dart';
+import 'package:voice_lab/features/practice_sessions/practice_session_controller.dart';
+import 'package:voice_lab/features/practice_sessions/practice_session_screen.dart';
+import 'package:voice_lab/features/practice_sessions/session_models.dart';
+import 'package:voice_lab/features/practice_sessions/session_repository.dart';
+import 'package:voice_lab/features/practice_sessions/session_results_view.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();

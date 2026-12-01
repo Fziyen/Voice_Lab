@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/lab_select.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
-import 'package:voice_trainer/features/live_analysis/analysis_charts.dart';
-import 'package:voice_trainer/features/settings/settings_sections.dart';
+import 'package:voice_lab/app/lab_select.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/core/models/voice_preferences.dart';
+import 'package:voice_lab/features/live_analysis/analysis_charts.dart';
+import 'package:voice_lab/features/settings/settings_sections.dart';
 import 'test_doubles.dart';
 
 void main() {

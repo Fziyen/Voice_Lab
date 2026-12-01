@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/models/analysis_frame.dart';
-import 'package:voice_trainer/core/models/baseline_quality_gate.dart';
+import 'package:voice_lab/core/models/analysis_frame.dart';
+import 'package:voice_lab/core/models/baseline_quality_gate.dart';
 
 AnalysisFrame sample(
   int time, {

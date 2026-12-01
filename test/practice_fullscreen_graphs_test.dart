@@ -1,15 +1,15 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
-import 'package:voice_trainer/features/live_analysis/analysis_charts.dart';
-import 'package:voice_trainer/features/live_analysis/formant_history_chart.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
-import 'package:voice_trainer/features/practice_sessions/session_graphs.dart';
-import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/core/models/voice_preferences.dart';
+import 'package:voice_lab/features/live_analysis/analysis_charts.dart';
+import 'package:voice_lab/features/live_analysis/formant_history_chart.dart';
+import 'package:voice_lab/features/practice_sessions/practice_preferences.dart';
+import 'package:voice_lab/features/practice_sessions/practice_session_controller.dart';
+import 'package:voice_lab/features/practice_sessions/practice_session_screen.dart';
+import 'package:voice_lab/features/practice_sessions/session_graphs.dart';
+import 'package:voice_lab/features/practice_sessions/session_repository.dart';
 import 'test_doubles.dart';
 
 void main() {

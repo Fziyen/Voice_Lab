@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/lab_select.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
-import 'package:voice_trainer/core/platform/app_icon_service.dart';
-import 'package:voice_trainer/features/settings/app_icon_picker.dart';
+import 'package:voice_lab/app/lab_select.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/core/models/voice_preferences.dart';
+import 'package:voice_lab/core/platform/app_icon_service.dart';
+import 'package:voice_lab/features/settings/app_icon_picker.dart';
 
 class FakeIcons implements AppIconService {
   FakeIcons({this.supported = true, this.fail = false});

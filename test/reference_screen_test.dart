@@ -2,10 +2,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/lab_select.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/features/reference_samples/reference_capture_controller.dart';
-import 'package:voice_trainer/features/reference_samples/reference_samples_screen.dart';
+import 'package:voice_lab/app/lab_select.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/features/reference_samples/reference_capture_controller.dart';
+import 'package:voice_lab/features/reference_samples/reference_samples_screen.dart';
 
 import 'reference_capture_test.dart' show MemoryReferenceStore;
 import 'reference_media_test.dart'

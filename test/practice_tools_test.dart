@@ -5,15 +5,15 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/features/history/progress_chart.dart';
-import 'package:voice_trainer/features/pitch_match/pitch_match_logic.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_settings_screen.dart';
-import 'package:voice_trainer/features/practice_sessions/session_export.dart';
-import 'package:voice_trainer/features/practice_sessions/session_models.dart';
-import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
-import 'package:voice_trainer/features/practice_sessions/streaming_session_writer.dart'
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/features/history/progress_chart.dart';
+import 'package:voice_lab/features/pitch_match/pitch_match_logic.dart';
+import 'package:voice_lab/features/practice_sessions/practice_preferences.dart';
+import 'package:voice_lab/features/practice_sessions/practice_settings_screen.dart';
+import 'package:voice_lab/features/practice_sessions/session_export.dart';
+import 'package:voice_lab/features/practice_sessions/session_models.dart';
+import 'package:voice_lab/features/practice_sessions/session_repository.dart';
+import 'package:voice_lab/features/practice_sessions/streaming_session_writer.dart'
     show waveHeader;
 
 PracticeSession _session(

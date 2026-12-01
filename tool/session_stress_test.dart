@@ -5,9 +5,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/features/practice_sessions/session_analysis.dart';
-import 'package:voice_trainer/features/practice_sessions/session_models.dart';
-import 'package:voice_trainer/features/practice_sessions/streaming_session_writer.dart';
+import 'package:voice_lab/features/practice_sessions/session_analysis.dart';
+import 'package:voice_lab/features/practice_sessions/session_models.dart';
+import 'package:voice_lab/features/practice_sessions/streaming_session_writer.dart';
 
 void main() {
   test(

@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/audio/screen_awake.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_session_controller.dart';
-import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
-import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
+import 'package:voice_lab/core/audio/screen_awake.dart';
+import 'package:voice_lab/core/models/voice_preferences.dart';
+import 'package:voice_lab/features/practice_sessions/practice_preferences.dart';
+import 'package:voice_lab/features/practice_sessions/practice_session_controller.dart';
+import 'package:voice_lab/features/practice_sessions/practice_session_screen.dart';
+import 'package:voice_lab/features/practice_sessions/session_repository.dart';
 
 import 'practice_session_test.dart' show tone;
 import 'test_doubles.dart';

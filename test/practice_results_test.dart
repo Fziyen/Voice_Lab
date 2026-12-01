@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/app/lab_select.dart';
-import 'package:voice_trainer/app/voice_lab_theme.dart';
-import 'package:voice_trainer/core/models/voice_preferences.dart';
-import 'package:voice_trainer/features/live_analysis/analysis_charts.dart';
-import 'package:voice_trainer/features/live_analysis/live_scroll_clock.dart';
-import 'package:voice_trainer/features/practice_sessions/session_graphs.dart';
-import 'package:voice_trainer/features/practice_sessions/session_models.dart';
-import 'package:voice_trainer/features/practice_sessions/session_result_cards.dart';
+import 'package:voice_lab/app/lab_select.dart';
+import 'package:voice_lab/app/voice_lab_theme.dart';
+import 'package:voice_lab/core/models/voice_preferences.dart';
+import 'package:voice_lab/features/live_analysis/analysis_charts.dart';
+import 'package:voice_lab/features/live_analysis/live_scroll_clock.dart';
+import 'package:voice_lab/features/practice_sessions/session_graphs.dart';
+import 'package:voice_lab/features/practice_sessions/session_models.dart';
+import 'package:voice_lab/features/practice_sessions/session_result_cards.dart';
 import 'test_doubles.dart';
 
 Map<String, dynamic> _summaryWith(Map<double, int> hzToUs) {

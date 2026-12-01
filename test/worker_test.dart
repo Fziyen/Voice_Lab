@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_trainer/core/audio/audio_capture_service.dart';
-import 'package:voice_trainer/core/dsp/analysis_worker.dart';
-import 'package:voice_trainer/core/models/analysis_frame.dart';
+import 'package:voice_lab/core/audio/audio_capture_service.dart';
+import 'package:voice_lab/core/dsp/analysis_worker.dart';
+import 'package:voice_lab/core/models/analysis_frame.dart';
 
 void main() {
   test('concurrent close callers await the same native release', () async {
