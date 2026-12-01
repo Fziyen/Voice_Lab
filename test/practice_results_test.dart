@@ -8,7 +8,6 @@ import 'package:voice_trainer/features/live_analysis/live_scroll_clock.dart';
 import 'package:voice_trainer/features/practice_sessions/session_graphs.dart';
 import 'package:voice_trainer/features/practice_sessions/session_models.dart';
 import 'package:voice_trainer/features/practice_sessions/session_result_cards.dart';
-import 'analysis_layout_stability_test.dart' show ReadoutSource;
 import 'test_doubles.dart';
 
 Map<String, dynamic> _summaryWith(Map<double, int> hzToUs) {

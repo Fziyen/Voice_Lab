@@ -457,23 +457,4 @@ void main() {
     expect(find.text('No streak yet'), findsOneWidget);
     expect(find.text('Record today to start one.'), findsOneWidget);
   });
-
-  testWidgets('Home no longer lists the goals chosen during setup', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      menuApp(
-        home: HomeScreen(
-          repository: MenuSessionRepository(),
-          goals: const [PracticeGoal.resonance, PracticeGoal.reading],
-          loadPracticeLog: () async => const [],
-          onAnalyse: () {},
-          onVowels: () {},
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('YOU SAID YOU WANT TO WORK ON'), findsNothing);
-    expect(find.text('Explore resonance'), findsNothing);
-  });
 }

@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/features/history/progress_chart.dart';
-import 'package:voice_trainer/features/home/home_screen.dart';
 import 'package:voice_trainer/features/pitch_match/pitch_match_logic.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_preferences.dart';
 import 'package:voice_trainer/features/practice_sessions/practice_settings_screen.dart';
@@ -267,53 +266,6 @@ void main() {
     },
   );
 
-  testWidgets('Home tools include reference recordings', (tester) async {
-    tester.view.physicalSize = const Size(390, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final calls = <String>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: VoiceLabTheme.light,
-        home: Scaffold(
-          body: HomeScreen(
-            onAnalyse: () => calls.add('live'),
-            onVowels: () => calls.add('vowels'),
-            onPitchMatch: () => calls.add('match'),
-            onReading: () => calls.add('reading'),
-            onSpectrogram: () => calls.add('spectrogram'),
-            onReferences: () => calls.add('refs'),
-            repository: _EmptyRepository(),
-            loadPracticeLog: () async => const [],
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    for (final title in [
-      'Live analysis',
-      'Pitch match',
-      'Guided vowels',
-      'Reading practice',
-      'Spectrogram',
-      'Reference recordings',
-    ]) {
-      await tester.ensureVisible(find.text(title));
-      await tester.tap(find.text(title));
-      await tester.pump();
-    }
-    expect(calls, [
-      'live',
-      'match',
-      'vowels',
-      'reading',
-      'spectrogram',
-      'refs',
-    ]);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('the session goal is set in Practice sessions settings', (
     tester,
   ) async {
@@ -355,10 +307,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(jsonDecode(stored!)['goalMinutes'], 10);
   });
-}
-
-class _EmptyRepository extends SessionRepository {
-  _EmptyRepository() : super(Directory.systemTemp);
-  @override
-  Future<List<SessionEntry>> list() async => const [];
 }

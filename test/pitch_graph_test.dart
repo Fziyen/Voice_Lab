@@ -5,7 +5,6 @@ import 'package:voice_trainer/app/voice_lab_theme.dart';
 import 'package:voice_trainer/core/models/voice_preferences.dart';
 import 'package:voice_trainer/features/live_analysis/analysis_charts.dart';
 import 'package:voice_trainer/features/settings/settings_sections.dart';
-import 'analysis_layout_stability_test.dart' show ReadoutSource;
 import 'test_doubles.dart';
 
 void main() {

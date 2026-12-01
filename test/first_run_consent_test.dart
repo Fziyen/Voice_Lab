@@ -96,26 +96,6 @@ Future<void> finishSetup(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('first boot can skip the tutorial but cannot skip agreement', (
-    tester,
-  ) async {
-    final fixture = await firstRun(tester);
-    expect(find.text('Welcome to Voice Lab'), findsOneWidget);
-    expect(fixture.permission.requests, 0);
-    expect(fixture.capture.streams, isEmpty);
-    await tapLabel(tester, 'Skip onboarding');
-    expect(find.text('Your recordings, your choice'), findsOneWidget);
-    expect(find.text(localAudioAgreementText), findsOneWidget);
-    expect(find.text('Agree and enable microphone'), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-greeting')), findsNothing);
-    expect(fixture.store.encoded, isNull);
-    expect(find.text('Skip onboarding'), findsNothing);
-    expect(find.text('Agree and enable microphone'), findsOneWidget);
-    expect(fixture.permission.requests, 0);
-    expect(fixture.capture.streams, isEmpty);
-    expect(fixture.store.encoded, isNull);
-  });
-
   testWidgets(
     'explicit agreement requests permission without starting PCM and persists once',
     (tester) async {

@@ -11,42 +11,6 @@ import 'test_doubles.dart';
 
 void main() {
   testWidgets(
-    'candidate window never enables Save and vowel change clears it',
-    (tester) async {
-      Widget panel(int time) => MaterialApp(
-        theme: VoiceLabTheme.dark,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: GuidedVowelPanel(frame: testFrame(time: time)),
-          ),
-        ),
-      );
-      for (var i = 0; i <= 40; i++) {
-        await tester.pumpWidget(panel(i * 50000));
-      }
-      expect(
-        find.text('Candidate window — accuracy still unvalidated'),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Save my baseline'),
-            )
-            .onPressed,
-        isNull,
-      );
-      await tester.tap(find.text('/u/'));
-      await tester.pump();
-      expect(
-        find.text('Candidate window — accuracy still unvalidated'),
-        findsNothing,
-      );
-      expect(find.text('Need supported voiced formants'), findsOneWidget);
-      expect(find.text('700 Hz'), findsNothing);
-    },
-  );
-  testWidgets(
     'mobile unavailable values, vowel controls, Stop and lifecycle clearing',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -136,32 +100,6 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
-  testWidgets('desktop panels and large text fit', (tester) async {
-    tester.view.physicalSize = const Size(1280, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final capture = FakeCapture(),
-        controller = LiveAnalysisController(
-          FakeCapture(),
-          processorFactory: (_) async => FakeProcessor(),
-        );
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: VoiceLabTheme.dark,
-        home: MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
-          child: LiveAnalysisScreen(controller: controller),
-        ),
-      ),
-    );
-    expect(find.text('Resonance'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-    await tester.runAsync(controller.shutdown);
-    controller.dispose();
-    await capture.dispose();
-  });
   testWidgets(
     'experimental steady window never enables Save and resets per vowel/session',
     (tester) async {

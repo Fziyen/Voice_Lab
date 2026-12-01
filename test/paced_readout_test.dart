@@ -4,7 +4,6 @@ import 'package:voice_trainer/app/paced_readout.dart';
 import 'package:voice_trainer/features/live_analysis/analysis_charts.dart';
 import 'package:voice_trainer/features/live_analysis/live_analysis_screen.dart';
 import 'package:voice_trainer/features/practice_sessions/session_graphs.dart';
-import 'analysis_layout_stability_test.dart' show ReadoutSource;
 import 'test_doubles.dart';
 
 // Presentation fixtures only; no microphone or production DSP is substituted.

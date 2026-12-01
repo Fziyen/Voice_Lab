@@ -10,7 +10,6 @@ import 'package:voice_trainer/features/practice_sessions/practice_session_contro
 import 'package:voice_trainer/features/practice_sessions/practice_session_screen.dart';
 import 'package:voice_trainer/features/practice_sessions/session_graphs.dart';
 import 'package:voice_trainer/features/practice_sessions/session_repository.dart';
-import 'analysis_layout_stability_test.dart' show ReadoutSource;
 import 'test_doubles.dart';
 
 void main() {

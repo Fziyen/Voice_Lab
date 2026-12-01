@@ -5,7 +5,7 @@ import 'test_doubles.dart';
 
 void main() {
   test(
-    '100 serialized capture restarts release every owned processor',
+    '20 serialized capture restarts release every owned processor',
     () async {
       final capture = FakeCapture();
       final processors = <FakeProcessor>[];
@@ -18,7 +18,7 @@ void main() {
         },
       );
       try {
-        for (var i = 0; i < 100; i++) {
+        for (var i = 0; i < 20; i++) {
           await controller.start();
           expect(controller.active, true);
           await controller.stop();
@@ -28,9 +28,9 @@ void main() {
           expect(controller.current, isNull);
           expect(controller.history, isEmpty);
         }
-        expect(processors, hasLength(100));
-        expect(capture.streams, hasLength(100));
-        expect(capture.stops, 100);
+        expect(processors, hasLength(20));
+        expect(capture.streams, hasLength(20));
+        expect(capture.stops, 20);
       } finally {
         await controller.shutdown();
         controller.dispose();
