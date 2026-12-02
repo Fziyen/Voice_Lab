@@ -2,7 +2,7 @@
 
 **See what your voice is doing, practise at your own pace, and keep everything on your device.**
 
-Voice Lab is a private voice-training app built with Flutter for Android, iOS and macOS, with Windows planned. It shows your **pitch** and **resonance** live while you speak, records practice sessions you can play back with synced graphs, and tracks your progress against a range *you* choose. It was designed with transgender and non-binary people in mind, but it works for anyone exploring their speaking voice.
+Voice Lab is a private voice-training app built with Flutter for Android, iOS, macOS and Windows. It shows your **pitch** and **resonance** live while you speak, records practice sessions you can play back with synced graphs, and tracks your progress against a range *you* choose. It was designed with transgender and non-binary people in mind, but it works for anyone exploring their speaking voice.
 
 > Voice Lab is a practice and feedback tool. It is **not** a clinical assessment and it never scores your voice's gender.
 
@@ -119,7 +119,7 @@ _Screenshots are rendered from the real app with a synthetic voice analysed by t
 - **Everything is processed on your device.** No accounts, no analytics, no uploads.
 - **The microphone is only on when you press Start.** It stops when you leave the screen or switch apps.
 - **Live analysis is never saved.** Practice recordings stay on your device until you discard or delete them.
-- **Recordings are encrypted on the device.** Audio, measurements, names and notes are stored with XChaCha20-Poly1305 under a key kept in the phone's Keystore/Keychain, never backed up. They're decrypted only while the app uses them; exports you choose are plain files. Details: [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md).
+- **Recordings are encrypted on the device.** Audio, measurements, names and notes are stored with XChaCha20-Poly1305 under a key kept in the system's secure store (Android Keystore, Apple Keychain or Windows Credential Manager), never backed up. They're decrypted only while the app uses them; exports you choose are plain files. Details: [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md).
 - The streak log stores only *when* you practised and *for how long*, never audio or measurements.
 - Practice reminders are off until you turn them on, and are scheduled by your device's own notification system.
 - A one-time local-audio agreement explains all of this before the first recording.
@@ -146,7 +146,7 @@ flutter pub get
 flutter run -d macos
 ```
 
-Swap `macos` for `ios`, `android` or a device ID from `flutter devices`.
+Swap `macos` for `windows`, `ios`, `android` or a device ID from `flutter devices`.
 
 ### Build a release
 
@@ -154,7 +154,7 @@ Swap `macos` for `ios`, `android` or a device ID from `flutter devices`.
 flutter build macos
 ```
 
-The same works with `ios` and `apk`/`appbundle` (Windows: `windows`, not yet verified).
+The same works with `windows`, `ios` and `apk`/`appbundle`.
 
 ---
 
@@ -165,19 +165,6 @@ flutter analyze
 ```
 
 The test suites and developer tools are kept on the maintainer's machine and aren't part of this repository.
-
---- | --- |
-| Static analysis | `flutter analyze` |
-| App tests (widget, unit, layout, accessibility) | `flutter test` |
-| Native DSP tests (ASan/UBSan) | `./tool/test_native.sh` |
-| Everything above + DSP package tests + Python tools | `./tool/check.sh` |
-| Re-render the screenshots | see below |
-
-Re-rendering the README screenshots (SDK fonts make text render properly in tests). This writes every image in `docs/screenshots/` directly:
-
-```bash
-VOICE_LAB_FONT_DIR="$(dirname "$(which flutter)")/cache/artifacts/material_fonts" flutter test tool/readme_screenshots_test.dart
-```
 
 ---
 
@@ -251,7 +238,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 Voice Lab is under active development.
 
 - ✅ 431 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
-- ⏳ Windows is a target but hasn't been built yet (it needs a Windows host with Visual Studio C++).
+- ✅ Windows is ready: live analysis, recording and encrypted sessions work there as on the other platforms.
 - ✅ Pitch, formants and the resonance meter are validated on 1,668 human recordings of men, women and children: pitch 97% within 5%, formants 90–98% within 10% of hand-checked values ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ Tested under simulated phone-microphone, room-echo and background-noise conditions: phone and room barely change readings; in heavy noise resonance says "too noisy" rather than guessing, while pitch keeps working.
 
