@@ -1,4 +1,4 @@
-"""Generates the Voice Lab app icons for iOS, Android and macOS from one drawing.
+"""Generates the Voice Lab app icons for iOS, Android, macOS and Windows from one drawing.
 
 Run from the repository root:  python3 tool/icon/generate_icons.py
 Requires Pillow. Output overwrites the platform icon files in place.
@@ -347,6 +347,19 @@ def macos():
         )
 
 
+def windows():
+    """Windows shows the .ico as is: a rounded tile with a small margin, in
+    every size the shell asks for (taskbar, title bar, Explorer)."""
+    canvas = 256
+    tile = rounded(draw_mark(240, 0.56), 0.2)
+    master = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+    master.paste(tile, (8, 8), tile)
+    master.save(
+        "windows/runner/resources/app_icon.ico",
+        sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 256)],
+    )
+
+
 def flutter_previews():
     """Small previews for the App icon picker in Settings."""
     os.makedirs("assets/app_icons", exist_ok=True)
@@ -362,6 +375,7 @@ if __name__ == "__main__":
     android()
     android_alternates()
     macos()
+    windows()
     flutter_previews()
     store()
     print("Icons written.")

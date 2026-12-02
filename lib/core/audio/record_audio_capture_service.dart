@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:record/record.dart';
 import 'audio_capture_service.dart';
 import 'audio_operation_trace.dart';
@@ -9,6 +10,10 @@ import 'screen_awake.dart';
 /// fail. Never infer a rate from byte counts or wall-clock time.
 class RecordAudioCaptureService implements InputSelectableCapture {
   AudioRecorder _recorder = AudioRecorder();
+  static const _formats = [(48000, 1), (44100, 1), (48000, 2), (44100, 2)];
+  // The format that last opened on Windows, tried first so a resumed session
+  // keeps the same format.
+  (int, int)? _windowsFormat;
   CaptureInput? _input;
   bool _capturing = false,
       _starting = false,
@@ -104,30 +109,48 @@ class RecordAudioCaptureService implements InputSelectableCapture {
       input = matching.single;
       _input = input;
     }
-    final config = RecordConfig(
+    final device = input == null
+        ? null
+        : InputDevice(id: input.id, label: input.label);
+    RecordConfig config(int rate, int channels) => RecordConfig(
       encoder: AudioEncoder.pcm16bits,
-      sampleRate: 48000,
-      numChannels: 1,
+      sampleRate: rate,
+      numChannels: channels,
       audioInterruption: AudioInterruptionMode.none,
-      device: input == null
-          ? null
-          : InputDevice(id: input.id, label: input.label),
+      device: device,
       androidConfig: const AndroidRecordConfig(
         audioSource: AndroidAudioSource.unprocessed,
         manageBluetooth: false,
       ),
     );
+    // Windows hands the request straight to Media Foundation, which refuses
+    // formats the microphone does not offer, so fall back to common ones. The
+    // analysis accepts any rate and downmixes any channel count.
+    final formats = Platform.isWindows
+        ? {_windowsFormat ?? _formats.first, ..._formats}.toList()
+        : [_formats.first];
     traceAudioOperation('record.stream.start');
-    final pcm = await _recorder.startStream(config);
+    late Stream<Uint8List> pcm;
+    late (int, int) format;
+    for (var i = 0; ; i++) {
+      format = formats[i];
+      try {
+        pcm = await _recorder.startStream(config(format.$1, format.$2));
+        break;
+      } catch (_) {
+        if (i == formats.length - 1) rethrow;
+      }
+    }
+    if (Platform.isWindows) _windowsFormat = format;
     traceAudioOperation('record.stream.ready');
     _capturing = true;
     // Any microphone use keeps the screen on until Stop.
     ScreenAwake.hold(this);
     return CaptureSession(
       CaptureFormat(
-        48000,
-        1,
-        '48 kHz mono PCM output • platform format conversion',
+        format.$1,
+        format.$2,
+        '${format.$1 == 44100 ? '44.1' : format.$1 ~/ 1000} kHz ${format.$2 == 1 ? 'mono' : 'stereo'} PCM output • platform format conversion',
         diagnostics: CaptureDiagnostics(
           adapter: 'record 6.2.1 PCM16 stream',
           requestedInput: input,

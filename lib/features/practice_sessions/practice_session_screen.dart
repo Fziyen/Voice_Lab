@@ -386,6 +386,16 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
           'Recording or analysis unavailable. Your existing draft is kept. Check microphone permission and available storage, then retry or discard.',
           style: TextStyle(color: theme.colorScheme.error),
         ),
+        if (c.error case final detail? when detail.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: SelectableText(
+              'Details: $detail',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         if (c.session?.frames != null && c.session!.frames > 0)
           Align(
             alignment: Alignment.centerLeft,
