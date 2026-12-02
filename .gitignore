@@ -133,6 +133,7 @@ venv/
 /docs/validation/*
 !/docs/validation/hillenbrand-2026-11-28.json
 !/docs/validation/hillenbrand-conditions-2026-11-28.json
+!/docs/validation/resonance-2026-12-02.json
 
 # ── Tests and developer tooling (kept locally) ─────────────────────
 /test/

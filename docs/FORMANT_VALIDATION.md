@@ -1,157 +1,198 @@
-# Voice analysis validation: pitch, formants and resonance — 2026-11-28
+# Voice analysis validation: formants and resonance — 2026-12-02
 
-**Status: validated on human speech** (engine `voice_dsp 0.1.1`). Pitch, F1–F3 and
-the resonance meter were measured against the hand-checked values of a public
-research corpus of 1,668 human recordings, both as recorded and under simulated
-phone-microphone, room and noise conditions. Summary figures:
+**Engine `voice_dsp 0.1.2`, resonance meter v2.** This replaces the 2026-11-28
+validation, which compared the app against one corpus whose reference values were
+measured the same way the app measures them. Three independent tests are now used:
+synthetic voices with exactly known formants, real voices where only pitch or only
+formants were changed, and the original corpus as whole-speaker takes under
+simulated recording conditions. Summary figures:
+[`validation/resonance-2026-12-02.json`](validation/resonance-2026-12-02.json).
+The earlier formant development figures remain in
 [`validation/hillenbrand-2026-11-28.json`](validation/hillenbrand-2026-11-28.json)
-(formant development) and
-[`validation/hillenbrand-conditions-2026-11-28.json`](validation/hillenbrand-conditions-2026-11-28.json)
-(final engine, all conditions).
-Earlier synthetic-only notes are kept in git history.
+and [`validation/hillenbrand-conditions-2026-11-28.json`](validation/hillenbrand-conditions-2026-11-28.json).
 
-## Corpus
+## Why the earlier validation wasn't enough
 
-Hillenbrand, Getty, Clark & Wheeler (1995), *Acoustic characteristics of American
-English vowels*, JASA 97(5), [doi:10.1121/1.411872](https://doi.org/10.1121/1.411872).
-45 men, 48 women and 46 children (10–12 years) reading 12 vowels in /hVd/ words,
-16 kHz. Reference F1–F3 at each vowel's steady state were estimated by LPC and then
-hand-corrected. Obtained from the
+1. **Its references share the app's biases.** The Hillenbrand et al. (1995) formant
+   values were measured by LPC and hand-corrected for gross errors. LPC's subtle
+   biases (F1 pulled towards the voice's harmonics, especially at higher pitch) are
+   in both, so they cancel out and look like accuracy.
+2. **Pitch and resonance move together in it.** Men speak lower *and* have darker
+   formants than women. A meter that partly followed pitch would still separate them
+   almost perfectly. For voice training this is the most important property: raising
+   pitch alone must not make the meter say "brighter".
+3. **It used one hand-picked frame per word**, not the running readings the app shows.
+
+## The three tests
+
+### 1. Synthetic voices with known formants (ground truth)
+
+A source-filter synthesizer (KLGLOTT88 glottal pulse with jitter, shimmer, vibrato,
+declination and breath noise, through five Klatt formant resonators, after 0.4 s of
+quiet room noise) produces voices whose formants are known exactly. **288 synthetic
+speakers**: 12 vowels × 6 vocal-tract scales (formants × 0.86 … 1.22) × 4 random
+voices (open quotient, spectral tilt, breathiness, jitter, shimmer, formant
+bandwidths, and ±3% individual formant deviations, since real speakers are not exact
+scaled templates). **Every speaker is rendered at 100, 130, 160, 190, 220, 260 and
+300 Hz**, so any change in the reading across pitches is pitch leaking into
+resonance. The true reading is log(scale).
+
+### 2. Real voices, one thing changed (Praat)
+
+Every corpus recording was resynthesised by Praat with **only the pitch moved**
+(PSOLA, −4, +4 and +7 semitones; the meter should not move) or **only the formants
+scaled** (Change gender, × 1.08 and × 0.93 at the same pitch; the meter should move
+by log(ratio) = +0.077 / −0.073). Each speaker's reading is compared with an
+unshifted resynthesis, so Praat's own small effects cancel.
+
+Caveat, measured on synthetic vowels: Praat's formant scaling under-moves F1 at
+higher pitch (median 1.04 for a 1.08 shift; F2 and F3 move correctly), and PSOLA pitch
+shifts disturb F1 by −9…+21% on high voices. This test is therefore reliable for F2,
+F3 and lower voices; the formant-change gains below understate the true gain.
+
+### 3. Real speakers (Hillenbrand corpus)
+
+45 men, 48 women and 46 children reading 12 vowels in /hVd/ words
+([doi:10.1121/1.411872](https://doi.org/10.1121/1.411872); audio from the
 [santiagobarreda/hillenbrand_et_al_1995](https://github.com/santiagobarreda/hillenbrand_et_al_1995)
-repository (hosted with the author's permission). The audio is used locally for
-evaluation only and is **not** part of this repository or the app.
+repository, used locally and not part of this repository or the app). Each
+speaker's 12 words are joined into one ~4 s take and analysed like a session: one
+reading per speaker and rolling 3-second readings like the live meter. No formant
+reference is needed to judge group separation or how much the reading depends on
+the vowel. The same takes were also run with a simulated phone microphone (high-pass
+150 Hz, low-pass 7 kHz), a small live room (RT60 ≈ 0.4 s), pink noise 20 dB and 10 dB
+below the voice, and phone + room + noise, all with fixed seeds.
 
-## Method
+## Results
 
-`packages/voice_dsp/tool/evaluate_h95.dart` runs the real C engine (same code as the
-app) over every recording. A recording's estimate is the median of the available
-native frames whose LPC window centre lies within ±30 ms of the two judges' mean
-steady-state time. A recording with no available frame there counts as missing;
-nothing is filled in. Reference values of 0 ("not measurable") are skipped.
+### Pitch leaking into resonance
 
-Reproduce: download `h95-alldata.zip` from the repository above, unzip it and the
-inner `men.zip`, `women.zip`, `kids.zip` into one folder (e.g. `build/validation-data/h95`,
-which git ignores), then from `packages/voice_dsp`:
+| | Before | After |
+|---|---|---|
+| Synthetic: one voice's reading across 100–300 Hz, typical range | 0.062 | **0.047** |
+| Synthetic: same, worst 10% of voices | 0.329 | **0.106** |
+| Synthetic: high pitch (260–300 Hz) minus low (100–130 Hz), mean | −0.024 | **−0.010** |
+| Real voices, pitch +7 semitones: mean change | +0.012 | **+0.009** |
+| Real voices, pitch +7 semitones: 90% of speakers within | ±0.036 | **±0.029** |
 
-```sh
-dart run tool/evaluate_h95.dart --data ../../build/validation-data/h95 --output ../../build/h95.json
-```
+For scale: the whole meter spans 0.45, and the typical adult man and woman are 0.14
+apart. Before, 1 in 10 synthetic voices could move by most of that gap from pitch
+alone; now the worst 10% move by under a quarter of the meter across a threefold
+pitch range.
 
-## Pitch on human speech
+### Following real resonance changes
 
-Native F0 (median of frames within ±30 ms of the steady state) against the corpus's
-steady-state F0, final engine 0.1.1:
+| | Before | After |
+|---|---|---|
+| Synthetic: reading vs true scale, slope (ideal 1.00) | 0.93 | **0.96** |
+| Synthetic: reading error, median / 90th percentile (log) | 0.020 / 0.056 | **0.018 / 0.049** |
+| Real voices, formants × 1.08 (ideal +0.077) | +0.046 | **+0.055** |
+| Real voices, formants × 0.93 (ideal −0.073) | −0.053 | **−0.058** |
 
-| Group | Coverage | Median error | Within 5% | Gross errors (> 20%) |
-|---|---|---|---|---|
-| Men | 79% | 0.7% | 97.6% | 2 |
-| Women | 95% | 0.5% | 97.3% | 6 |
-| Children | 92% | 0.5% | 97.4% | 5 |
+### Real speakers and recording conditions
 
-Engine 0.1.1 added an octave-up guard: when a strong harmonic (often F1 sitting near
-2–4 × F0 in close vowels like "heed", "hid", "who'd") lets a fraction of the period
-pass YIN's threshold first, a clearly deeper trough at a whole multiple is used. Gross
-errors fell from 39 to 13 with no synthetic regression.
-
-## Recording conditions (simulated on the same recordings)
-
-Real phone microphones, rooms and noise were simulated on the corpus with fixed
-seeds (`--condition`): **phone** (high-pass 150 Hz + low-pass 7 kHz), **room**
-(reverberation, RT60 ≈ 0.4 s), **noise20** / **noise10** (pink noise 20 / 10 dB below
-the vowel) and **phone_room** (all of phone, room and 20 dB noise). Within-10%
-for F1/F2/F3, within-5% for F0, women shown (men and children in the JSON):
-
-| Condition | F1 / F2 / F3 within 10% | F0 within 5% | Resonance meter vs clean (90% of speakers within) |
+| Condition | Speaker separation (AUC, per speaker / live 3 s) | Reading vs clean, 90% of speakers within | Vowel effect (women) |
 |---|---|---|---|
-| Clean | 96 / 95 / 93% | 97% | — |
-| Phone microphone | 96 / 95 / 93% | 97% | ±0.9 points |
-| Room echo | 95 / 95 / 94% | 97% | ±4.3 points |
-| Noise, 20 dB | 97 / 93 / 81% | 97% | ±7.9 points (median +1.6) |
-| Phone + room + noise | 95 / 93 / 81% | 96% | ±9.2 points (median +2.1) |
-| Noise, 10 dB | withheld: "too noisy" | 94% | no reading |
+| Clean | 0.997 / 0.992 → **0.997 / 0.995** | — | 0.070 → **0.061** |
+| Phone microphone | 0.997 / 0.992 → 0.997 / 0.995 | ±0.004 → **±0.003** | 0.069 → **0.061** |
+| Room echo | 1.000 / 0.985 → 0.999 / 0.990 | ±0.014 → **±0.011** | 0.074 → **0.063** |
+| Noise 20 dB | 0.989 / 0.977 → 0.990 / 0.979 | ±0.039 → **±0.024** (bias +0.013 → +0.005) | 0.080 → 0.113 |
+| Phone + room + noise | 0.972 / 0.975 → 0.973 / 0.975 | ±0.043 → **±0.029** (bias +0.013 → +0.007) | 0.084 → 0.096 |
+| Noise 10 dB | withheld: "too noisy" | — | — |
 
-A phone microphone's response and a normal room barely change anything. Noise mostly
-affects F3 (the weakest formant). Engine 0.1.1 therefore measures the background from
-frames without voice (silence, breaths, gaps between words; a held vowel never counts)
-and withholds formants when the voice is less than 15 dB above it, flagging the frame
-`VD_NOISY` so the app says "Too noisy for resonance • try a quieter spot" instead of
-showing numbers noise has pushed off. Pitch keeps working.
+"Vowel effect" is the range of per-vowel median readings from single words (ideal 0).
+In noise it rises with the new meter because it leaves out frames that fit no vowel,
+so short back-vowel words ("who'd", "hood") more often have too few frames for a
+reading and the remaining ones are noisier. Whole takes, which is what the meter
+shows, are steadier in noise than before (column 3).
 
-## Formant results
+Speaker readings after: men −0.081, women +0.059, boys +0.119, girls +0.171. The
+"Typical masculine / feminine" marks are the adult men's and women's values.
 
-"Coverage" is the share of recordings with a reading at the steady state; "within
-10%" is the share of those readings within 10% of the hand-checked value.
+### Formant accuracy
 
-| Group (median F0) | Coverage before → after | Within 10% before (F1/F2/F3) | Within 10% after (F1/F2/F3) | Median error after |
-|---|---|---|---|---|
-| Men (130 Hz) | 28% → **71%** | 96 / 93 / 88% | **98 / 98 / 96%** | 1.7 / 1.2 / 0.9% |
-| Women (220 Hz) | 57% → **91%** | 90 / 78 / 64% | **96 / 95 / 93%** | 1.8 / 1.2 / 1.3% |
-| Children (236 Hz) | 45% → **84%** | 89 / 80 / 70% | **93 / 92 / 91%** | 1.7 / 1.5 / 1.4% |
+Synthetic ground truth (true formants known): median error **F1 3.1%, F2 0.8%,
+F3 0.8%**; within 10%: F1 89%, F2 98%, F3 99%. F1 is the weak spot: it sits among the
+lowest harmonics, so individual readings can be off by 5–10% at higher pitch.
+Against the corpus's hand-checked steady-state values: within 10% F1 96%, F2 95%,
+F3 93%; gross errors (> 20%) 0.7% / 2.7% / 4.8%; 84% of recordings have a reading at
+the steady state. These are unchanged by this work (formant estimation is unchanged).
 
-With engine 0.1.1 (steadier pitch) coverage rose slightly further to 74% / 92% / 85%
-with the same accuracy.
+## What changed
 
-Synthetic regression (`tool/acoustic_regression.py`, 213 fixtures): 0 failures; formant
-frames reported on tone/noise fixtures that have no vocal tract fell from 247 to 71.
+### Resonance meter v2 (`lib/core/models/resonance.dart`)
 
-## What changed in the engine (0.0.4 → 0.1.0)
+The meter still matches formants to 12 vowel templates (adult geometric means from
+the corpus) and reports the log-mean shift, a uniform up/down scaling of the whole
+formant pattern. Three changes:
 
-1. **Formants from LPC poles.** Roots of the LPC polynomial (Laguerre's method with
-   deflation and polishing) give each resonance's frequency and real bandwidth.
-   Poles separate formants that merge into one envelope peak. Resonances wider than
-   500 Hz, outside 90 Hz…ceiling, or below 1.15 × F0 (the voice source) are ignored;
-   the first three ordered poles with F1 150–1200 Hz, F2 ≤ 3500 Hz, F3 ≤ 5000 Hz and
-   ≥ 100 Hz spacing are reported.
-2. **Pitch-adaptive LPC order.** The automatic order (2 + analysis rate in kHz = 12)
-   drops by two when the measured F0 is ≥ 160 Hz. Sparse harmonics otherwise get
-   fitted as false resonances: on women and children this alone raised F2/F3
-   within-10% from 64–80% to 91–95%. The rule follows the measured pitch, never an
-   assumption about the speaker.
-3. **Shorter warm-up.** Formants are measured once pitch agrees over two frames
-   (was four). Steady states in spoken vowels often come 40–60 ms after voicing; the
-   old 80 ms warm-up missed most of them (the main cause of low coverage).
-4. **Voice-like guard.** At least five harmonics of F0 (four at very high pitch) must
-   stand ≥ 6 dB above their neighbouring dips and within 35 dB of the strongest bin,
-   up to 3.5 kHz. Real voices pass easily; tones with a few partials do not.
+1. **F1 at half weight** (weights 0.2 / 0.4 / 0.4). F1 is the formant most entangled
+   with pitch. Synthetic voices: typical pitch swing 0.062 → 0.051 on its own.
+2. **Frames that fit no vowel are left out** (best weighted fit worse than 0.10 log
+   RMS), instead of being forced onto the nearest vowel. The biggest single gain: when
+   LPC places a spurious resonance below the real F1, every formant label shifts down
+   one slot and the old meter read about 0.5 too dark for that voice at that pitch.
+   Synthetic worst-10% pitch swing 0.326 → 0.106; noise robustness doubled.
+3. **Ambiguous frames settle on a consistent scale.** Some formant patterns fit two
+   vowels at very different vocal-tract scales (a dark "had" looks like a bright
+   "heard"), so a tiny F1 change flipped the reading by 0.3–0.4. The vowel is now
+   chosen with a preference for typical scales (spread 0.2 around the adult average),
+   then re-chosen near the window's first estimate (spread 0.1). This only picks the
+   vowel; the reading is always the measured difference. A uniform scaling of every
+   formant still moves the reading by exactly log(scale).
 
-## Resonance meter
+### Engine 0.1.2: background noise only from real pauses
 
-Raw formants mostly reflect *which vowel* is said. The meter (`lib/core/models/resonance.dart`)
-matches each F1–F3 triple to the closest of 12 vowel templates (adult geometric means
-from the corpus) and reports the mean log difference: a uniform up/down shift of the
-whole formant pattern, the classic log-mean speaker normalisation. Brighter = formants
-higher than average for that vowel. Live and replay readings are the median of the
-last 3 s (at least 8 frames); a session's reading is the median of all its frames.
+The noise gate compares the voice with the quietest recent frames without voice and
+withholds formants below 15 dB. Frames where pitch briefly failed *inside* a voice
+(onset, a breathy "h", a creaky or jittery cycle) were counted as background, so a
+voice that started without a quiet moment could become its own noise floor and get
+"too noisy". Now only silence and frames at least 40 ms away from voice on both sides
+count. Synthetic voices without a quiet lead-in: falsely "too noisy" frames 703 → 3;
+corpus coverage unchanged in every condition; 10 dB noise is still withheld; 213
+synthetic regression fixtures pass.
 
-Measured with the app's own estimates on the corpus:
+## Tried and not adopted
 
-| | Men | Women | Boys | Girls |
-|---|---|---|---|---|
-| Median shift (log) | −0.078 | +0.076 | +0.128 | +0.176 |
-| Meter (0–100) | 27 | 61 | 73 | 84 |
+- **Discrete all-pole modelling (DAP)**, which fits the vocal-tract model only to the
+  harmonics: on synthetic voices it cut F1 error (3.1% → 2.3%) and removed the
+  pitch drift, but on real speech F2/F3 gross errors rose from 2.7% / 4.8% to 9% / 13%
+  (harmonic amplitudes above ~2 kHz are too noisy in real voices).
+- **Template-guided formant labelling** (choosing which LPC poles are F1–F3 by vowel
+  fit): excellent on synthetic voices, but on real speech F3 gross errors rose from
+  4.4% to 17% (real spectra have extra resonances that fit the templates too).
+- **Choosing the LPC order by vowel fit** instead of switching at 160 Hz: no gain once
+  the new meter was in place.
 
-- **Vowel effect largely removed:** women's median per vowel stays between +0.04 and
-  +0.10 for 11 of 12 vowels (/u/ in "who'd": +0.01).
-- **Separation:** a single vowel puts a man below a woman 92% of the time (AUC 0.923);
-  averaged per speaker 99.6%.
-- **Noise:** one speaker's single vowels vary by about ±7% (SD 0.073 log), hence the
-  3-second median.
-- The "Typical masculine/feminine" marks are the adult men's and women's medians above.
+These were rejected because synthetic voices are cleaner than real ones; every
+change had to hold on real speech too.
+
+## Pitch
+
+Unchanged from engine 0.1.1: native F0 against the corpus's steady-state F0 is within
+5% for 97% of readings (men 79%, women 95%, children 92% coverage; 13 gross errors in
+1,668).
 
 ## Limits
 
-- The corpus is studio-quality read speech from American English speakers recorded
-  in 1995. Phone microphones, rooms and noise were *simulated* on it (above); individual
-  phone models, automatic gain control and other languages/accents have not been
-  measured. Compare sessions made the same way.
-- Open vowels are the hardest at higher pitch: all three formants within 10% for
-  "hod"/"hawed" in 80–84% (women) and 71% (children) of readings, against 85–97%
-  for most other vowels. A sustained vowel or a few seconds of speech (the meter's
-  median) smooths this out.
-- Coverage is lower for men's steady states (71%) mainly because pitch must first be
-  steady for two frames; very short vowels may not be measured.
+- **F1 at higher pitch remains the weakest measurement**; single frames can be off by
+  5–10%. The 3-second median and F1's half weight limit how much this reaches the
+  meter, but large pitch changes can still nudge it (worst 10% of synthetic voices:
+  0.106 across 100–300 Hz).
+- **Short utterances** may not get a reading: a reading needs 8 frames that fit a
+  vowel (single words: 68% clean, 56% in 20 dB noise). Keep talking or hold a vowel.
+- Real speakers are American English adults and children recorded in 1995; phone,
+  room and noise conditions are simulated. Other languages' vowels (for example
+  front rounded vowels) are not among the templates and may fit less well. Compare
+  sessions recorded the same way.
 - Resonance describes sound (formant scaling, which training changes through larynx
-  height, tongue and lip shape). It is not a measure of gender, identity or vocal-tract
-  size, and the marks are population averages, not targets anyone must reach.
-- `BaselineQualityGate` (personal same-vowel baselines) remains disabled; it was not
-  part of this validation.
+  height, tongue and lip shape). It is not a measure of gender, identity or
+  vocal-tract size, and the marks are population averages, not targets.
+
+## Reproducing
+
+The evaluation scripts (synthesizer, ground-truth grid, Praat variants, corpus
+streams, conditions, before/after report) are kept on the maintainer's machine, not in
+this repository. They drive the same C engine as the app (`packages/voice_dsp/src`)
+in 10 ms chunks like the app's analysis worker, and the app's meter is checked to
+match the evaluated one to 1e-9 on 487 real speech windows.
