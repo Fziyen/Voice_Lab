@@ -259,7 +259,7 @@ class ResonanceResultCard extends StatelessWidget {
             title: 'About formant estimates',
             children: [
               const Text(
-                'Each voiced frame is matched to the closest of 12 vowel patterns and the formants\' shift from it is measured on a log scale; the session reading is the median. Tested on 1,668 recordings of men, women and children (90–98% of formants within 10% of hand-checked values). Noise and a different microphone change readings, so compare sessions recorded the same way.',
+                'Each voiced frame is matched to one of 12 vowel patterns and the formants\' shift from it is measured on a log scale, with F1 at half weight because pitch affects it most. Frames that fit no vowel are left out, and the session reading is the median. Checked on synthetic voices with known formants and on 1,668 recordings of men, women and children. Noise and a different microphone change readings, so compare sessions recorded the same way.',
               ),
               const SizedBox(height: 12),
               ResultDetailRow(label: 'Analysis engine', value: session.engine),

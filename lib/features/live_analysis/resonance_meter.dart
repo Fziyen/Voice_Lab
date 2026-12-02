@@ -5,8 +5,8 @@ import '../../core/models/resonance.dart';
 import '../../core/models/voice_preferences.dart';
 import 'analysis_view_source.dart';
 
-/// Rolling resonance reading for a live or replayed source: the median
-/// vowel-normalised shift over the last [windowUs] of voiced frames.
+/// Rolling resonance reading for a live or replayed source: the
+/// vowel-normalised reading over the last [windowUs] of voiced frames.
 class LiveResonanceMeter extends StatelessWidget {
   const LiveResonanceMeter({
     super.key,
@@ -22,16 +22,15 @@ class LiveResonanceMeter extends StatelessWidget {
     final frames = source.history;
     if (frames.isEmpty) return null;
     final now = source.timelineUs ?? frames.last.timestampUs;
-    final shifts = <double>[];
+    final formants = <List<double>?>[];
     for (var i = frames.length - 1; i >= 0; i--) {
       final f = frames[i];
       if (f.timestampUs > now) continue;
       if (now - f.timestampUs > windowUs) break;
       if (f.silent || f.clipped || f.f0 == null) continue;
-      final s = Resonance.shift(f.formants);
-      if (s != null) shifts.add(s);
+      formants.add(f.formants);
     }
-    return Resonance.median(shifts);
+    return Resonance.reading(formants);
   }
 
   @override

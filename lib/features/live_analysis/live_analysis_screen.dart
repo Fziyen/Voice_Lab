@@ -533,8 +533,8 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         paragraphs: [
           'Pitch is how high or low your voice sounds, measured as the frequency your vocal folds vibrate at. The line shows the last eight seconds; it breaks where you pause.',
           'The coloured bands are rough practice guides, not a verdict on anyone\'s voice. Set your own range in Settings.',
-          'Resonance is how bright or dark your voice sounds, from the first three formants (F1–F3). The meter compares fairly across vowels by matching each sound to the closest of 12 vowel patterns, then measuring how far your formants sit above or below it. It uses the last three seconds of speech, so keep talking or hold a vowel.',
-          'Tested on 1,668 recordings of men, women and children: when a reading is shown, 90–98% of formants are within 10% of hand-checked measurements. The "typical" marks are adult averages from that study. Use the same microphone and a quiet room for fair comparisons.',
+          'Resonance is how bright or dark your voice sounds, from the first three formants (F1–F3). The meter compares fairly across vowels by matching each sound to one of 12 vowel patterns, then measuring how far your formants sit above or below it. It is built to follow resonance rather than pitch, though large pitch changes can still nudge it a little. It uses the last three seconds of speech, so keep talking or hold a vowel.',
+          'Tested on synthetic voices with known formants and on 1,668 recordings of men, women and children. The "typical" marks are adult averages from those recordings. Use the same microphone and a quiet room for fair comparisons.',
           'All analysis happens on this device. Live analysis is never saved.',
         ],
       ),
