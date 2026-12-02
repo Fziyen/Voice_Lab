@@ -2,13 +2,14 @@ import 'package:hooks/hooks.dart';
 import 'package:logging/logging.dart';
 import 'package:native_toolchain_c/native_toolchain_c.dart';
 
-/// Compiles the vendored, unmodified Monocypher 4.0.2 for every target.
+/// Compiles the vendored, unmodified Monocypher 4.0.2 for every target, plus
+/// the Windows export list in src/exports.c.
 void main(List<String> args) async {
   await build(args, (input, output) async {
     await CBuilder.library(
       name: input.packageName,
       assetName: 'src/native.dart',
-      sources: ['src/monocypher.c'],
+      sources: ['src/monocypher.c', 'src/exports.c'],
       std: 'c99',
     ).run(
       input: input,
