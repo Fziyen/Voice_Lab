@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
@@ -10,6 +11,30 @@ import '../practice_sessions/practice_settings_screen.dart';
 import '../reminders/reminders_screen.dart';
 import 'app_icon_picker.dart';
 import 'legal_screens.dart';
+
+/// Where the app's source code is published.
+final sourceCodeUrl = Uri.parse('https://github.com/Fziyen/voice_trainer');
+
+/// Opens the source code in the browser, or says why it could not.
+Future<void> openSourceCode(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  var opened = false;
+  try {
+    opened = await launchUrl(
+      sourceCodeUrl,
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {}
+  if (!opened) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Couldn\'t open a browser. The code is at $sourceCodeUrl',
+        ),
+      ),
+    );
+  }
+}
 
 /// Settings, most-used first: your range, practice, graphs, then the
 /// set-once appearance choices, recordings and app details.
@@ -313,6 +338,14 @@ class VoiceSettingsScreen extends StatelessWidget {
             title: 'Licenses',
             subtitle: appLegalese,
             onTap: () => showOpenSourceLicenses(context),
+          ),
+          const Divider(indent: 56),
+          ListTile(
+            leading: const Icon(Icons.integration_instructions_outlined),
+            title: const Text('Source code'),
+            subtitle: const Text('Voice Lab is open source, on GitHub'),
+            trailing: const Icon(Icons.open_in_new_rounded),
+            onTap: () => openSourceCode(context),
           ),
           const Divider(indent: 56),
           Theme(
