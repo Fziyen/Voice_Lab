@@ -18,7 +18,8 @@ struct vd_state {
   double next_output;
   float ceiling, previous_pitch;
   /* Background level: the last 50 frames heard WITHOUT voice. */
-  float level_history[50]; int level_count, level_pos;
+  float level_history[50]; int level_count, level_pos, unvoiced_run;
+  float pending[2]; int pending_count;
   float history[HISTORY], window[MAX_FRAME], raw[RAW_WINDOW];
   double raw_energy; int raw_fill, raw_clipped;
   double re[FFT], im[FFT], yin[MAX_FRAME], envelope[801];
@@ -45,7 +46,8 @@ vd_state *vd_create_config(int32_t rate, float ceiling, int32_t order, float win
 void vd_reset(vd_state *s) {
   if (!s) return;
   s->fill = s->since = s->stable = s->diagnostic_ready = 0; s->input_count = 0;
-  s->level_count = s->level_pos = 0;
+  s->level_count = s->level_pos = s->pending_count = 0;
+  s->unvoiced_run = 2; /* the start of a stream counts as a pause */
   memset(&s->diagnostics, 0, sizeof(s->diagnostics));
   memset(&s->phonation, 0, sizeof(s->phonation));
   s->next_output = TAPS / 2; s->previous_pitch = 0;
@@ -442,7 +444,24 @@ static void phonation(vd_state *s, const vd_result *r) {
 /* Background level from frames without voice (silence, breath, the gaps
  * between words). Held vowels never feed it, so a long "aaa" can't become
  * its own noise floor; until a quiet moment is heard, the room counts as
- * clear. The floor is the quietest of the last 50 such frames. */
+ * clear. The floor is the quietest of the last 50 such frames.
+ * Only real pauses count: silence, or a frame at least two frames (40 ms)
+ * away from voice on both sides. Frames next to voice (an onset before pitch
+ * locks, a breathy "h", a creaky cycle where pitch drops out) are still the
+ * voice; counting them made the voice its own "background" and withheld
+ * formants as too noisy. */
+static void background(vd_state *s, float rms_db);
+static void voiced_frame(vd_state *s) { s->unvoiced_run = 0; s->pending_count = 0; }
+static void quiet_frame(vd_state *s, float rms_db, int silent) {
+  /* This frame is the second successor of the oldest pending one. */
+  if (s->pending_count == 2) {
+    background(s, s->pending[0]);
+    s->pending[0] = s->pending[1]; s->pending_count = 1;
+  }
+  if (silent) background(s, rms_db);
+  else if (s->unvoiced_run >= 2) s->pending[s->pending_count++] = rms_db;
+  ++s->unvoiced_run;
+}
 static void background(vd_state *s, float rms_db) {
   s->level_history[s->level_pos] = rms_db;
   s->level_pos = (s->level_pos + 1) % 50;
@@ -482,11 +501,12 @@ static void analyse(vd_state *s, vd_result *r, int64_t centre) {
     r->spectrum_db[i]=(float)fmax(-100,20*log10(fmax(amplitude,1e-10)));
   }
   r->flags=VD_FORMANTS_UNAVAILABLE;
-  if (r->rms_db<-55) { background(s,r->rms_db); r->flags|=VD_SILENCE; s->stable=0; s->previous_pitch=0; return; }
+  if (r->rms_db<-55) { quiet_frame(s,r->rms_db,1); r->flags|=VD_SILENCE; s->stable=0; s->previous_pitch=0; return; }
   if (s->raw_clipped>s->raw_fill/100) { r->flags|=VD_CLIPPED; s->stable=0; s->previous_pitch=0; return; }
-  if(filtered_energy/s->frame<3.16227766e-6) { background(s,r->rms_db); r->flags|=VD_UNVOICED; s->stable=0; s->previous_pitch=0; return; }
+  if(filtered_energy/s->frame<3.16227766e-6) { quiet_frame(s,r->rms_db,0); r->flags|=VD_UNVOICED; s->stable=0; s->previous_pitch=0; return; }
   float f=pitch(s,&r->periodicity);
-  if (!f) { background(s,r->rms_db); r->flags|=VD_UNVOICED; s->stable=0; s->previous_pitch=0; return; }
+  if (!f) { quiet_frame(s,r->rms_db,0); r->flags|=VD_UNVOICED; s->stable=0; s->previous_pitch=0; return; }
+  voiced_frame(s);
   /* Two stable frames to acquire/reacquire; no stale smoothing over gaps. */
   if (s->previous_pitch>0 && fabs(f-s->previous_pitch)/f<0.12) ++s->stable;
   else s->stable=1;
