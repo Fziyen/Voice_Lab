@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app/adaptive_control_dock.dart';
+import '../../app/analysis_widgets.dart' show destructiveButtonStyle;
 import '../../app/confirm_dialog.dart';
 import '../../app/lab_select.dart';
 import '../../core/audio/screen_awake.dart';
@@ -14,6 +15,18 @@ import 'session_graphs.dart';
 import 'session_models.dart';
 import 'session_replay_controller.dart';
 import 'session_results_view.dart';
+
+/// How a practice session screen was closed, for the screen that opened it.
+enum PracticeExit {
+  /// A new recording was saved.
+  saved,
+
+  /// A reopened recording's name or notes were saved.
+  edited,
+
+  /// A saved recording was deleted.
+  deleted,
+}
 
 class PracticeSessionScreen extends StatefulWidget {
   const PracticeSessionScreen({
@@ -42,6 +55,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
   String? preferenceError;
   SessionReplayController? replay;
   bool exiting = false, leaving = false;
+  final resultsKey = GlobalKey<SessionResultsViewState>();
   bool _awake = false, _goalShown = false;
   PracticeState? _shownState;
   bool? _shownBusy, _shownSaved;
@@ -193,12 +207,66 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
         !mounted) {
       return;
     }
+    await _discardNow();
+  }
+
+  Future<void> _discardNow() async {
+    final wasSaved = widget.controller.saved;
     await replay?.close();
     await widget.controller.discard();
     if (mounted && widget.controller.state == PracticeState.closed) {
-      setState(() => exiting = true);
-      Navigator.pop(context);
+      _exit(wasSaved ? PracticeExit.deleted : null);
     }
+  }
+
+  void _exit([PracticeExit? result]) {
+    // Closing the player happens in the background (and again on dispose),
+    // so a slow native player never holds the screen open.
+    unawaited(replay?.close() ?? Future.value());
+    setState(() => exiting = true);
+    Navigator.pop(context, result);
+  }
+
+  /// Saves (or saves the edits) and goes back; the opener shows History.
+  Future<void> saveAndExit() async {
+    final results = resultsKey.currentState;
+    if (results == null) return;
+    final wasSaved = widget.controller.saved;
+    if (await results.saveNow() && mounted) {
+      _exit(wasSaved ? PracticeExit.edited : PracticeExit.saved);
+    }
+  }
+
+  /// Back from review: offers to save a new recording or unsaved edits
+  /// instead of only offering to delete. Null means stay.
+  Future<String?> _askBeforeLeaving() {
+    final saved = widget.controller.saved;
+    return showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(saved ? 'Save your changes?' : 'Save this recording?'),
+        content: Text(
+          saved
+              ? 'You changed the name or notes of this session.'
+              : 'Save it to your History to listen back and track progress later. Discarding deletes it from this app.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Keep reviewing'),
+          ),
+          TextButton(
+            style: saved ? null : destructiveButtonStyle(context),
+            onPressed: () => Navigator.pop(context, 'discard'),
+            child: Text(saved ? 'Discard changes' : 'Discard'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, 'save'),
+            child: Text(saved ? 'Edit & Save' : 'Save'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> leave() async {
@@ -222,20 +290,49 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
         if (review && mounted) await c.stop();
         return;
       }
+      final reviewing =
+          c.state == PracticeState.results && resultsKey.currentState != null;
+      if (reviewing && (!c.saved || resultsKey.currentState!.edited)) {
+        final choice = await _askBeforeLeaving();
+        if (!mounted) return;
+        if (choice == 'save') {
+          await saveAndExit();
+        } else if (choice == 'discard') {
+          c.saved ? _exit() : await _discardNow();
+        }
+        return;
+      }
       if (c.session != null && !c.saved) {
         await discard();
         return;
       }
-      // Closing the player happens in the background (and again on
-      // dispose), so a slow native player never holds the screen open.
-      unawaited(replay?.close() ?? Future.value());
-      if (mounted) {
-        setState(() => exiting = true);
-        Navigator.pop(context);
-      }
+      if (mounted) _exit();
     } finally {
       leaving = false;
     }
+  }
+
+  /// Save in the app bar, so it is never a long scroll away. Narrow or
+  /// large-text layouts get the icon alone; the labelled button stays at the
+  /// end of the review.
+  Widget _saveAction(BuildContext context, PracticeSessionController c) {
+    final label = saveLabel(c);
+    final icon = Icon(c.saved ? Icons.edit_outlined : Icons.check_rounded);
+    final onPressed = c.busy ? null : saveAndExit;
+    final roomy =
+        MediaQuery.sizeOf(context).width >= 480 &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    if (!roomy) {
+      return IconButton(tooltip: label, onPressed: onPressed, icon: icon);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: FilledButton.tonalIcon(
+        onPressed: onPressed,
+        icon: icon,
+        label: Text(label),
+      ),
+    );
   }
 
   void changeMode(SessionDisplay value) {
@@ -301,15 +398,23 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                 ? 'Recording review'
                 : 'Practice session',
           ),
+          actions: [
+            if (c.state == PracticeState.results && replay != null)
+              _saveAction(context, c),
+          ],
         ),
         body: SafeArea(
           child: c.state == PracticeState.results && replay != null
               ? SessionResultsView(
+                  key: resultsKey,
                   controller: c,
                   replay: replay!,
                   preferences: widget.preferences,
                   practicePreferences: p,
                   onDiscard: discard,
+                  onSaved: (wasSaved) => _exit(
+                    wasSaved ? PracticeExit.edited : PracticeExit.saved,
+                  ),
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -172,8 +172,8 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
         if (!mounted || !await _import(practice, imported)) return;
       }
       if (!mounted) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+      final exit = await Navigator.of(context).push(
+        MaterialPageRoute<PracticeExit>(
           builder: (_) => PracticeSessionScreen(
             controller: practice!,
             practicePreferences: prefs,
@@ -183,6 +183,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
           ),
         ),
       );
+      if (mounted && exit != null) _afterSession(exit, practice.session?.name);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -213,6 +214,21 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       unawaited(Reminders.instance.refresh());
       if (mounted) setState(() => historyRevision++);
     }
+  }
+
+  /// A save goes straight to History, where the session now is.
+  void _afterSession(PracticeExit exit, String? name) {
+    if (exit != PracticeExit.deleted) select(_history);
+    final label = name == null ? 'Session' : '“$name”';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(switch (exit) {
+          PracticeExit.saved => '$label saved to History',
+          PracticeExit.edited => 'Changes to $label saved',
+          PracticeExit.deleted => '$label deleted',
+        }),
+      ),
+    );
   }
 
   bool expanded = false;

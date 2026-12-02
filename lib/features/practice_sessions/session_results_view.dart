@@ -23,17 +23,26 @@ class SessionResultsView extends StatefulWidget {
     required this.preferences,
     required this.practicePreferences,
     required this.onDiscard,
+    required this.onSaved,
   });
   final PracticeSessionController controller;
   final SessionReplayController replay;
   final VoicePreferences preferences;
   final PracticePreferences practicePreferences;
   final VoidCallback onDiscard;
+
+  /// Called after the Save / Edit & Save button saved successfully, with
+  /// whether the session had already been saved before.
+  final void Function(bool wasSaved) onSaved;
   @override
-  State<SessionResultsView> createState() => _SessionResultsViewState();
+  State<SessionResultsView> createState() => SessionResultsViewState();
 }
 
-class _SessionResultsViewState extends State<SessionResultsView> {
+/// Label of the save action: a new recording is saved, a reopened one edited.
+String saveLabel(PracticeSessionController c) =>
+    c.saved ? 'Edit & Save' : 'Save Session';
+
+class SessionResultsViewState extends State<SessionResultsView> {
   late final name = TextEditingController(
         text: widget.controller.session!.name,
       ),
@@ -42,6 +51,32 @@ class _SessionResultsViewState extends State<SessionResultsView> {
   String? settingsError;
   final replaySectionKey = GlobalKey();
   final saveSectionKey = GlobalKey();
+
+  String get _name =>
+      name.text.trim().isEmpty ? 'Practice session' : name.text.trim();
+
+  /// True when the name or notes differ from what is stored.
+  bool get edited {
+    final s = widget.controller.session!;
+    return _name != s.name || notes.text != s.notes;
+  }
+
+  /// Saves a new recording, or the name and notes of a saved one. True when
+  /// it worked; a failure shows in the results' attention banner.
+  Future<bool> saveNow() async {
+    final c = widget.controller;
+    if (c.busy) return false;
+    // Saving never waits on the audio player: a stuck native player used to
+    // make Save do nothing.
+    unawaited(widget.replay.pause());
+    final before = c.error;
+    if (c.saved) {
+      await c.updateNotes(name.text, notes.text);
+    } else {
+      await c.save(name.text, notes.text);
+    }
+    return c.saved && identical(c.error, before);
+  }
 
   void review(SessionDisplay display) {
     setState(() {
@@ -173,9 +208,7 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                           onPressed: () => reveal(saveSectionKey),
                           icon: const Icon(Icons.bookmark_outline_rounded),
                           label: Text(
-                            c.saved
-                                ? 'Edit or delete session'
-                                : 'Save or discard',
+                            c.saved ? 'Edit name & notes' : 'Name & notes',
                           ),
                         ),
                       ),
@@ -429,8 +462,8 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                             const SizedBox(height: 8),
                             Text(
                               c.saved
-                                  ? 'Add a name or note. Your recording is saved on this device.'
-                                  : 'Save it to your history, or discard it when you’re done.',
+                                  ? 'Change the name or notes, then Edit & Save to go back to History.'
+                                  : 'Save it to your History, or discard it.',
                             ),
                             const SizedBox(height: 16),
                             TextField(
@@ -458,24 +491,12 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                                   onPressed: c.busy
                                       ? null
                                       : () async {
-                                          // Saving never waits on the audio
-                                          // player: a stuck native player
-                                          // used to make Save do nothing.
-                                          unawaited(r.pause());
-                                          if (c.saved) {
-                                            await c.updateNotes(
-                                              name.text,
-                                              notes.text,
-                                            );
-                                          } else {
-                                            await c.save(name.text, notes.text);
+                                          final wasSaved = c.saved;
+                                          if (await saveNow() && mounted) {
+                                            widget.onSaved(wasSaved);
                                           }
                                         },
-                                  child: Text(
-                                    c.saved
-                                        ? 'Save name & notes'
-                                        : 'Save Session',
-                                  ),
+                                  child: Text(saveLabel(c)),
                                 ),
                                 OutlinedButton(
                                   onPressed: c.busy ? null : widget.onDiscard,
@@ -487,10 +508,6 @@ class _SessionResultsViewState extends State<SessionResultsView> {
                                 ),
                               ],
                             ),
-                            if (c.saved)
-                              const Text(
-                                'Saved on this device. Find it in Session History.',
-                              ),
                             ResultDetails(
                               title: 'Recording & storage details',
                               children: [
