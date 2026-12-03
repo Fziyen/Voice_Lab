@@ -16,7 +16,9 @@ import '../features/practice_sessions/session_replay_controller.dart';
 import '../features/practice_sessions/session_repository.dart';
 import '../features/practice_sessions/wav_picker.dart';
 import '../features/reference_samples/reference_samples_screen.dart';
+import '../features/reminders/reminder_models.dart';
 import '../features/reminders/reminder_service.dart';
+import '../features/routine/daily_routine_screen.dart';
 import 'voice_lab_mark.dart';
 
 /// Root navigation. Every destination change stops the microphone; Home never
@@ -217,6 +219,35 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     }
   }
 
+  bool openingRoutine = false;
+
+  /// The guided daily routine; its last step records a reading.
+  Future<void> openRoutine() async {
+    if (openingRoutine || openingSession) return;
+    openingRoutine = true;
+    try {
+      await controller.stop();
+      if (!mounted) return;
+      final exit = await Navigator.of(context).push(
+        MaterialPageRoute<RoutineExit>(
+          builder: (_) => DailyRoutineScreen(
+            controller: controller,
+            preferences: widget.preferences,
+            onPreferencesChanged: widget.onPreferencesChanged,
+          ),
+        ),
+      );
+      if (mounted) setState(() => historyRevision++);
+      if (mounted && exit == RoutineExit.read) {
+        await openSession(null, SessionDisplay.reading);
+      }
+    } finally {
+      openingRoutine = false;
+      // A routine today may silence the rest of today's reminders.
+      unawaited(Reminders.instance.refresh());
+    }
+  }
+
   /// A save goes straight to History, where the session now is.
   void _afterSession(PracticeExit exit, String? name) {
     if (exit != PracticeExit.deleted) select(_history);
@@ -300,7 +331,9 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     if (launch != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        launch == ReminderAction.start ? _startFromReminder() : select(_home);
+        launch == ReminderAction.start
+            ? unawaited(_startFromReminder())
+            : select(_home);
       });
     }
   }
@@ -310,10 +343,18 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     if (mounted && !openingSession) select(_home);
   }
 
-  void _startFromReminder() {
-    if (!mounted || openingSession) return;
+  /// Begin practice opens the daily routine or a practice session, as
+  /// chosen in Practice reminders.
+  Future<void> _startFromReminder() async {
+    if (!mounted || openingSession || openingRoutine) return;
     select(_home);
-    unawaited(openSession());
+    final settings = await Reminders.instance.load();
+    if (!mounted) return;
+    unawaited(
+      settings.beginOpens == ReminderStart.routine
+          ? openRoutine()
+          : openSession(),
+    );
   }
 
   @override
@@ -356,6 +397,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               onVowels: () => select(1, mode: 1),
               onPitchMatch: () => select(1, mode: 3),
               onSession: openSession,
+              onRoutine: openRoutine,
               onHistory: () => select(_history),
               onReferences: openReferences,
               repository: widget.sessionRepository,

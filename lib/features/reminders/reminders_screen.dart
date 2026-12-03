@@ -318,7 +318,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                     SwitchListTile.adaptive(
                       title: const Text('Skip days I\'ve already practised'),
                       subtitle: const Text(
-                        'After you record a practice session, the rest of that day\'s reminders stay quiet',
+                        'After you record a session or do the daily routine, the rest of that day\'s reminders stay quiet',
                       ),
                       value: s.skipPractisedDays,
                       onChanged: (v) =>
@@ -340,9 +340,20 @@ class _RemindersScreenState extends State<RemindersScreen> {
                             onChanged: (v) =>
                                 _update(s.copyWith(snoozeMinutes: v)),
                           ),
+                          const SizedBox(height: LabSpace.lg),
+                          LabSelect<ReminderStart>(
+                            label: '“Begin practice” opens',
+                            value: s.beginOpens,
+                            options: [
+                              for (final v in ReminderStart.values)
+                                (v, v.label),
+                            ],
+                            onChanged: (v) =>
+                                _update(s.copyWith(beginOpens: v)),
+                          ),
                           const SizedBox(height: LabSpace.sm),
                           Text(
-                            'Every reminder has two buttons: Remind me later shows it again after this long, and Begin practice takes you to a practice session.',
+                            'Every reminder has two buttons: Remind me later shows it again after the time above, and Begin practice opens what you choose here.',
                             style: theme.textTheme.bodySmall,
                           ),
                         ],

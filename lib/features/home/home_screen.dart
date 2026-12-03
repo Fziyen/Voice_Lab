@@ -8,6 +8,7 @@ import '../../core/models/voice_preferences.dart';
 import '../practice_sessions/practice_log.dart';
 import '../practice_sessions/session_graphs.dart' show sessionTime;
 import '../practice_sessions/session_repository.dart';
+import '../routine/daily_routine.dart';
 import 'home_tool_tile.dart';
 import 'streak.dart';
 import 'streak_button.dart';
@@ -30,7 +31,15 @@ class HomeScreen extends StatefulWidget {
     this.onReferences,
     this.now,
     this.loadPracticeLog,
+    this.onRoutine,
+    this.routineLog,
   });
+
+  /// Opens the guided daily routine.
+  final VoidCallback? onRoutine;
+
+  /// Days the routine was finished; defaults to [RoutineLog].
+  final RoutineLog? routineLog;
   final VoidCallback onAnalyse, onVowels;
   final VoidCallback? onPitchMatch, onSession, onHistory, onReading;
   final VoidCallback? onSpectrogram;
@@ -67,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Every known practice recording: saved sessions plus the log, de-duplicated.
   List<PracticeRecord> practiced = const [];
-  bool loading = true, failed = false;
+  bool loading = true, failed = false, routineDone = false;
   DateTime get now => (widget.now ?? DateTime.now)();
 
   @override
@@ -92,6 +101,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> refresh() async {
     final logged = await _log();
+    final done = await (widget.routineLog ?? RoutineLog()).doneOn(now);
+    if (mounted && done != routineDone) setState(() => routineDone = done);
     try {
       final repo = widget.repository ?? await SessionRepository.local();
       final list = await repo.list();
@@ -197,6 +208,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: widget.onSession,
                 prominent: true,
               ),
+              if (widget.onRoutine != null) ...[
+                const SizedBox(height: LabSpace.md),
+                HomeToolTile(
+                  title: routineDone
+                      ? 'Daily routine • done today'
+                      : 'Daily routine',
+                  description:
+                      'About 8 minutes: warm-up, pitch glides, resonance and a recorded reading',
+                  icon: routineDone
+                      ? Icons.task_alt_rounded
+                      : Icons.self_improvement_rounded,
+                  accent: FeatureColors.growth(context),
+                  onPressed: widget.onRoutine,
+                ),
+              ],
               const SizedBox(height: LabSpace.lg),
               _WeekCard(
                 sessions: practiced,
@@ -387,7 +413,7 @@ class _WeekCard extends StatelessWidget {
             ] else ...[
               Text(
                 sessions.isEmpty
-                    ? 'No practice yet. Every recording counts toward your streak, saved or not.'
+                    ? 'No practice yet. Every recording (saved or not) and every daily routine counts toward your streak.'
                     : '${total.round()} min practised',
                 style: theme.textTheme.bodySmall,
               ),

@@ -1,0 +1,486 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../app/analysis_widgets.dart';
+import '../../app/design_tokens.dart';
+import '../../core/models/voice_preferences.dart';
+import '../live_analysis/analysis_charts.dart';
+import '../live_analysis/formant_history_chart.dart';
+import '../live_analysis/live_analysis_controller.dart';
+import '../live_analysis/live_scroll_clock.dart' show ChartStyle;
+import '../live_analysis/microphone_control.dart';
+import '../live_analysis/resonance_meter.dart';
+import '../live_analysis/resonance_notice.dart';
+import '../practice_sessions/practice_log.dart';
+import '../practice_sessions/session_models.dart' show PitchDistribution;
+import 'daily_routine.dart';
+
+/// How the routine ended: closed, or on to record the reading.
+enum RoutineExit { closed, read }
+
+/// The guided daily routine, one timed step at a time. The microphone is
+/// only on when you press Start; each step's timer runs while it listens.
+class DailyRoutineScreen extends StatefulWidget {
+  const DailyRoutineScreen({
+    super.key,
+    required this.controller,
+    required this.preferences,
+    this.onPreferencesChanged,
+    this.practiceLog,
+    this.routineLog,
+    this.now,
+  });
+  final LiveAnalysisController controller;
+  final VoicePreferences preferences;
+  final Future<void> Function(VoicePreferences)? onPreferencesChanged;
+  final PracticeLog? practiceLog;
+  final RoutineLog? routineLog;
+  final DateTime Function()? now;
+
+  /// Practice shorter than this isn't logged.
+  static const minimumLogged = Duration(seconds: 30);
+
+  @override
+  State<DailyRoutineScreen> createState() => _DailyRoutineScreenState();
+}
+
+class _DailyRoutineScreenState extends State<DailyRoutineScreen>
+    with WidgetsBindingObserver {
+  late final RangeValues? range =
+      VoicePreferences.validRange(
+        widget.preferences.lower,
+        widget.preferences.upper,
+      )
+      ? RangeValues(widget.preferences.lower!, widget.preferences.upper!)
+      : null;
+  late final steps = DailyRoutine.steps(widget.preferences.goal, range);
+  late final List<Duration> elapsed = [for (final _ in steps) Duration.zero];
+  late VoicePreferences preferences = widget.preferences;
+  late final DateTime started = _now();
+  int index = 0;
+  Duration practised = Duration.zero;
+  Timer? _ticker;
+  bool _logged = false;
+
+  /// Voiced and in-range time in the current step, from live frames.
+  Duration voiced = Duration.zero, inRange = Duration.zero;
+  int? _lastFrameUs;
+
+  LiveAnalysisController get controller => widget.controller;
+  DateTime _now() => (widget.now ?? DateTime.now)();
+  RoutineStep get step => steps[index];
+  bool get last => index == steps.length - 1;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    controller.addListener(_frame);
+    _ticker = Timer.periodic(const Duration(milliseconds: 250), _tick);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    controller.removeListener(_frame);
+    _ticker?.cancel();
+    unawaited(controller.stop());
+    _log();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) unawaited(controller.stop());
+  }
+
+  void _tick(Timer _) {
+    if (!controller.active || step.view == RoutineView.reading) return;
+    const dt = Duration(milliseconds: 250);
+    setState(() {
+      elapsed[index] += dt;
+      practised += dt;
+    });
+  }
+
+  /// Counts each new frame once for the in-range share.
+  void _frame() {
+    final f = controller.current;
+    if (f == null || f.timestampUs == _lastFrameUs) return;
+    _lastFrameUs = f.timestampUs;
+    if (step.view != RoutineView.target || !controller.active) return;
+    final hz = PitchDistribution.clearPitch(f);
+    if (hz == null) return;
+    final hop = Duration(microseconds: f.hopSize * 1000000 ~/ f.analysisRate);
+    voiced += hop;
+    final r = range;
+    if (r != null && hz >= r.start && hz <= r.end) inRange += hop;
+  }
+
+  /// Logs the practice once (streak and weekly minutes), if long enough.
+  void _log() {
+    if (_logged || practised < DailyRoutineScreen.minimumLogged) return;
+    _logged = true;
+    unawaited(
+      (widget.practiceLog ?? PracticeLog())
+          .record(
+            'routine-${started.microsecondsSinceEpoch}',
+            started,
+            practised.inMicroseconds,
+          )
+          .catchError((Object _) {}),
+    );
+  }
+
+  void go(int next) {
+    setState(() {
+      index = next.clamp(0, steps.length - 1);
+      voiced = inRange = Duration.zero;
+    });
+    if (step.view == RoutineView.reading) unawaited(controller.stop());
+  }
+
+  Future<void> finish(RoutineExit exit) async {
+    await controller.stop();
+    _log();
+    await (widget.routineLog ?? RoutineLog()).markDone(_now());
+    if (mounted) Navigator.of(context).pop(exit);
+  }
+
+  void chooseResonanceMeter(bool keep) {
+    setState(() => preferences = preferences.withResonanceMeter(keep));
+    unawaited(widget.onPreferencesChanged?.call(preferences));
+    if (!keep) showResonanceHidden(context);
+  }
+
+  static String clock(Duration d) {
+    final s = d.inSeconds.clamp(0, 5999);
+    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), scheme = theme.colorScheme;
+    final total = Duration(seconds: step.seconds);
+    final done = elapsed[index] >= total;
+    final reading = step.view == RoutineView.reading;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Daily routine'),
+        leading: IconButton(
+          tooltip: 'Close routine',
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => Navigator.of(context).pop(RoutineExit.closed),
+        ),
+      ),
+      bottomNavigationBar: reading
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Row(
+                  children: [
+                    if (index > 0)
+                      TextButton.icon(
+                        onPressed: () => go(index - 1),
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        label: const Text('Back'),
+                      ),
+                    const Spacer(),
+                    done
+                        ? FilledButton.icon(
+                            onPressed: () => go(index + 1),
+                            icon: const Icon(Icons.arrow_forward_rounded),
+                            label: const Text('Next step'),
+                          )
+                        : OutlinedButton(
+                            onPressed: () => go(index + 1),
+                            child: const Text('Skip to next'),
+                          ),
+                  ],
+                ),
+              ),
+            ),
+      body: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: LabSpace.page,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 880),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    label: 'Step ${index + 1} of ${steps.length}',
+                    child: ExcludeSemantics(
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < steps.length; i++)
+                            Expanded(
+                              child: Container(
+                                height: 4,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: i <= index
+                                      ? scheme.primary
+                                      : scheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: LabSpace.lg),
+                  Text(
+                    'Step ${index + 1} of ${steps.length} · about ${(step.seconds / 60).toStringAsFixed(step.seconds % 60 == 0 ? 0 : 1)} min',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: LabSpace.xs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            step.title,
+                            style: theme.textTheme.headlineMedium,
+                          ),
+                        ),
+                      ),
+                      if (!reading)
+                        Semantics(
+                          label: done
+                              ? 'Step time done'
+                              : '${clock(total - elapsed[index])} left',
+                          excludeSemantics: true,
+                          child: _StepClock(
+                            fraction:
+                                elapsed[index].inMilliseconds /
+                                total.inMilliseconds,
+                            text: done ? 'Done' : clock(total - elapsed[index]),
+                            done: done,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: LabSpace.md),
+                  for (var i = 0; i < step.steps.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: LabSpace.sm),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 24,
+                            child: Text(
+                              '${i + 1}.',
+                              style: theme.textTheme.bodyLarge!.copyWith(
+                                color: scheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              step.steps[i],
+                              style: theme.textTheme.bodyLarge,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: LabSpace.md),
+                  if (reading) _reading(context) else _live(context),
+                  if (index == 0) ...[
+                    const SizedBox(height: LabSpace.lg),
+                    const InfoNote(
+                      text:
+                          'Stop and rest if anything hurts or your voice feels tired. A little every day works better than a lot at once.',
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _live(BuildContext context) {
+    final theme = Theme.of(context);
+    final showMeter = preferences.showResonanceMeter;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LabCard(
+          child: LayoutBuilder(
+            builder: (context, constraints) => switch (step.view) {
+              RoutineView.resonance => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (showMeter) ...[
+                    if (!preferences.resonanceNoticeSeen) ...[
+                      ResonanceNotice(onChoice: chooseResonanceMeter),
+                      const SizedBox(height: LabSpace.md),
+                    ],
+                    LiveResonanceMeter(
+                      source: controller,
+                      goal: preferences.goal,
+                    ),
+                    const SizedBox(height: LabSpace.lg),
+                  ],
+                  FormantHistoryChart(
+                    controller: controller,
+                    height: ChartStyle.height(constraints.maxWidth) * .8,
+                  ),
+                  const SizedBox(height: LabSpace.sm),
+                  Text(
+                    'F1 / F2 / F3 • estimated frequency over time',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+              _ => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AnalysisChart(
+                    controller: controller,
+                    goal: range,
+                    showPitchBands: preferences.showPitchBands,
+                    gridStep: ChartStyle.compactGridStep,
+                    height: ChartStyle.height(constraints.maxWidth),
+                  ),
+                  if (step.view == RoutineView.target) ...[
+                    const SizedBox(height: LabSpace.sm),
+                    // Counted by [_frame], which listens first.
+                    ListenableBuilder(
+                      listenable: controller,
+                      builder: (context, _) => Text(
+                        _targetText(),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            },
+          ),
+        ),
+        const SizedBox(height: LabSpace.md),
+        MicrophoneControl(
+          controller: controller,
+          showPitchBands: preferences.showPitchBands,
+        ),
+      ],
+    );
+  }
+
+  String _targetText() {
+    final seconds = voiced.inMilliseconds / 1000;
+    if (range == null) {
+      return seconds < 1
+          ? 'Your voiced time shows here as you speak.'
+          : 'Voiced so far: ${seconds.toStringAsFixed(0)} s';
+    }
+    if (seconds < 1) return 'Your time in your range shows here as you speak.';
+    final share = (inRange.inMilliseconds / voiced.inMilliseconds * 100)
+        .round();
+    return 'In your range: $share% of ${seconds.toStringAsFixed(0)} s of voice';
+  }
+
+  Widget _reading(BuildContext context) {
+    final theme = Theme.of(context);
+    final minutes = practised.inSeconds / 60;
+    return LabCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Icon(
+            Icons.menu_book_outlined,
+            size: 36,
+            color: FeatureColors.growth(context),
+          ),
+          const SizedBox(height: LabSpace.md),
+          Text(
+            practised < DailyRoutineScreen.minimumLogged
+                ? 'Last step: record your reading.'
+                : 'Nice work: ${minutes < 1 ? 'under a minute' : '${minutes.round()} min'} of practice so far. Last step: record your reading.',
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: LabSpace.sm),
+          Text(
+            'The reading opens in a practice session. When you save it, it goes to History, where you can compare it with earlier days.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: LabSpace.lg),
+          Wrap(
+            spacing: LabSpace.md,
+            runSpacing: LabSpace.sm,
+            children: [
+              FilledButton.icon(
+                onPressed: () => finish(RoutineExit.read),
+                icon: const Icon(Icons.mic_rounded),
+                label: const Text('Record the reading'),
+              ),
+              TextButton(
+                onPressed: () => finish(RoutineExit.closed),
+                child: const Text('Finish without recording'),
+              ),
+              TextButton(
+                onPressed: () => go(index - 1),
+                child: const Text('Back'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The step's remaining time with a ring that fills as it runs.
+class _StepClock extends StatelessWidget {
+  const _StepClock({
+    required this.fraction,
+    required this.text,
+    required this.done,
+  });
+  final double fraction;
+  final String text;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox.square(
+      dimension: 64,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: CircularProgressIndicator(
+              value: fraction.clamp(0, 1),
+              strokeWidth: 5,
+              backgroundColor: scheme.surfaceContainerHighest,
+            ),
+          ),
+          done
+              ? Icon(Icons.check_rounded, color: scheme.primary)
+              : Text(
+                  text,
+                  style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+        ],
+      ),
+    );
+  }
+}

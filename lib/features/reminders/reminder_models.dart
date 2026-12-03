@@ -108,13 +108,25 @@ class Reminder {
   }
 }
 
+/// What a reminder's Begin practice button opens.
+enum ReminderStart {
+  routine('The daily routine'),
+  session('A practice session');
+
+  const ReminderStart(this.label);
+  final String label;
+}
+
 class ReminderSettings {
   const ReminderSettings({
     this.enabled = false,
     this.reminders = const [],
     this.skipPractisedDays = true,
     this.snoozeMinutes = defaultSnoozeMinutes,
+    this.beginOpens = ReminderStart.routine,
   });
+
+  final ReminderStart beginOpens;
 
   final int snoozeMinutes;
   static const defaultSnoozeMinutes = 15;
@@ -144,11 +156,13 @@ class ReminderSettings {
     List<Reminder>? reminders,
     bool? skipPractisedDays,
     int? snoozeMinutes,
+    ReminderStart? beginOpens,
   }) => ReminderSettings(
     enabled: enabled ?? this.enabled,
     reminders: reminders ?? this.reminders,
     skipPractisedDays: skipPractisedDays ?? this.skipPractisedDays,
     snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
+    beginOpens: beginOpens ?? this.beginOpens,
   );
 
   Map<String, Object> toJson() => {
@@ -156,6 +170,7 @@ class ReminderSettings {
     'enabled': enabled,
     'skipPractisedDays': skipPractisedDays,
     'snoozeMinutes': snoozeMinutes,
+    'beginOpens': beginOpens.name,
     'reminders': [for (final r in reminders) r.toJson()],
   };
 
@@ -172,6 +187,12 @@ class ReminderSettings {
       snoozeMinutes: snoozeChoices.contains(j['snoozeMinutes'])
           ? j['snoozeMinutes'] as int
           : defaultSnoozeMinutes,
+      // Saves from before the routine keep opening a practice session.
+      beginOpens:
+          ReminderStart.values
+              .where((v) => v.name == j['beginOpens'])
+              .firstOrNull ??
+          ReminderStart.session,
       reminders: [
         if (j['reminders'] is List)
           for (final r in (j['reminders'] as List).map(Reminder.fromJson))
