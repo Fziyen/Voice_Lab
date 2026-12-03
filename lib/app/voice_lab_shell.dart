@@ -354,14 +354,16 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
   }
 
   /// Begin practice opens the daily routine or a practice session, as
-  /// chosen in Practice reminders.
+  /// chosen in Practice reminders (always a session while the routine is
+  /// off).
   Future<void> _startFromReminder() async {
     if (!mounted || openingSession || openingRoutine) return;
     select(_home);
     final settings = await Reminders.instance.load();
+    final routine = await RoutineSettingsStore().load();
     if (!mounted) return;
     unawaited(
-      settings.beginOpens == ReminderStart.routine
+      settings.beginOpens == ReminderStart.routine && routine.enabled
           ? openRoutine()
           : openSession(),
     );

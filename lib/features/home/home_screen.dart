@@ -99,6 +99,10 @@ class _HomeScreenState extends State<HomeScreen> {
   bool loading = true, failed = false, routineDone = false;
   RoutineSettings routine = const RoutineSettings();
 
+  /// The routine tile waits for the settings, so it never flashes up when
+  /// the routine is off.
+  bool routineLoaded = false;
+
   /// This week's listen-back suggestion, if there is one to make.
   ListenBack? listenBack;
   List<SessionEntry> sessions = const [];
@@ -142,6 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         routineDone = done;
         routine = settings;
+        routineLoaded = true;
       });
     }
     try {
@@ -256,7 +261,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: widget.onSession,
                 prominent: true,
               ),
-              if (widget.onRoutine != null) ...[
+              if (widget.onRoutine != null &&
+                  routineLoaded &&
+                  routine.enabled) ...[
                 const SizedBox(height: LabSpace.md),
                 HomeToolTile(
                   title: routineDone
@@ -484,7 +491,7 @@ class _ListenBackCard extends StatelessWidget {
             ),
             const SizedBox(height: LabSpace.xs),
             Text(
-              'Suggested once a week. Turn it off in Settings › Practice › Daily routine.',
+              'Suggested once a week. Turn it off in Settings › Practice › Weekly listen-back.',
               style: theme.textTheme.bodySmall,
             ),
           ],

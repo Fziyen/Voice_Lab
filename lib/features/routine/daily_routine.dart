@@ -69,14 +69,18 @@ enum RoutinePart {
   int seconds(RoutineLength length) => _seconds[length.index];
 }
 
-/// Your choices for the routine: its length, which steps it has, and the
-/// weekly listen-back nudge on Home.
+/// Your choices for the routine: whether it's on, its length and which
+/// steps it has; also the weekly listen-back suggestion on Home.
 class RoutineSettings {
   const RoutineSettings({
+    this.enabled = true,
     this.length = RoutineLength.standard,
     this.parts = usual,
     this.listenBack = true,
   });
+
+  /// Off hides the routine from Home and reminders.
+  final bool enabled;
 
   /// The steps a new routine has.
   static const usual = {
@@ -90,6 +94,8 @@ class RoutineSettings {
 
   /// Never empty.
   final Set<RoutinePart> parts;
+
+  /// Independent of [enabled]: it suggests sessions, not the routine.
   final bool listenBack;
 
   /// The chosen steps in routine order.
@@ -120,10 +126,12 @@ class RoutineSettings {
   }
 
   RoutineSettings copyWith({
+    bool? enabled,
     RoutineLength? length,
     Set<RoutinePart>? parts,
     bool? listenBack,
   }) => RoutineSettings(
+    enabled: enabled ?? this.enabled,
     length: length ?? this.length,
     parts: parts == null || parts.isEmpty
         ? this.parts
@@ -137,6 +145,7 @@ class RoutineSettings {
 
   Map<String, Object?> toJson() => {
     'version': 1,
+    'enabled': enabled,
     'length': length.name,
     'parts': [for (final p in ordered) p.name],
     'listenBack': listenBack,
@@ -155,8 +164,9 @@ class RoutineSettings {
               if (names.contains(p.name)) p,
           }
         : <RoutinePart>{};
-    final listenBack = json['listenBack'];
+    final listenBack = json['listenBack'], enabled = json['enabled'];
     return RoutineSettings(
+      enabled: enabled is bool ? enabled : true,
       length: length ?? RoutineLength.standard,
       parts: parts.isEmpty ? usual : Set.unmodifiable(parts),
       listenBack: listenBack is bool ? listenBack : true,
@@ -167,13 +177,14 @@ class RoutineSettings {
   bool operator ==(Object other) =>
       other is RoutineSettings &&
       other.length == length &&
+      other.enabled == enabled &&
       other.listenBack == listenBack &&
       other.parts.length == parts.length &&
       other.parts.containsAll(parts);
 
   @override
   int get hashCode =>
-      Object.hash(length, listenBack, Object.hashAllUnordered(parts));
+      Object.hash(enabled, length, listenBack, Object.hashAllUnordered(parts));
 }
 
 /// Saves [RoutineSettings] on this device.

@@ -9,6 +9,7 @@ import '../../core/models/voice_preferences.dart';
 import '../../core/platform/app_icon_service.dart';
 import '../practice_sessions/practice_settings_screen.dart';
 import '../reminders/reminders_screen.dart';
+import '../routine/daily_routine.dart';
 import '../routine/routine_settings_screen.dart';
 import 'app_icon_picker.dart';
 import 'legal_screens.dart';
@@ -64,7 +65,11 @@ class VoiceSettingsScreen extends StatelessWidget {
     this.onBackup,
     this.onResonanceMeterChanged,
     this.onResonanceTrendChanged,
+    this.routineSettings,
   });
+
+  /// For tests; defaults to the device's saved routine settings.
+  final RoutineSettingsStore? routineSettings;
   final VoicePreferences preferences;
   final TextEditingController lower, upper;
   final ValueChanged<VoiceGoal> onGoalChanged;
@@ -197,17 +202,7 @@ class VoiceSettingsScreen extends StatelessWidget {
             onTap: onPersonalGoals,
           ),
           const Divider(indent: 56),
-          _row(
-            context,
-            icon: Icons.self_improvement_rounded,
-            title: 'Daily routine',
-            subtitle: 'Length, steps and the weekly listen-back',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const RoutineSettingsScreen(),
-              ),
-            ),
-          ),
+          RoutineSettingsSection(store: routineSettings),
           const Divider(indent: 56),
           _row(
             context,
@@ -215,7 +210,10 @@ class VoiceSettingsScreen extends StatelessWidget {
             title: 'Practice reminders',
             subtitle: 'Choose the days and times to be reminded',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const RemindersScreen()),
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    RemindersScreen(routineSettings: routineSettings),
+              ),
             ),
           ),
           const Divider(indent: 56),

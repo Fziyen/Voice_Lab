@@ -2,12 +2,130 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
 import 'daily_routine.dart';
 
-/// Choose the routine's length and steps, and whether Home suggests
-/// listening back once a week. Changes are saved at once.
+String _describe(RoutinePart part) => switch (part) {
+  RoutinePart.warmUp => 'Humming and lip trills',
+  RoutinePart.glides => 'Slow slides from low to high',
+  RoutinePart.pitchMatch => 'Hear a note, then sing it back',
+  RoutinePart.findPitch => 'Counting and short phrases',
+  RoutinePart.vowels => 'Held vowels with live formants',
+  RoutinePart.resonance => 'A brighter or darker sound',
+  RoutinePart.reading => 'A recorded reading, saved to History',
+};
+
+/// The routine's length and steps, as shown in Adjust routine and, while
+/// the routine is on, in Settings.
+class RoutineOptions extends StatelessWidget {
+  const RoutineOptions({
+    super.key,
+    required this.settings,
+    required this.onChanged,
+  });
+  final RoutineSettings settings;
+  final ValueChanged<RoutineSettings> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final s = settings;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Length', style: theme.textTheme.titleSmall),
+        const SizedBox(height: LabSpace.sm),
+        SegmentedButton<RoutineLength>(
+          showSelectedIcon: false,
+          expandedInsets: EdgeInsets.zero,
+          segments: [
+            for (final l in RoutineLength.values)
+              ButtonSegment(
+                value: l,
+                label: Text(
+                  '${l.label}\n${l.minutes} min',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+          ],
+          selected: {s.length},
+          onSelectionChanged: (v) => onChanged(s.copyWith(length: v.single)),
+        ),
+        const SizedBox(height: LabSpace.sm),
+        Text(
+          'With these steps: about ${s.minutes} min. Each step’s timer runs only while the microphone listens.',
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: LabSpace.lg),
+        Text('Steps', style: theme.textTheme.titleSmall),
+        for (final part in RoutinePart.values) _part(part),
+        Text(
+          s.parts.contains(RoutinePart.reading)
+              ? 'Steps run in this order. At least one stays on.'
+              : 'Steps run in this order. At least one stays on. Without the reading, the routine ends after the last step and nothing is recorded.',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  Widget _part(RoutinePart part) {
+    final s = settings, on = s.parts.contains(part);
+    return CheckboxListTile.adaptive(
+      contentPadding: EdgeInsets.zero,
+      value: on,
+      title: Text(part.extra ? '${part.title} (extra)' : part.title),
+      subtitle: Text(
+        '${_describe(part)} · ${routineDuration(part.seconds(s.length))}',
+      ),
+      onChanged: on && s.parts.length == 1
+          ? null
+          : (v) => onChanged(s.withPart(part, v ?? false)),
+    );
+  }
+}
+
+/// Loads routine settings, applies changes at once and saves them in order.
+mixin _RoutineSettingsState<T extends StatefulWidget> on State<T> {
+  RoutineSettingsStore get store;
+  RoutineSettings? settings;
+  bool saveFailed = false;
+  Future<void> _saving = Future.value();
+
+  void loadSettings(RoutineSettings? initial) {
+    settings = initial;
+    if (initial != null) return;
+    unawaited(
+      store.load().then((value) {
+        if (mounted) setState(() => settings ??= value);
+      }),
+    );
+  }
+
+  void changed(RoutineSettings next) {}
+
+  void change(RoutineSettings next) {
+    if (next == settings) return;
+    setState(() => settings = next);
+    changed(next);
+    _saving = _saving.then((_) async {
+      try {
+        await store.save(next);
+        if (mounted && saveFailed) setState(() => saveFailed = false);
+      } catch (_) {
+        if (mounted) setState(() => saveFailed = true);
+      }
+    });
+  }
+
+  Widget saveError(BuildContext context) => Text(
+    'These choices couldn’t be saved on this device. They apply until you close the app.',
+    style: TextStyle(color: Theme.of(context).colorScheme.error),
+  );
+}
+
+/// Adjust routine, opened from the routine itself: its length and steps.
+/// Changes are saved at once.
 class RoutineSettingsScreen extends StatefulWidget {
   const RoutineSettingsScreen({
     super.key,
@@ -21,52 +139,26 @@ class RoutineSettingsScreen extends StatefulWidget {
   final RoutineSettingsStore? store;
   final ValueChanged<RoutineSettings>? onChanged;
 
-  static String describe(RoutinePart part) => switch (part) {
-    RoutinePart.warmUp => 'Humming and lip trills',
-    RoutinePart.glides => 'Slow slides from low to high',
-    RoutinePart.pitchMatch => 'Hear a note, then sing it back',
-    RoutinePart.findPitch => 'Counting and short phrases',
-    RoutinePart.vowels => 'Held vowels with live formants',
-    RoutinePart.resonance => 'A brighter or darker sound',
-    RoutinePart.reading => 'A recorded reading, saved to History',
-  };
-
   @override
   State<RoutineSettingsScreen> createState() => _RoutineSettingsScreenState();
 }
 
-class _RoutineSettingsScreenState extends State<RoutineSettingsScreen> {
+class _RoutineSettingsScreenState extends State<RoutineSettingsScreen>
+    with _RoutineSettingsState {
+  @override
   late final store = widget.store ?? RoutineSettingsStore();
-  late RoutineSettings? settings = widget.initial;
-  bool saveFailed = false;
 
   @override
   void initState() {
     super.initState();
-    if (settings == null) {
-      unawaited(
-        store.load().then((value) {
-          if (mounted) setState(() => settings = value);
-        }),
-      );
-    }
-  }
-
-  Future<void> change(RoutineSettings next) async {
-    if (next == settings) return;
-    setState(() => settings = next);
-    widget.onChanged?.call(next);
-    try {
-      await store.save(next);
-      if (mounted && saveFailed) setState(() => saveFailed = false);
-    } catch (_) {
-      if (mounted) setState(() => saveFailed = true);
-    }
+    loadSettings(widget.initial);
   }
 
   @override
+  void changed(RoutineSettings next) => widget.onChanged?.call(next);
+
+  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final s = settings;
     return Scaffold(
       appBar: AppBar(title: const Text('Adjust routine')),
@@ -81,66 +173,18 @@ class _RoutineSettingsScreenState extends State<RoutineSettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SectionLabel('Length'),
-                        SegmentedButton<RoutineLength>(
-                          showSelectedIcon: false,
-                          expandedInsets: EdgeInsets.zero,
-                          segments: [
-                            for (final l in RoutineLength.values)
-                              ButtonSegment(
-                                value: l,
-                                label: Text(
-                                  '${l.label}\n${l.minutes} min',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                          ],
-                          selected: {s.length},
-                          onSelectionChanged: (v) =>
-                              change(s.copyWith(length: v.single)),
-                        ),
-                        const SizedBox(height: LabSpace.sm),
-                        Text(
-                          'With these steps: about ${s.minutes} min. Each step’s timer runs only while the microphone listens.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: LabSpace.xl),
-                        const SectionLabel('Steps'),
                         Card(
-                          clipBehavior: Clip.antiAlias,
-                          child: Column(
-                            children: [
-                              for (final part in RoutinePart.values)
-                                _part(s, part),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: LabSpace.sm),
-                        Text(
-                          s.parts.contains(RoutinePart.reading)
-                              ? 'Steps run in this order. At least one stays on.'
-                              : 'Steps run in this order. At least one stays on. Without the reading, the routine ends after the last step and nothing is recorded.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: LabSpace.xl),
-                        const SectionLabel('Listening back'),
-                        Card(
-                          clipBehavior: Clip.antiAlias,
-                          child: SwitchListTile.adaptive(
-                            title: const Text('Weekly listen-back on Home'),
-                            subtitle: const Text(
-                              'Once a week, suggests hearing a reading from this week next to one from about a month earlier',
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                            child: RoutineOptions(
+                              settings: s,
+                              onChanged: change,
                             ),
-                            value: s.listenBack,
-                            onChanged: (v) => change(s.copyWith(listenBack: v)),
                           ),
                         ),
                         if (saveFailed) ...[
                           const SizedBox(height: LabSpace.md),
-                          Text(
-                            'These choices couldn’t be saved on this device. They apply until you close the app.',
-                            style: TextStyle(color: theme.colorScheme.error),
-                          ),
+                          saveError(context),
                         ],
                       ],
                     ),
@@ -150,17 +194,90 @@ class _RoutineSettingsScreenState extends State<RoutineSettingsScreen> {
             ),
     );
   }
+}
 
-  Widget _part(RoutineSettings s, RoutinePart part) {
-    final on = s.parts.contains(part);
-    final onlyOne = on && s.parts.length == 1;
-    return CheckboxListTile.adaptive(
-      value: on,
-      title: Text(part.extra ? '${part.title} (extra)' : part.title),
-      subtitle: Text(
-        '${RoutineSettingsScreen.describe(part)} · ${routineDuration(part.seconds(s.length))}',
-      ),
-      onChanged: onlyOne ? null : (v) => change(s.withPart(part, v ?? false)),
+/// Settings › Practice: the daily routine switch, which shows its length and
+/// steps while it's on, and the weekly listen-back switch.
+class RoutineSettingsSection extends StatefulWidget {
+  const RoutineSettingsSection({super.key, this.store});
+  final RoutineSettingsStore? store;
+
+  @override
+  State<RoutineSettingsSection> createState() => _RoutineSettingsSectionState();
+}
+
+class _RoutineSettingsSectionState extends State<RoutineSettingsSection>
+    with _RoutineSettingsState {
+  @override
+  late final store = widget.store ?? RoutineSettingsStore();
+
+  @override
+  void initState() {
+    super.initState();
+    loadSettings(null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = settings ?? const RoutineSettings();
+    final loaded = settings != null;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile.adaptive(
+          secondary: const Icon(Icons.self_improvement_rounded),
+          title: const Text('Daily routine'),
+          subtitle: Text(
+            s.enabled
+                ? 'A guided practice on Home, about ${s.minutes} min'
+                : 'Off: hidden from Home and reminders',
+          ),
+          value: s.enabled,
+          onChanged: loaded ? (v) => change(s.copyWith(enabled: v)) : null,
+        ),
+        // A size transition rather than AnimatedSize, which can't resize
+        // while Settings sits in a hidden tab.
+        AnimatedSwitcher(
+          duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => SizeTransition(
+            sizeFactor: animation,
+            axisAlignment: -1,
+            child: FadeTransition(opacity: animation, child: child),
+          ),
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.topCenter,
+            children: [...previous, ?current],
+          ),
+          child: loaded && s.enabled
+              ? Padding(
+                  key: const ValueKey('routine-options'),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: RoutineOptions(settings: s, onChanged: change),
+                )
+              : const SizedBox(
+                  key: ValueKey('routine-off'),
+                  width: double.infinity,
+                ),
+        ),
+        const Divider(indent: 56),
+        SwitchListTile.adaptive(
+          secondary: const Icon(Icons.hearing_rounded),
+          title: const Text('Weekly listen-back'),
+          subtitle: const Text(
+            'Once a week, Home suggests hearing a recent session next to one from about a month earlier',
+          ),
+          value: s.listenBack,
+          onChanged: loaded ? (v) => change(s.copyWith(listenBack: v)) : null,
+        ),
+        if (saveFailed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: saveError(context),
+          ),
+      ],
     );
   }
 }

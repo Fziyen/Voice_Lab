@@ -6,6 +6,7 @@ import '../../app/analysis_widgets.dart';
 import '../../app/confirm_dialog.dart';
 import '../../app/design_tokens.dart';
 import '../../app/lab_select.dart';
+import '../routine/daily_routine.dart';
 import 'reminder_models.dart';
 import 'reminder_service.dart';
 
@@ -33,10 +34,13 @@ Widget _page(List<Widget> children) => SingleChildScrollView(
 );
 
 class RemindersScreen extends StatefulWidget {
-  const RemindersScreen({super.key, this.reminders});
+  const RemindersScreen({super.key, this.reminders, this.routineSettings});
 
   /// Defaults to [Reminders.instance].
   final Reminders? reminders;
+
+  /// Whether the daily routine is on; defaults to the saved settings.
+  final RoutineSettingsStore? routineSettings;
   @override
   State<RemindersScreen> createState() => _RemindersScreenState();
 }
@@ -45,6 +49,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
   late final Reminders service = widget.reminders ?? Reminders.instance;
   ReminderSettings? settings;
   bool? permission;
+
+  /// With the routine off, Begin practice always opens a session.
+  bool routineOn = true;
   String? error;
   Future<void> _saving = Future.value();
 
@@ -56,6 +63,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
   Future<void> _load() async {
     final loaded = await service.load();
+    final routine = await (widget.routineSettings ?? RoutineSettingsStore())
+        .load();
     bool? granted;
     if (service.notifier.supported) {
       try {
@@ -66,6 +75,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
     setState(() {
       settings = loaded;
       permission = granted;
+      routineOn = routine.enabled;
     });
   }
 
@@ -340,20 +350,24 @@ class _RemindersScreenState extends State<RemindersScreen> {
                             onChanged: (v) =>
                                 _update(s.copyWith(snoozeMinutes: v)),
                           ),
-                          const SizedBox(height: LabSpace.lg),
-                          LabSelect<ReminderStart>(
-                            label: '“Begin practice” opens',
-                            value: s.beginOpens,
-                            options: [
-                              for (final v in ReminderStart.values)
-                                (v, v.label),
-                            ],
-                            onChanged: (v) =>
-                                _update(s.copyWith(beginOpens: v)),
-                          ),
+                          if (routineOn) ...[
+                            const SizedBox(height: LabSpace.lg),
+                            LabSelect<ReminderStart>(
+                              label: '“Begin practice” opens',
+                              value: s.beginOpens,
+                              options: [
+                                for (final v in ReminderStart.values)
+                                  (v, v.label),
+                              ],
+                              onChanged: (v) =>
+                                  _update(s.copyWith(beginOpens: v)),
+                            ),
+                          ],
                           const SizedBox(height: LabSpace.sm),
                           Text(
-                            'Every reminder has two buttons: Remind me later shows it again after the time above, and Begin practice opens what you choose here.',
+                            routineOn
+                                ? 'Every reminder has two buttons: Remind me later shows it again after the time above, and Begin practice opens what you choose here.'
+                                : 'Every reminder has two buttons: Remind me later shows it again after the time above, and Begin practice opens a practice session (the daily routine is off in Settings › Practice).',
                             style: theme.textTheme.bodySmall,
                           ),
                         ],
