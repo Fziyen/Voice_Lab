@@ -10,6 +10,7 @@ import 'package:voice_vault/voice_vault.dart';
 import '../../core/models/analysis_frame.dart';
 import '../../core/security/recording_vault.dart';
 import '../../core/security/sealed_storage.dart';
+import '../live_analysis/intonation.dart';
 import 'session_models.dart';
 
 const acousticRowBytes = 2128;
@@ -421,3 +422,29 @@ ReplayWindow _readWindow(
 }
 
 int firstWaveTime(int start) => start ~/ waveCellUs * waveCellUs;
+
+/// Intonation for a session analysed before it was measured, from its stored
+/// frames (no re-analysis): the same frames and rule as a fresh summary.
+/// Null when the session has no stored analysis.
+Future<Map<String, Object>?> intonationFromAcoustics(String path) {
+  final key = RecordingVault.key;
+  return Isolate.run(() {
+    final file = File('$path/acoustics.bin');
+    if (!file.existsSync()) return null;
+    final stored = StoredFile.open(file.path, key);
+    try {
+      final frames = <(int, double?)>[];
+      for (
+        var at = 0;
+        at + acousticRowBytes <= stored.length;
+        at += acousticRowBytes
+      ) {
+        final f = decodeAcoustic(stored.read(at, acousticRowBytes));
+        frames.add((f.timestampUs, PitchDistribution.clearPitch(f)));
+      }
+      return {'intonation': ?Intonation.measureFrames(frames)?.toJson()};
+    } finally {
+      stored.close();
+    }
+  });
+}

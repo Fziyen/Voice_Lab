@@ -19,6 +19,7 @@ import '../settings/recording_storage_screen.dart';
 import '../settings/settings_sections.dart';
 import 'analysis_charts.dart';
 import 'formant_history_chart.dart';
+import 'intonation_readout.dart';
 import 'live_analysis_controller.dart';
 import 'live_scroll_clock.dart';
 import 'microphone_control.dart';
@@ -397,6 +398,8 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
               height: ChartStyle.height(constraints.maxWidth),
             ),
           ),
+          const SizedBox(height: 8),
+          IntonationReadout(source: controller),
         ],
         if (goal != null) ...[
           const SizedBox(height: 10),
@@ -550,6 +553,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         paragraphs: [
           'Pitch is how high or low your voice sounds, measured as the frequency your vocal folds vibrate at. The line shows the last eight seconds; it breaks where you pause.',
           'The coloured bands are rough practice guides, not a verdict on anyone\'s voice. Set your own range in Settings.',
+          'Melody, under the pitch graph, is how much your pitch moves rather than how high it is: its range (in semitones, between your 10th and 90th percentile) and how many semitones it travels per second, over the last eight seconds. The same melody scores the same at any pitch. What you say changes it, so compare like with like, for example the built-in reading passage.',
           'Resonance is how bright or dark your voice sounds, from the first three formants (F1–F3). The meter compares fairly across vowels by matching each sound to one of 12 vowel patterns, then measuring how far your formants sit above or below it. It is built to follow resonance rather than pitch, though large pitch changes can still nudge it a little. It uses the last three seconds of speech, so keep talking or hold a vowel.',
           'Tested on synthetic voices with known formants and on 1,668 recordings of men, women and children. The "typical" marks are adult averages from those recordings. Use the same microphone and a quiet room for fair comparisons.',
           'All analysis happens on this device. Live analysis is never saved.',

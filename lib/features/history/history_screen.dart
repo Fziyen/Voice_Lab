@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/analysis_widgets.dart';
 import '../../app/confirm_dialog.dart';
 import '../../app/design_tokens.dart';
 import '../../app/page_widgets.dart';
+import '../practice_sessions/session_analysis.dart'
+    show intonationFromAcoustics;
 import '../practice_sessions/session_export.dart';
 import '../practice_sessions/session_graphs.dart';
 import '../practice_sessions/session_repository.dart';
@@ -51,7 +55,53 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Future<List<SessionEntry>> load() async {
     repo = widget.repository ?? await SessionRepository.local();
-    return repo!.list();
+    final list = await repo!.list();
+    unawaited(_addIntonation(repo!, list));
+    return list;
+  }
+
+  bool _backfilling = false;
+
+  /// Saved sessions analysed before intonation existed get it from their
+  /// stored analysis, once, in the background; the trend then refreshes.
+  Future<void> _addIntonation(
+    SessionRepository repo,
+    List<SessionEntry> list,
+  ) async {
+    if (_backfilling) return;
+    _backfilling = true;
+    var changed = false;
+    final updated = [...list];
+    try {
+      for (var i = 0; i < updated.length; i++) {
+        final e = updated[i], s = e.session, summary = s?.summary;
+        if (!e.saved ||
+            s == null ||
+            summary == null ||
+            summary.containsKey('intonation')) {
+          continue;
+        }
+        try {
+          final found = await intonationFromAcoustics(
+            repo.directory(e.id, saved: true).path,
+          );
+          if (found == null) continue;
+          final next = s.copy(
+            summary: {...summary, 'intonation': found['intonation']},
+          );
+          await repo.write(next, saved: true);
+          updated[i] = SessionEntry(e.id, e.saved, next, e.problem);
+          changed = true;
+        } catch (_) {
+          // Damaged analysis: leave the session as it is.
+        }
+      }
+    } finally {
+      _backfilling = false;
+    }
+    if (changed && mounted) {
+      setState(() => entries = Future.value(updated));
+    }
   }
 
   void reload() => setState(() {

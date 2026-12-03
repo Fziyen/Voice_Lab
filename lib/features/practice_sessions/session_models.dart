@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import '../../core/models/analysis_frame.dart';
 import '../../core/models/resonance.dart';
+import '../live_analysis/intonation.dart';
 
 enum SessionDisplay { pitch, resonance, spectrogram, all, reading, custom }
 
@@ -175,15 +176,16 @@ class PitchDistribution {
 
   /// Vowel-normalised resonance shift of every voiced formant frame.
   final resonanceFrames = <ResonanceFrame>[];
+
+  /// Every frame's pitch (null when not clearly voiced), for intonation.
+  final intonationFrames = <(int, double?)>[];
   double weighted = 0;
   double? minimum, maximum;
   int get voicedUs => durations.fold(0, (a, b) => a + b);
-  void add(AnalysisFrame f, int start, int end) {
-    final uniqueStart = math.max(start, lastEnd);
-    if (end <= uniqueStart) return;
-    lastEnd = end;
-    rows++;
-    final span = end - uniqueStart;
+
+  /// The frame's pitch when it counts as clearly voiced (not silent or
+  /// clipped, 65–600 Hz, periodicity at least 0.85), else null.
+  static double? clearPitch(AnalysisFrame f) {
     final hz = f.f0;
     if (f.silent ||
         f.clipped ||
@@ -193,8 +195,20 @@ class PitchDistribution {
         hz > 600 ||
         !f.periodicity.isFinite ||
         f.periodicity < .85) {
-      return;
+      return null;
     }
+    return hz;
+  }
+
+  void add(AnalysisFrame f, int start, int end) {
+    final uniqueStart = math.max(start, lastEnd);
+    if (end <= uniqueStart) return;
+    lastEnd = end;
+    rows++;
+    final span = end - uniqueStart;
+    final hz = clearPitch(f);
+    intonationFrames.add((f.timestampUs, hz));
+    if (hz == null) return;
     durations[categories.category(hz)] += span;
     histogram[((hz - 65) * 10).round().clamp(0, 5350)] += span;
     weighted += hz * span;
@@ -251,6 +265,7 @@ class PitchDistribution {
     'experimental_formant_us': formantUs,
     'resonance_shift': Resonance.reading(resonanceFrames),
     'resonance_frames': resonanceFrames.length,
+    'intonation': Intonation.measureFrames(intonationFrames)?.toJson(),
     'rows': rows,
     'hz_histogram_1': histogram1Hz,
   };

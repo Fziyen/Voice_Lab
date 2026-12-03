@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
+import '../live_analysis/intonation.dart';
 import '../practice_sessions/session_graphs.dart' show sessionTime;
 import '../practice_sessions/session_repository.dart';
 
@@ -14,12 +15,17 @@ class ProgressPoint {
     this.maximum,
     required this.durationUs,
     required this.name,
+    this.intonation,
   });
   final DateTime created;
   final double median;
   final double? minimum, maximum;
   final int durationUs;
   final String name;
+
+  /// Null for sessions analysed before intonation was measured, or with too
+  /// little speech.
+  final IntonationStats? intonation;
 
   static double? _hz(Object? v) {
     if (v is! num) return null;
@@ -45,6 +51,7 @@ class ProgressPoint {
           maximum: _hz(summary['maximum_hz']),
           durationUs: s.durationUs,
           name: s.name,
+          intonation: IntonationStats.fromJson(summary['intonation']),
         ),
       );
     }
@@ -70,8 +77,11 @@ class ProgressOverview extends StatefulWidget {
   State<ProgressOverview> createState() => _ProgressOverviewState();
 }
 
+enum _Metric { pitch, intonation }
+
 class _ProgressOverviewState extends State<ProgressOverview> {
   int? selected;
+  _Metric metric = _Metric.pitch;
   static const maxPoints = 30;
 
   @override
@@ -81,7 +91,154 @@ class _ProgressOverviewState extends State<ProgressOverview> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      metric == _Metric.pitch ? _pitch(context) : _intonation(context);
+
+  Widget _switcher() => Align(
+    alignment: Alignment.centerLeft,
+    child: SegmentedButton<_Metric>(
+      segments: const [
+        ButtonSegment(value: _Metric.pitch, label: Text('Pitch')),
+        ButtonSegment(value: _Metric.intonation, label: Text('Intonation')),
+      ],
+      selected: {metric},
+      showSelectedIcon: false,
+      onSelectionChanged: (v) => setState(() {
+        metric = v.single;
+        selected = null;
+      }),
+    ),
+  );
+
+  Widget _intonation(BuildContext context) {
+    final theme = Theme.of(context), scheme = theme.colorScheme;
+    final all = [
+      for (final p in widget.points)
+        if (p.intonation != null) p,
+    ];
+    final shown = all.length > maxPoints
+        ? all.sublist(all.length - maxPoints)
+        : all;
+    final latest = all.isEmpty ? null : all.last.intonation!;
+    final change = all.length >= 2
+        ? latest!.rangeSemitones - all.first.intonation!.rangeSemitones
+        : null;
+    final pick = selected == null || selected! >= shown.length
+        ? null
+        : shown[selected!];
+    String st(double v) => v.toStringAsFixed(1);
+    return LabCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PanelHeading(
+            title: 'Progress',
+            icon: Icons.insights_rounded,
+            accent: FeatureColors.growth(context),
+          ),
+          const SizedBox(height: LabSpace.md),
+          _switcher(),
+          const SizedBox(height: LabSpace.lg),
+          Wrap(
+            spacing: LabSpace.md,
+            runSpacing: LabSpace.md,
+            children: [
+              _Stat(
+                label: 'Latest range',
+                value: latest == null ? '—' : '${st(latest.rangeSemitones)} st',
+              ),
+              _Stat(
+                label: 'Latest movement',
+                value: latest == null ? '—' : '${st(latest.movement)} st/s',
+              ),
+              _Stat(
+                label: 'Range since first',
+                value: change == null
+                    ? '—'
+                    : '${change >= 0 ? '+' : '−'}${st(change.abs())} st',
+              ),
+            ],
+          ),
+          const SizedBox(height: LabSpace.xl),
+          Text('Pitch range per session', style: theme.textTheme.titleSmall),
+          Text(
+            'Spread of your pitch in semitones (st), whatever its level. Compare sessions reading the same text.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: LabSpace.md),
+          if (shown.length < 2)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: LabSpace.xl),
+              child: Text(
+                shown.isEmpty
+                    ? 'Save a session with a few seconds of speech to start your intonation trend.'
+                    : 'Save one more session with speech to see a trend.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+            )
+          else
+            Semantics(
+              label:
+                  'Pitch range trend, ${shown.length} sessions, from ${st(shown.first.intonation!.rangeSemitones)} to ${st(shown.last.intonation!.rangeSemitones)} semitones',
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final size = Size(constraints.maxWidth, 200);
+                  final painter = _ValueTrendPainter(
+                    dates: [for (final p in shown) p.created],
+                    values: [
+                      for (final p in shown) p.intonation!.rangeSemitones,
+                    ],
+                    selected: selected,
+                    line: scheme.primary,
+                    grid: scheme.outlineVariant,
+                    label: scheme.onSurfaceVariant,
+                    surface: scheme.surface,
+                    textStyle: theme.textTheme.labelSmall!,
+                  );
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (d) => setState(() {
+                      final i = painter.indexAt(d.localPosition.dx, size);
+                      selected = i == selected ? null : i;
+                    }),
+                    child: CustomPaint(size: size, painter: painter),
+                  );
+                },
+              ),
+            ),
+          if (pick != null) ...[
+            const SizedBox(height: LabSpace.sm),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(LabRadius.control),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(LabSpace.md),
+                child: Text(
+                  '${pick.name} • ${_date(pick.created)} • range ${st(pick.intonation!.rangeSemitones)} st'
+                  ' • movement ${st(pick.intonation!.movement)} st/s • ${sessionTime(pick.durationUs)}',
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (all.length > maxPoints) ...[
+            const SizedBox(height: LabSpace.sm),
+            Text(
+              'Showing the latest $maxPoints sessions.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _pitch(BuildContext context) {
     final theme = Theme.of(context), scheme = theme.colorScheme;
     final all = widget.points;
     final shown = all.length > maxPoints
@@ -99,6 +256,8 @@ class _ProgressOverviewState extends State<ProgressOverview> {
             icon: Icons.insights_rounded,
             accent: FeatureColors.growth(context),
           ),
+          const SizedBox(height: LabSpace.md),
+          _switcher(),
           const SizedBox(height: LabSpace.lg),
           Wrap(
             spacing: LabSpace.md,
@@ -376,4 +535,105 @@ class _TrendPainter extends CustomPainter {
       old.goal != goal ||
       old.selected != selected ||
       old.line != line;
+}
+
+/// One value per session (semitones), with dates along the bottom.
+class _ValueTrendPainter extends CustomPainter {
+  _ValueTrendPainter({
+    required this.dates,
+    required this.values,
+    required this.selected,
+    required this.line,
+    required this.grid,
+    required this.label,
+    required this.surface,
+    required this.textStyle,
+  });
+  final List<DateTime> dates;
+  final List<double> values;
+  final int? selected;
+  final Color line, grid, label, surface;
+  final TextStyle textStyle;
+  static const left = 40.0, bottom = 22.0, top = 8.0, right = 8.0;
+
+  double _x(int i, Size size) {
+    final w = size.width - left - right;
+    return left + (values.length == 1 ? w / 2 : w * i / (values.length - 1));
+  }
+
+  int indexAt(double dx, Size size) {
+    var best = 0;
+    for (var i = 1; i < values.length; i++) {
+      if ((_x(i, size) - dx).abs() < (_x(best, size) - dx).abs()) best = i;
+    }
+    return best;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final top0 = values.reduce(math.max);
+    final hi = math.max(4.0, (top0 / 2).ceil() * 2.0);
+    final step = hi > 12 ? 4.0 : 2.0;
+    final h = size.height - top - bottom;
+    double y(double v) => top + h * (1 - v / hi);
+    TextPainter text(String s) => TextPainter(
+      text: TextSpan(
+        text: s,
+        style: textStyle.copyWith(color: label, fontSize: 10),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final gridPaint = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    for (var v = 0.0; v <= hi + .01; v += step) {
+      canvas.drawLine(
+        Offset(left, y(v)),
+        Offset(size.width - right, y(v)),
+        gridPaint,
+      );
+      final t = text('${v.toStringAsFixed(0)} st');
+      t.paint(canvas, Offset(left - t.width - 6, y(v) - t.height / 2));
+    }
+    final path = Path();
+    for (var i = 0; i < values.length; i++) {
+      final o = Offset(_x(i, size), y(values[i]));
+      i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = line
+        ..strokeWidth = 2
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round,
+    );
+    for (var i = 0; i < values.length; i++) {
+      final o = Offset(_x(i, size), y(values[i]));
+      final r = i == selected ? 6.0 : 4.0;
+      canvas.drawCircle(o, r + 2, Paint()..color = surface);
+      canvas.drawCircle(o, r, Paint()..color = line);
+    }
+    if (selected != null && selected! < values.length) {
+      final x = _x(selected!, size);
+      canvas.drawLine(
+        Offset(x, top),
+        Offset(x, top + h),
+        Paint()
+          ..color = label.withValues(alpha: .5)
+          ..strokeWidth = 1,
+      );
+    }
+    final first = text(_date(dates.first));
+    first.paint(canvas, Offset(left, size.height - first.height));
+    final last = text(_date(dates.last));
+    last.paint(
+      canvas,
+      Offset(size.width - right - last.width, size.height - last.height),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ValueTrendPainter old) =>
+      old.values != values || old.selected != selected || old.line != line;
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
 import '../../core/models/voice_preferences.dart';
+import '../live_analysis/intonation.dart';
 import '../live_analysis/pitch_bands.dart';
 import '../live_analysis/resonance_meter.dart';
 import '../live_analysis/resonance_notice.dart';
@@ -282,7 +283,7 @@ class ResonanceResultCard extends StatelessWidget {
               const ResultDetailRow(label: 'Window / hop', value: '50 / 20 ms'),
               const SizedBox(height: 8),
               const Text(
-                'Formants are measured only on clear, voice-like frames; silence, noise and clipping are excluded. Readings need at least eight measured frames.',
+                'Formants are measured only on clear, voice-like frames; silence, noise and clipping are excluded. Readings need at least six frames that fit a vowel.',
               ),
             ],
           ),
@@ -327,6 +328,95 @@ class ResultMetricGrid extends StatelessWidget {
       );
     },
   );
+}
+
+/// How much pitch moved within the session's speech, whatever its level.
+class IntonationResultCard extends StatelessWidget {
+  const IntonationResultCard({super.key, required this.session, this.onReview});
+  final PracticeSession session;
+  final VoidCallback? onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = session.summary;
+    final stats = IntonationStats.fromJson(summary?['intonation']);
+    final measuredBefore =
+        summary != null && !summary.containsKey('intonation');
+    final accent = FeatureColors.pitch(context);
+    final theme = Theme.of(context);
+    return LabCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PanelHeading(
+            title: 'Intonation',
+            icon: Icons.show_chart_rounded,
+            accent: accent,
+          ),
+          const SizedBox(height: 6),
+          const Text('How much your pitch moved, wherever it sat.'),
+          const SizedBox(height: 20),
+          if (stats == null)
+            InfoNote(
+              text: measuredBefore
+                  ? 'Recorded before intonation was measured.'
+                  : 'Not enough speech for a reading: it needs a few seconds of voice.',
+            )
+          else ...[
+            ResultMetricGrid(
+              children: [
+                ResultMetric(
+                  label: 'Pitch range',
+                  value: stats.rangeSemitones.toStringAsFixed(1),
+                  unit: 'semitones',
+                  accent: accent,
+                ),
+                ResultMetric(
+                  label: 'Movement',
+                  value: stats.movement.toStringAsFixed(1),
+                  unit: 'semitones/s',
+                  accent: accent,
+                ),
+              ],
+            ),
+            if (stats.endings > 0) ...[
+              const SizedBox(height: 16),
+              Text('Phrase endings', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Text(
+                '${stats.rises} rising • ${stats.level} level • ${stats.falls} falling',
+              ),
+            ],
+            const SizedBox(height: 16),
+            Text(
+              'Measured over ${stats.phrases} ${stats.phrases == 1 ? 'phrase' : 'phrases'} '
+              '(${stats.voicedSeconds.toStringAsFixed(0)} s of voice).',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+          const SizedBox(height: 8),
+          const ResultDetails(
+            title: 'About intonation',
+            children: [
+              Text(
+                'Range is the spread between your 10th and 90th percentile pitch, in semitones from your own median, so the same melody scores the same at any pitch. Movement is how many semitones your pitch travels per second of speech, on a 100 ms contour, so syllable-scale melody counts and tiny wobbles don\'t. A phrase ends at a pause longer than a quarter of a second; its ending is the pitch change over its last 0.3 s (a semitone or more is rising or falling).',
+              ),
+              SizedBox(height: 8),
+              Text(
+                'What you say changes the melody (questions rise, lists fall), so compare sessions that read the same text, such as the built-in passage. More or less movement isn\'t better or worse, and it says nothing about gender.',
+              ),
+            ],
+          ),
+          if (onReview != null)
+            TextButton.icon(
+              onPressed: onReview,
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              label: const Text('Review pitch'),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class ResultMetric extends StatelessWidget {

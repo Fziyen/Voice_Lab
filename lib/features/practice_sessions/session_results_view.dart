@@ -273,6 +273,11 @@ class SessionResultsViewState extends State<SessionResultsView> {
                         },
                       ),
                       const SizedBox(height: 16),
+                      IntonationResultCard(
+                        session: s,
+                        onReview: () => review(SessionDisplay.pitch),
+                      ),
+                      const SizedBox(height: 16),
                       const MeasurementHelp(),
                       const SizedBox(height: 20),
                       ListenableBuilder(

@@ -12,6 +12,7 @@ import '../guided_vowels/guided_vowel_panel.dart';
 import '../live_analysis/analysis_charts.dart';
 import '../live_analysis/analysis_view_source.dart';
 import '../live_analysis/formant_history_chart.dart';
+import '../live_analysis/intonation_readout.dart';
 import '../live_analysis/live_scroll_clock.dart';
 import '../live_analysis/resonance_meter.dart';
 import '../live_analysis/resonance_notice.dart';
@@ -97,6 +98,8 @@ class SessionGraphs extends StatelessWidget {
                   ? RangeValues(preferences.lower!, preferences.upper!)
                   : null,
             ),
+            const SizedBox(height: 8),
+            IntonationReadout(source: source),
           ],
         ),
       );
