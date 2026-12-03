@@ -296,14 +296,18 @@ class SealedChunker {
   }
 }
 
-/// Writes a sealed file synchronously (for worker isolates).
+/// Writes a sealed file synchronously (for worker isolates). [prefix] is
+/// written first, unencrypted (a container header); readers then open the
+/// sealed part with that offset.
 class SealedFileWriter {
   SealedFileWriter(
     String path,
     VaultKey key, {
     int chunkBytes = defaultChunkBytes,
+    List<int> prefix = const [],
   }) : _file = File(path).openSync(mode: FileMode.write),
        _chunker = SealedChunker(key, chunkBytes: chunkBytes) {
+    if (prefix.isNotEmpty) _file.writeFromSync(prefix);
     _file.writeFromSync(_chunker.header);
   }
   final RandomAccessFile _file;
@@ -353,21 +357,24 @@ _Layout _computeLayout(int fileLength, int chunkBytes) {
   return _Layout(full + 1, last, full * chunkBytes + last);
 }
 
-/// Random-access reader for a complete sealed file.
+/// Random-access reader for a complete sealed file, or for the sealed part
+/// of a container starting [offset] bytes in.
 class SealedFileReader {
-  SealedFileReader._(this._file, this._cipher, this._layout);
+  SealedFileReader._(this._file, this._cipher, this._layout, this._offset);
 
-  factory SealedFileReader.open(String path, VaultKey key) {
+  factory SealedFileReader.open(String path, VaultKey key, {int offset = 0}) {
+    if (offset < 0) throw RangeError('Negative offset');
     final file = File(path).openSync();
     FileCipher? cipher;
     try {
-      final fileLength = file.lengthSync();
+      final fileLength = file.lengthSync() - offset;
       if (fileLength < sealedHeaderBytes) {
         throw const SealedFileException('Not a sealed file');
       }
+      file.setPositionSync(offset);
       cipher = FileCipher.fromHeader(key, file.readSync(sealedHeaderBytes));
       final layout = _computeLayout(fileLength, cipher.chunkBytes);
-      file.setPositionSync(fileLength - _endChunkBytes);
+      file.setPositionSync(offset + fileLength - _endChunkBytes);
       final length = cipher.openEnd(
         layout.dataChunks,
         file.readSync(_endChunkBytes),
@@ -375,7 +382,7 @@ class SealedFileReader {
       if (length != layout.length) {
         throw const SealedFileException('Sealed file length mismatch');
       }
-      return SealedFileReader._(file, cipher, layout);
+      return SealedFileReader._(file, cipher, layout, offset);
     } catch (_) {
       cipher?.close();
       file.closeSync();
@@ -386,6 +393,7 @@ class SealedFileReader {
   final RandomAccessFile _file;
   final FileCipher _cipher;
   final _Layout _layout;
+  final int _offset;
   int _cachedIndex = -1;
   Uint8List? _cached;
 
@@ -397,7 +405,7 @@ class SealedFileReader {
     final last = index == _layout.dataChunks - 1 && _layout.lastBytes > 0;
     final size =
         sealedTagBytes + (last ? _layout.lastBytes : _cipher.chunkBytes);
-    _file.setPositionSync(sealedHeaderBytes + index * _cipher.stride);
+    _file.setPositionSync(_offset + sealedHeaderBytes + index * _cipher.stride);
     final sealed = _file.readSync(size);
     if (sealed.length != size) {
       throw const SealedFileException('Sealed file changed while reading');

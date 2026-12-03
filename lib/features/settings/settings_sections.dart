@@ -60,6 +60,7 @@ class VoiceSettingsScreen extends StatelessWidget {
     this.onIntroduction,
     this.onPersonalGoals,
     this.onStorage,
+    this.onBackup,
     this.onResonanceMeterChanged,
   });
   final VoicePreferences preferences;
@@ -76,7 +77,7 @@ class VoiceSettingsScreen extends StatelessWidget {
   final AppIconService? appIconService;
   final VoidCallback onApply, onClear, onReferences, onRetry;
   final String? rangeError, saveError;
-  final VoidCallback? onIntroduction, onPersonalGoals, onStorage;
+  final VoidCallback? onIntroduction, onPersonalGoals, onStorage, onBackup;
   Widget _card(List<Widget> children, {EdgeInsets? padding}) => Card(
     clipBehavior: Clip.antiAlias,
     child: Padding(
@@ -309,6 +310,14 @@ class VoiceSettingsScreen extends StatelessWidget {
             title: 'Reference recordings',
             subtitle: 'Your private vowel recordings and their microphone',
             onTap: onReferences,
+          ),
+          const Divider(indent: 56),
+          _row(
+            context,
+            icon: Icons.backup_outlined,
+            title: 'Back up & restore',
+            subtitle: 'Keep your sessions when you change or reset your device',
+            onTap: onBackup,
           ),
         ]),
         gap,

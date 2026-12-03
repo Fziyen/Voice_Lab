@@ -15,6 +15,7 @@ import '../onboarding/personal_goals_screen.dart';
 import '../pitch_match/pitch_match_logic.dart';
 import '../pitch_match/pitch_match_panel.dart';
 import '../reference_samples/reference_samples_screen.dart';
+import '../settings/backup_screen.dart';
 import '../settings/recording_storage_screen.dart';
 import '../settings/settings_sections.dart';
 import 'analysis_charts.dart';
@@ -745,6 +746,15 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
             MaterialPageRoute<void>(
               builder: (_) => const RecordingStorageScreen(),
             ),
+          );
+        }
+      },
+      onBackup: () async {
+        await controller.stop();
+        if (mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const BackupScreen()),
           );
         }
       },

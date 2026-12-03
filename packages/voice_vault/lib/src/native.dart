@@ -68,3 +68,29 @@ external void cryptoBlake2bKeyed(
 
 @Native<Void Function(Pointer<Void>, Size)>(symbol: 'crypto_wipe', isLeaf: true)
 external void cryptoWipe(Pointer<Void> secret, int size);
+
+// Our own wrapper (src/vault_kdf.c): Argon2id with plain arguments.
+@Native<
+  Void Function(
+    Pointer<Uint8>,
+    Uint32,
+    Pointer<Void>,
+    Uint32,
+    Uint32,
+    Pointer<Uint8>,
+    Uint32,
+    Pointer<Uint8>,
+    Uint32,
+  )
+>(symbol: 'vv_argon2id')
+external void vvArgon2id(
+  Pointer<Uint8> hash,
+  int hashSize,
+  Pointer<Void> workArea,
+  int nbBlocks,
+  int nbPasses,
+  Pointer<Uint8> pass,
+  int passSize,
+  Pointer<Uint8> salt,
+  int saltSize,
+);

@@ -63,27 +63,59 @@ class PracticeLog {
           if (e.created.isAfter(cutoff)) e.id: e,
       };
       entries[id] = PracticeRecord(id, created, durationUs);
-      await _write(
-        jsonEncode({
-          'version': 1,
-          'entries': [
-            for (final e in entries.values)
-              {
-                'id': e.id,
-                'created': e.created.toUtc().toIso8601String(),
-                'us': e.durationUs,
-              },
-          ],
-        }),
-      );
+      await _write(_encode(entries.values));
     });
     _pending = next;
     return next;
   }
 
+  /// The raw stored log (for backups), or null when there is none.
+  Future<String?> raw() async {
+    await idle;
+    return _read();
+  }
+
+  /// Adds the entries of another device's log (from a backup) that this one
+  /// doesn't have; existing entries win. Returns how many were added.
+  Future<int> merge(String encoded, {DateTime? now}) {
+    var added = 0;
+    final next = _pending.catchError((Object _) {}).then((_) async {
+      final cutoff = (now ?? DateTime.now()).subtract(
+        const Duration(days: keepDays),
+      );
+      final entries = {for (final e in await load()) e.id: e};
+      for (final e in _decode(encoded)) {
+        if (e.created.isAfter(cutoff) && !entries.containsKey(e.id)) {
+          entries[e.id] = e;
+          added++;
+        }
+      }
+      if (added > 0) await _write(_encode(entries.values));
+    });
+    _pending = next;
+    return next.then((_) => added);
+  }
+
+  static String _encode(Iterable<PracticeRecord> entries) => jsonEncode({
+    'version': 1,
+    'entries': [
+      for (final e in entries)
+        {
+          'id': e.id,
+          'created': e.created.toUtc().toIso8601String(),
+          'us': e.durationUs,
+        },
+    ],
+  });
+
   static List<PracticeRecord> _decode(String? encoded) {
     if (encoded == null) return const [];
-    final data = jsonDecode(encoded);
+    final Object? data;
+    try {
+      data = jsonDecode(encoded);
+    } on FormatException {
+      return const [];
+    }
     if (data is! Map || data['version'] != 1 || data['entries'] is! List) {
       return const [];
     }
