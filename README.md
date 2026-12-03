@@ -202,7 +202,7 @@ docs/                       # Specification, research, validation reports, scree
 2. **Analyse**: a background isolate feeds 10 ms slices to the shared **C engine** (`packages/voice_dsp`):
    - **Pitch (F0)**: YIN with alias rejection, about 49 frames per second, 65–600 Hz.
    - **Formants**: F1–F3 from the poles of a pitch-adaptive LPC model, only on voice-like frames.
-   - **Resonance**: each formant triple is matched to one of 12 vowel patterns and the meter shows how far your formants sit above or below it, over the last 3 s. F1 counts half as much because pitch affects it most, and frames that fit no vowel are left out.
+   - **Resonance**: each formant triple is matched to one of 12 vowel patterns and the meter shows how far your formants sit above or below it, over the last 3 s. F1 counts less, and less still at higher pitch, because pitch affects it most; frames that fit no vowel are left out.
    - **Spectrum**: Hann-windowed STFT for the spectrogram.
 3. **Smooth**: the pitch line needs two agreeing frames to start, then gets a three-frame median and light smoothing. Big jumps need confirming. The line breaks at real pauses instead of joining across silence.
 4. **Display**: graphs scroll on a shared display clock and use the same scales, axis numbers and styling everywhere. Readouts update about twice a second so they stay readable.
@@ -240,7 +240,7 @@ Voice Lab is under active development.
 - ✅ 431 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Windows is ready: live analysis, recording and encrypted sessions work there as on the other platforms.
 - ✅ Formants and the resonance meter are validated against synthetic voices with exactly known formants (median error F1 3%, F2 and F3 under 1%) and on 1,668 human recordings of men, women and children; pitch is within 5% for 97% of readings ([details](docs/FORMANT_VALIDATION.md)).
-- ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.047 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.
+- ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.042 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.
 - ✅ Tested under simulated phone-microphone, room-echo and background-noise conditions: phone and room barely change readings; in heavy noise resonance says "too noisy" rather than guessing, while pitch keeps working.
 
 ## License

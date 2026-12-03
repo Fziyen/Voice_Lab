@@ -174,7 +174,7 @@ class PitchDistribution {
   int lastEnd = 0, formantUs = 0, rows = 0;
 
   /// Vowel-normalised resonance shift of every voiced formant frame.
-  final resonanceFormants = <List<double>>[];
+  final resonanceFrames = <ResonanceFrame>[];
   double weighted = 0;
   double? minimum, maximum;
   int get voicedUs => durations.fold(0, (a, b) => a + b);
@@ -207,7 +207,7 @@ class PitchDistribution {
         fs[0] < fs[1] &&
         fs[1] < fs[2]) {
       formantUs += span;
-      resonanceFormants.add(fs);
+      resonanceFrames.add((formants: fs, f0: hz));
     }
   }
 
@@ -249,8 +249,8 @@ class PitchDistribution {
     'maximum_hz': maximum,
     // Key name kept from earlier versions so old sessions still read.
     'experimental_formant_us': formantUs,
-    'resonance_shift': Resonance.reading(resonanceFormants),
-    'resonance_frames': resonanceFormants.length,
+    'resonance_shift': Resonance.reading(resonanceFrames),
+    'resonance_frames': resonanceFrames.length,
     'rows': rows,
     'hz_histogram_1': histogram1Hz,
   };

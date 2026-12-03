@@ -22,15 +22,15 @@ class LiveResonanceMeter extends StatelessWidget {
     final frames = source.history;
     if (frames.isEmpty) return null;
     final now = source.timelineUs ?? frames.last.timestampUs;
-    final formants = <List<double>?>[];
+    final window = <ResonanceFrame>[];
     for (var i = frames.length - 1; i >= 0; i--) {
       final f = frames[i];
       if (f.timestampUs > now) continue;
       if (now - f.timestampUs > windowUs) break;
       if (f.silent || f.clipped || f.f0 == null) continue;
-      formants.add(f.formants);
+      window.add((formants: f.formants, f0: f.f0));
     }
-    return Resonance.reading(formants);
+    return Resonance.reading(window);
   }
 
   @override
