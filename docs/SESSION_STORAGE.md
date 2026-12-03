@@ -50,7 +50,13 @@ arbitrary relative/absolute audio paths. There is no recording duration limit.
 
 - `session.json`: date/name/notes, delivered PCM rate/channels, ordered WAV frame
   counts and continuity-reset markers, frozen pitch boundaries/version, engine
-  identity/settings, interruption text and completed summary.
+  identity/settings, interruption text and completed summary. The summary's
+  `resonance_meter` says which meter made `resonance_shift` (currently 3).
+  Saved sessions analysed by an earlier version are brought up to date once,
+  in the background, from their own `acoustics.bin`, through the same rules
+  as a fresh analysis and without re-analysing the audio: `intonation` is
+  added, and `resonance_shift` / `resonance_frames` are worked out again with
+  the current meter. Trends only use readings from the current meter.
 - `part-000000.wav`, etc.: lossless interleaved delivered PCM16 (raw samples
   inside the sealed file; older plain segments had a 44-byte RIFF header). Roll
   at a channel-aligned **256 MiB payload**. Intentional pauses create new parts

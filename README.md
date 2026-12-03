@@ -54,14 +54,21 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - Optional session goal (5–30 min).
 - **The screen never dozes off mid-practice**: it stays on whenever the microphone is in use or a recording is playing back, then sleeps normally again.
 
+### Daily routine
+- **About eight minutes, one step at a time** (Home → Daily routine): warm-up, pitch glides, finding your pitch, resonance work, then a recorded reading that's saved to History.
+- **Worded for you**: the resonance step aims brighter, darker or explores both, following your voice direction, and the pitch steps use your target range. While you find your pitch, it shows how much of your voice is in your range.
+- **Live feedback on every step**, a timer that runs only while the microphone listens, and *Next step* or *Skip* whenever you like. It counts toward your streak, and Home marks it done for the day.
+
 ### Exercises
 - **Pitch match**: hear a reference tone, then hum or sing it back. It shows how far off you are in cents and counts a match when you hold within tolerance for one second.
 - **Guided vowels**: hold a vowel and explore your resonance on it, which is the fair way to compare formants.
 - **Reference recordings**: keep private recordings of your vowels to compare against later.
 
 ### Progress
-- **Daily streak** behind the flame button at the top of Home: tap it for a streak calendar (current and best streak, practised days by month). Weekly minutes are on Home. *Every* recording counts, whether you save it or not.
-- **History**: median pitch per session with the lowest–highest spread and your target band, or your pitch range per session (switch to **Intonation**), plus export to a zip (WAV + JSON).
+- **Daily streak** behind the flame button at the top of Home: tap it for a streak calendar (current and best streak, practised days by month). Weekly minutes are on Home. *Every* recording counts, whether you save it or not, and so does the daily routine.
+- **History**: median pitch per session with the lowest–highest spread and your target band, your pitch range per session (**Intonation**), or your resonance reading per session (**Resonance**, with typical masculine and feminine marks; hide it in Settings → Graphs), plus export to a zip (WAV + JSON). Older sessions get intonation and a current-meter resonance reading from their stored analysis, without re-analysing the audio.
+- **Compared with your start**: your first week against your last seven days (or your first session against your latest), for median pitch, time in your range, pitch range, movement and resonance. It describes the change (*higher*, *wider*, *brighter*), never judges it.
+- **Listen side by side**: play an earlier session and a recent one, and switch between them at the same point to hear the difference on the same words.
 - **Back up & restore** (Settings → Recordings & privacy): one file with all your saved sessions, reference recordings and practice days, encrypted with a passphrase you choose, to keep on a computer or cloud drive. Restore it on a new phone or after a reinstall; anything already there is kept.
 
 ### Practice reminders
@@ -69,7 +76,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Add several at once**, for example every two hours from 9:00 to 21:00 on weekdays.
 - **Your own words**: write a message for any reminder, or use the gentle built-in ones.
 - **Skip days you've already practised** (optional), switch single times on and off, and send a test notification.
-- **Two buttons on every reminder**: *Remind me later* snoozes it (15 minutes by default, 5 minutes to 1 hour in Settings) without opening the app, and *Begin practice* takes you straight to a practice session.
+- **Two buttons on every reminder**: *Remind me later* snoozes it (15 minutes by default, 5 minutes to 1 hour in Settings) without opening the app, and *Begin practice* opens the daily routine or a practice session, as you choose.
 - Tapping a reminder opens Practice. Everything is scheduled on your device and keeps working after a restart.
 
 ### Comfortable to use
@@ -239,7 +246,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 
 Voice Lab is under active development.
 
-- ✅ 431 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
+- ✅ 469 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Windows is ready: live analysis, recording and encrypted sessions work there as on the other platforms.
 - ✅ Formants and the resonance meter are validated against synthetic voices with exactly known formants (median error F1 3%, F2 and F3 under 1%) and on 1,668 human recordings of men, women and children; pitch is within 5% for 97% of readings ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.042 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.
