@@ -572,7 +572,8 @@ class _ValueTrendPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final top0 = values.reduce(math.max);
-    final hi = math.max(4.0, (top0 / 2).ceil() * 2.0);
+    // Headroom above the highest dot, in whole 2-semitone steps.
+    final hi = math.max(4.0, (top0 * 1.12 / 2).ceil() * 2.0);
     final step = hi > 12 ? 4.0 : 2.0;
     final h = size.height - top - bottom;
     double y(double v) => top + h * (1 - v / hi);
