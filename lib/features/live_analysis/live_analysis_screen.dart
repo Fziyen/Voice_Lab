@@ -23,6 +23,7 @@ import 'live_analysis_controller.dart';
 import 'live_scroll_clock.dart';
 import 'microphone_control.dart';
 import 'resonance_meter.dart';
+import 'resonance_notice.dart';
 
 class LiveAnalysisScreen extends StatefulWidget {
   const LiveAnalysisScreen({
@@ -59,6 +60,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
   bool showFormants = true;
   bool showSpectrogram = true;
   bool showResonanceMeter = true;
+  bool resonanceNoticeSeen = false;
   int gridStep = VoicePreferences.defaultGridStep;
   AppAppearance appearance = AppAppearance.system;
   bool showPitchBands = true, expandedPitch = false;
@@ -80,6 +82,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     appearance = saved.appearance;
     showSpectrogram = saved.showSpectrogram;
     showResonanceMeter = saved.showResonanceMeter;
+    resonanceNoticeSeen = saved.resonanceNoticeSeen;
     gridStep = saved.pitchGridStep;
     voiceGoal = saved.goal;
     showFormants = saved.showFormants;
@@ -104,6 +107,16 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         widget.preferences.encode() != currentPreferences.encode()) {
       adoptPreferences(widget.preferences);
     }
+  }
+
+  /// The answer to the first-time resonance note.
+  void chooseResonanceMeter(bool keep) {
+    setState(() {
+      showResonanceMeter = keep;
+      resonanceNoticeSeen = true;
+    });
+    unawaited(persistPreferences());
+    if (!keep) showResonanceHidden(context);
   }
 
   void syncGoalFields() {
@@ -415,6 +428,10 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         if (readouts) ...[
           if (showResonanceMeter) ...[
             const SizedBox(height: 12),
+            if (!resonanceNoticeSeen) ...[
+              ResonanceNotice(onChoice: chooseResonanceMeter),
+              const SizedBox(height: 12),
+            ],
             LiveResonanceMeter(source: controller, goal: voiceGoal),
             const SizedBox(height: 14),
           ] else
@@ -673,6 +690,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     appearance: appearance,
     showSpectrogram: showSpectrogram,
     showResonanceMeter: showResonanceMeter,
+    resonanceNoticeSeen: resonanceNoticeSeen,
     practiceGoals: widget.preferences.practiceGoals,
     audioConsentVersion: widget.preferences.audioConsentVersion,
     audioConsentAcceptedAt: widget.preferences.audioConsentAcceptedAt,
@@ -754,7 +772,11 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         unawaited(persistPreferences());
       },
       onResonanceMeterChanged: (value) {
-        setState(() => showResonanceMeter = value);
+        setState(() {
+          showResonanceMeter = value;
+          // Choosing in Settings answers the first-time note too.
+          resonanceNoticeSeen = true;
+        });
         unawaited(persistPreferences());
       },
       onGridStepChanged: (value) {

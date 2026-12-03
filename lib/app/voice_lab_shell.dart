@@ -179,6 +179,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
             practicePreferences: prefs,
             defaultText: text,
             preferences: widget.preferences,
+            onPreferencesChanged: widget.onPreferencesChanged,
             replayFactory: widget.replayFactory,
           ),
         ),

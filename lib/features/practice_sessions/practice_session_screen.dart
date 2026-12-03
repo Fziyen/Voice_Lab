@@ -8,6 +8,7 @@ import '../../app/confirm_dialog.dart';
 import '../../app/lab_select.dart';
 import '../../core/audio/screen_awake.dart';
 import '../../core/models/voice_preferences.dart';
+import '../live_analysis/resonance_notice.dart';
 import 'practice_preferences.dart';
 import 'practice_recording_controls.dart';
 import 'practice_session_controller.dart';
@@ -35,12 +36,16 @@ class PracticeSessionScreen extends StatefulWidget {
     required this.practicePreferences,
     required this.defaultText,
     this.preferences = const VoicePreferences(),
+    this.onPreferencesChanged,
     this.replayFactory,
   });
   final PracticeSessionController controller;
   final PracticePreferences practicePreferences;
   final String defaultText;
   final VoicePreferences preferences;
+
+  /// Saves preference changes made here (the resonance meter note).
+  final Future<void> Function(VoicePreferences)? onPreferencesChanged;
   final SessionReplayController Function(String, PracticeSession)?
   replayFactory;
   @override
@@ -56,6 +61,23 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
   SessionReplayController? replay;
   bool exiting = false, leaving = false;
   final resultsKey = GlobalKey<SessionResultsViewState>();
+
+  /// Preferences as changed here, so an answer to the resonance note
+  /// applies at once.
+  late VoicePreferences preferences = widget.preferences;
+
+  /// Answers the first-time resonance note, when this screen can save it.
+  ValueChanged<bool>? get resonanceChoice =>
+      widget.onPreferencesChanged == null ? null : chooseResonanceMeter;
+
+  void chooseResonanceMeter(bool keep) {
+    setState(() => preferences = preferences.withResonanceMeter(keep));
+    unawaited(
+      widget.onPreferencesChanged!(preferences).catchError((Object _) {}),
+    );
+    if (!keep) showResonanceHidden(context);
+  }
+
   bool _awake = false, _goalShown = false;
   PracticeState? _shownState;
   bool? _shownBusy, _shownSaved;
@@ -409,9 +431,10 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                   key: resultsKey,
                   controller: c,
                   replay: replay!,
-                  preferences: widget.preferences,
+                  preferences: preferences,
                   practicePreferences: p,
                   onDiscard: discard,
+                  onResonanceChoice: resonanceChoice,
                   onSaved: (wasSaved) => _exit(
                     wasSaved ? PracticeExit.edited : PracticeExit.saved,
                   ),
@@ -523,7 +546,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
               source: c.live,
               categories: categories,
               mask: mask,
-              preferences: widget.preferences,
+              preferences: preferences,
+              onResonanceChoice: resonanceChoice,
             ),
             ...failure,
           ],
@@ -557,7 +581,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                       child: PitchFullView(
                         source: c.live,
                         categories: categories,
-                        preferences: widget.preferences,
+                        preferences: preferences,
                       ),
                     ),
                     if (rest != 0)
@@ -589,7 +613,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                   source: c.live,
                   categories: categories,
                   mask: rest,
-                  preferences: widget.preferences,
+                  preferences: preferences,
+                  onResonanceChoice: resonanceChoice,
                 ),
               ),
           ],

@@ -40,6 +40,7 @@ class VoicePreferences {
     this.appearance = AppAppearance.system,
     this.showSpectrogram = true,
     this.showResonanceMeter = true,
+    this.resonanceNoticeSeen = false,
     this.practiceGoals = const [],
     this.audioConsentVersion = 0,
     this.audioConsentAcceptedAt,
@@ -63,6 +64,10 @@ class VoicePreferences {
   /// The 0–100 resonance score and Darker ↔ Brighter bar above the
   /// resonance graph.
   final bool showResonanceMeter;
+
+  /// Whether the first-time note about the resonance meter (an estimate, and
+  /// where to switch it off) has been answered.
+  final bool resonanceNoticeSeen;
   final VoiceGoal goal;
   final List<PracticeGoal> practiceGoals;
   final int audioConsentVersion;
@@ -81,6 +86,7 @@ class VoicePreferences {
     appearance: appearance,
     showSpectrogram: showSpectrogram,
     showResonanceMeter: showResonanceMeter,
+    resonanceNoticeSeen: resonanceNoticeSeen,
     practiceGoals: practiceGoals,
     audioConsentVersion: localAudioAgreementVersion,
     audioConsentAcceptedAt: acceptedAt.toUtc(),
@@ -98,6 +104,7 @@ class VoicePreferences {
         appearance: appearance,
         showSpectrogram: showSpectrogram,
         showResonanceMeter: showResonanceMeter,
+        resonanceNoticeSeen: resonanceNoticeSeen,
         practiceGoals: List.unmodifiable(goals),
         audioConsentVersion: audioConsentVersion,
         audioConsentAcceptedAt: audioConsentAcceptedAt,
@@ -114,10 +121,29 @@ class VoicePreferences {
     appearance: appearance,
     showSpectrogram: showSpectrogram,
     showResonanceMeter: showResonanceMeter,
+    resonanceNoticeSeen: resonanceNoticeSeen,
     practiceGoals: practiceGoals,
     audioConsentVersion: audioConsentVersion,
     audioConsentAcceptedAt: audioConsentAcceptedAt,
     pitchGridStep: gridStepChoices.contains(step) ? step : defaultGridStep,
+  );
+
+  /// The answer to the first-time resonance note: keep or hide the meter.
+  VoicePreferences withResonanceMeter(bool show) => VoicePreferences(
+    onboardingComplete: onboardingComplete,
+    goal: goal,
+    lower: lower,
+    upper: upper,
+    showFormants: showFormants,
+    showPitchBands: showPitchBands,
+    appearance: appearance,
+    showSpectrogram: showSpectrogram,
+    showResonanceMeter: show,
+    resonanceNoticeSeen: true,
+    practiceGoals: practiceGoals,
+    audioConsentVersion: audioConsentVersion,
+    audioConsentAcceptedAt: audioConsentAcceptedAt,
+    pitchGridStep: pitchGridStep,
   );
   final double? lower, upper;
 
@@ -141,6 +167,7 @@ class VoicePreferences {
     'appearance': appearance.name,
     'spectrogram': showSpectrogram,
     'resonanceMeter': showResonanceMeter,
+    'resonanceNotice': resonanceNoticeSeen,
     'practiceGoals': practiceGoals.map((g) => g.name).toList(),
     'audioConsentVersion': audioConsentVersion,
     'audioConsentAcceptedAt': audioConsentAcceptedAt?.toUtc().toIso8601String(),
@@ -196,6 +223,8 @@ class VoicePreferences {
         (data.containsKey('spectrogram') && data['spectrogram'] is! bool) ||
         (data.containsKey('resonanceMeter') &&
             data['resonanceMeter'] is! bool) ||
+        (data.containsKey('resonanceNotice') &&
+            data['resonanceNotice'] is! bool) ||
         data['complete'] is! bool ||
         data['formants'] is! bool ||
         data['bands'] is! bool ||
@@ -212,6 +241,8 @@ class VoicePreferences {
       appearance: appearance,
       showSpectrogram: data['spectrogram'] as bool? ?? true,
       showResonanceMeter: data['resonanceMeter'] as bool? ?? true,
+      // Older saves predate the note, so it shows once for them too.
+      resonanceNoticeSeen: data['resonanceNotice'] as bool? ?? false,
       practiceGoals: List.unmodifiable(goals),
       audioConsentVersion: consentVersion,
       audioConsentAcceptedAt: consentTime?.toUtc(),

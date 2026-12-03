@@ -5,6 +5,7 @@ import '../../app/design_tokens.dart';
 import '../../core/models/voice_preferences.dart';
 import '../live_analysis/pitch_bands.dart';
 import '../live_analysis/resonance_meter.dart';
+import '../live_analysis/resonance_notice.dart';
 import 'session_models.dart';
 
 /// Static, recorded measurements. These cards never infer a voice or gender score.
@@ -189,10 +190,18 @@ class ResonanceResultCard extends StatelessWidget {
     required this.session,
     this.onReview,
     this.goal,
+    this.showMeter = true,
+    this.onResonanceChoice,
   });
   final PracticeSession session;
   final VoidCallback? onReview;
   final VoiceGoal? goal;
+
+  /// The 0–100 reading and bar; off when the meter is hidden in Settings.
+  final bool showMeter;
+
+  /// When set, the first-time resonance note is shown above the reading.
+  final ValueChanged<bool>? onResonanceChoice;
 
   @override
   Widget build(BuildContext context) {
@@ -219,14 +228,20 @@ class ResonanceResultCard extends StatelessWidget {
             accent: colors.secondary,
           ),
           const SizedBox(height: 14),
-          ResonanceMeter(
-            shift: shift,
-            goal: goal,
-            waiting: measuredBefore
-                ? 'Recorded before the resonance meter existed'
-                : 'Not enough clear vowels for a reading',
-          ),
-          const SizedBox(height: 16),
+          if (showMeter) ...[
+            if (onResonanceChoice != null) ...[
+              ResonanceNotice(onChoice: onResonanceChoice!),
+              const SizedBox(height: 12),
+            ],
+            ResonanceMeter(
+              shift: shift,
+              goal: goal,
+              waiting: measuredBefore
+                  ? 'Recorded before the resonance meter existed'
+                  : 'Not enough clear vowels for a reading',
+            ),
+            const SizedBox(height: 16),
+          ],
           ResultMetric(
             label: 'Formant estimates available',
             value: available ? (availableUs / 1000000).toStringAsFixed(2) : '—',
@@ -259,7 +274,7 @@ class ResonanceResultCard extends StatelessWidget {
             title: 'About formant estimates',
             children: [
               const Text(
-                'Each voiced frame is matched to one of 12 vowel patterns and the formants\' shift from it is measured on a log scale, with F1 at half weight because pitch affects it most. Frames that fit no vowel are left out, and the session reading is the median. Checked on synthetic voices with known formants and on 1,668 recordings of men, women and children. Noise and a different microphone change readings, so compare sessions recorded the same way.',
+                'Each voiced frame is matched to one of 12 vowel patterns and the formants\' shift from it is measured on a log scale, with F1 counting less (and less still at higher pitch) because pitch affects it most. Frames that fit no vowel are left out, and the session reading is the median. Checked on synthetic voices with known formants and on 1,668 recordings of men, women and children. Noise and a different microphone change readings, so compare sessions recorded the same way.',
               ),
               const SizedBox(height: 12),
               ResultDetailRow(label: 'Analysis engine', value: session.engine),

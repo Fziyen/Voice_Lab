@@ -93,6 +93,8 @@ class _VoiceLabAppState extends State<VoiceLabApp> with WidgetsBindingObserver {
     try {
       final defaults = VoicePreferences(
         onboardingComplete: preferences?.onboardingComplete ?? false,
+        // An answered note stays answered; the meter itself comes back on.
+        resonanceNoticeSeen: preferences?.resonanceNoticeSeen ?? false,
         audioConsentVersion: preferences?.audioConsentVersion ?? 0,
         audioConsentAcceptedAt: preferences?.audioConsentAcceptedAt,
       );

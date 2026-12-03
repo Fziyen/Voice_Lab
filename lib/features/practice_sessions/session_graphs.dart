@@ -14,6 +14,7 @@ import '../live_analysis/analysis_view_source.dart';
 import '../live_analysis/formant_history_chart.dart';
 import '../live_analysis/live_scroll_clock.dart';
 import '../live_analysis/resonance_meter.dart';
+import '../live_analysis/resonance_notice.dart';
 import 'session_models.dart';
 
 class SessionGraphs extends StatelessWidget {
@@ -23,10 +24,14 @@ class SessionGraphs extends StatelessWidget {
     required this.mask,
     this.preferences = const VoicePreferences(),
     this.categories,
+    this.onResonanceChoice,
   });
   final AnalysisViewSource source;
   final int mask;
   final VoicePreferences preferences;
+
+  /// Shows the first-time resonance note until it is answered.
+  final ValueChanged<bool>? onResonanceChoice;
   final PitchCategories? categories;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -118,6 +123,11 @@ class SessionGraphs extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             if (preferences.showResonanceMeter) ...[
+              if (!preferences.resonanceNoticeSeen &&
+                  onResonanceChoice != null) ...[
+                ResonanceNotice(onChoice: onResonanceChoice!),
+                const SizedBox(height: 12),
+              ],
               LiveResonanceMeter(source: source, goal: preferences.goal),
               const SizedBox(height: 14),
             ],

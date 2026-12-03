@@ -24,6 +24,7 @@ class SessionResultsView extends StatefulWidget {
     required this.practicePreferences,
     required this.onDiscard,
     required this.onSaved,
+    this.onResonanceChoice,
   });
   final PracticeSessionController controller;
   final SessionReplayController replay;
@@ -34,6 +35,9 @@ class SessionResultsView extends StatefulWidget {
   /// Called after the Save / Edit & Save button saved successfully, with
   /// whether the session had already been saved before.
   final void Function(bool wasSaved) onSaved;
+
+  /// Answers the first-time resonance note (null: the note isn't shown).
+  final ValueChanged<bool>? onResonanceChoice;
   @override
   State<SessionResultsView> createState() => SessionResultsViewState();
 }
@@ -239,6 +243,11 @@ class SessionResultsViewState extends State<SessionResultsView> {
                           final resonance = ResonanceResultCard(
                             session: s,
                             goal: widget.preferences.goal,
+                            showMeter: widget.preferences.showResonanceMeter,
+                            onResonanceChoice:
+                                widget.preferences.resonanceNoticeSeen
+                                ? null
+                                : widget.onResonanceChoice,
                             onReview: () => review(SessionDisplay.resonance),
                           );
                           if (constraints.maxWidth >= 760 &&
@@ -446,6 +455,7 @@ class SessionResultsViewState extends State<SessionResultsView> {
                           widget.practicePreferences.replayMask,
                         ),
                         preferences: widget.preferences,
+                        onResonanceChoice: widget.onResonanceChoice,
                       ),
                       const SizedBox(height: 20),
                       LabCard(
