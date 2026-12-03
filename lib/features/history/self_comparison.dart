@@ -301,7 +301,7 @@ class SetupNote extends StatelessWidget {
     final text = notes.isNotEmpty
         ? 'Recorded differently. ${notes.join(' ')} Part of the difference may come from that rather than from your voice.'
         : explainUnknown && setupUnknown([...a, ...b])
-        ? 'Sessions from before version 1.3 don’t record which microphone or text was used, so this can’t be checked for them.'
+        ? 'Sessions from before version 1.2.5 don’t record which microphone or text was used, so this can’t be checked for them.'
         : null;
     if (text == null) return const SizedBox.shrink();
     return Padding(

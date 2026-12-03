@@ -78,7 +78,7 @@ class PracticeSession {
   });
   final String id, name, notes, engine;
 
-  /// How it was recorded; null for imports and sessions from before 1.3.0.
+  /// How it was recorded; null for imports and sessions from before 1.2.5.
   final SessionSetup? setup;
 
   /// Made from an imported audio file rather than recorded in the app.
