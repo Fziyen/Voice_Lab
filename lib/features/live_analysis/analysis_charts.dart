@@ -235,10 +235,7 @@ class _ChartPainter extends CustomPainter {
                 ][band.index];
           canvas.drawRect(
             Rect.fromLTRB(area.left, y(bandHigh), area.right, y(bandLow)),
-            Paint()
-              ..color = band
-                  .tone(colors)
-                  .withValues(alpha: expanded ? .25 : .12),
+            Paint()..color = band.fill(colors, strong: expanded),
           );
           // Label in the largest part of the band not covered by the target.
           var low = bandLow, high = math.min(bandHigh, maxPitch);
@@ -272,16 +269,12 @@ class _ChartPainter extends CustomPainter {
         );
         canvas.drawRect(
           target,
-          Paint()
-            ..color = Color.alphaBlend(
-              colors.primary.withValues(alpha: expanded ? .28 : .15),
-              colors.surface,
-            ),
+          Paint()..color = PitchBands.targetFill(colors, strong: expanded),
         );
         canvas.drawRect(
           target,
           Paint()
-            ..color = colors.primary.withValues(alpha: .6)
+            ..color = PitchBands.target(colors).withValues(alpha: .8)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1,
         );

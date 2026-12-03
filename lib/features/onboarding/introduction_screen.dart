@@ -368,10 +368,8 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
         band: direction?.lower == null
             ? null
             : RangeValues(direction!.lower!, direction!.upper!),
-        bandColor: PitchBands.goalColor(
-          direction ?? VoiceGoal.explore,
-          Theme.of(context).colorScheme,
-        ),
+        // The shaded band is a target range: light green, as on every graph.
+        bandColor: PitchBands.target(Theme.of(context).colorScheme),
       ),
       eyebrow: 'Live',
       title: 'See your pitch as you speak',

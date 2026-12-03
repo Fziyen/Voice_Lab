@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
 import '../live_analysis/intonation.dart';
+import '../live_analysis/pitch_bands.dart';
 import '../practice_sessions/session_graphs.dart' show sessionTime;
 import '../practice_sessions/session_repository.dart';
 
@@ -310,7 +311,7 @@ class _ProgressOverviewState extends State<ProgressOverview> {
                     selected: selected,
                     line: scheme.primary,
                     range: scheme.primary.withValues(alpha: .28),
-                    band: scheme.primary.withValues(alpha: .1),
+                    band: PitchBands.targetGreen.withValues(alpha: .28),
                     grid: scheme.outlineVariant,
                     label: scheme.onSurfaceVariant,
                     surface: scheme.surface,
