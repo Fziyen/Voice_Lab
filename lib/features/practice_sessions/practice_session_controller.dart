@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import '../../core/audio/audio_capture_service.dart';
 import '../live_analysis/live_analysis_controller.dart';
@@ -6,6 +7,7 @@ import 'practice_log.dart';
 import 'session_analysis.dart';
 import 'session_models.dart';
 import 'session_repository.dart';
+import 'session_setup.dart';
 import 'streaming_session_writer.dart';
 import 'wav_import.dart';
 
@@ -111,6 +113,17 @@ class PracticeSessionController extends ChangeNotifier {
       error = live.message;
     }
   });
+
+  /// Notes the passage on screen while recording (once per session), so
+  /// comparisons can tell readings of different texts apart. It's saved
+  /// with the session at the next pause or stop.
+  void noteReading(String passage) {
+    final s = session, setup = s?.setup;
+    if (setup == null || setup.passage != null) return;
+    if (state != PracticeState.recording) return;
+    session = s!.copy(setup: setup.withPassage(passage));
+  }
+
   Future<void> pause() => _own(() async {
     if (state != PracticeState.recording) return;
     await live.stop();
@@ -316,6 +329,10 @@ class _RecordingCapture implements AudioCaptureService {
           channels: s.format.channels,
           segments: const [],
           categories: owner.categories,
+          setup: SessionSetup.capture(
+            Platform.operatingSystem,
+            s.format.diagnostics,
+          ),
         );
         await owner.repository.write(owner.session!);
         owner.writer = StreamingSessionWriter(

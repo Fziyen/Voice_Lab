@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../core/models/analysis_frame.dart';
 import '../../core/models/resonance.dart';
 import '../live_analysis/intonation.dart';
+import 'session_setup.dart';
 
 enum SessionDisplay { pitch, resonance, spectrogram, all, reading, custom }
 
@@ -73,8 +74,12 @@ class PracticeSession {
     this.engine = dspEngineVersion,
     this.interruption,
     this.imported = false,
+    this.setup,
   });
   final String id, name, notes, engine;
+
+  /// How it was recorded; null for imports and sessions from before 1.3.0.
+  final SessionSetup? setup;
 
   /// Made from an imported audio file rather than recorded in the app.
   final bool imported;
@@ -94,6 +99,7 @@ class PracticeSession {
     Map<String, dynamic>? summary,
     String? engine,
     String? interruption,
+    SessionSetup? setup,
   }) => PracticeSession(
     id: id,
     created: created,
@@ -107,6 +113,7 @@ class PracticeSession {
     engine: engine ?? this.engine,
     interruption: interruption ?? this.interruption,
     imported: imported,
+    setup: setup ?? this.setup,
   );
   Map<String, Object?> toJson() => {
     'schema': 1,
@@ -121,6 +128,7 @@ class PracticeSession {
     'engine': engine,
     'interruption': interruption,
     'source': imported ? 'import' : 'recording',
+    'setup': ?setup?.toJson(),
     'summary': summary,
     'analysis': {
       'ceiling_hz': 5000,
@@ -161,6 +169,7 @@ class PracticeSession {
       engine: j['engine'],
       interruption: j['interruption'],
       imported: j['source'] == 'import',
+      setup: SessionSetup.fromJson(j['setup']),
     );
   }
 }

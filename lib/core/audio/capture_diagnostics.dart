@@ -10,6 +10,7 @@ class CaptureDiagnostics {
   const CaptureDiagnostics({
     required this.adapter,
     this.requestedInput,
+    this.connectedInputs,
     this.autoGainRequested,
     this.echoCancelRequested,
     this.noiseSuppressRequested,
@@ -17,6 +18,10 @@ class CaptureDiagnostics {
   });
   final String adapter;
   final CaptureInput? requestedInput;
+
+  /// Names of the microphones connected at the start, where the platform
+  /// lists them. Not part of [toJson].
+  final List<String>? connectedInputs;
   final bool? autoGainRequested, echoCancelRequested, noiseSuppressRequested;
   final String? androidAudioSourceRequested;
   String get inputDescription => requestedInput == null

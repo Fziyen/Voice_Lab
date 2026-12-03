@@ -204,6 +204,7 @@ class SessionRepository {
       categories: original.categories,
       name: original.name,
       notes: original.notes,
+      setup: original.setup,
       interruption:
           'Recovered after interruption; final incomplete channel frame excluded.',
     );

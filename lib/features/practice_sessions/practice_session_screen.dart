@@ -16,6 +16,7 @@ import 'session_graphs.dart';
 import 'session_models.dart';
 import 'session_replay_controller.dart';
 import 'session_results_view.dart';
+import 'session_setup.dart';
 
 /// How a practice session screen was closed, for the screen that opened it.
 enum PracticeExit {
@@ -167,6 +168,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     final c = widget.controller;
     _syncWakelock();
     _checkGoal();
+    _noteReading();
     if (c.state == PracticeState.results &&
         (replay == null ||
             replay!.path !=
@@ -357,11 +359,24 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     );
   }
 
+  /// The passage on screen, as the session's setup records it.
+  void _noteReading() {
+    if (mode != SessionDisplay.reading) return;
+    final text = widget.practicePreferences.text;
+    widget.controller.noteReading(
+      SessionSetup.passageOf(
+        text?.trim().isNotEmpty == true ? text! : widget.defaultText,
+        widget.defaultText,
+      ),
+    );
+  }
+
   void changeMode(SessionDisplay value) {
     setState(() {
       mode = value;
       widget.practicePreferences.liveDisplay = value;
     });
+    _noteReading();
     unawaited(persist());
     if (value == SessionDisplay.reading) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

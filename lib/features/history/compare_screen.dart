@@ -194,6 +194,11 @@ class _CompareScreenState extends State<CompareScreen> {
                           accent: FeatureColors.growth(context),
                         ),
                         const SizedBox(height: LabSpace.md),
+                        SetupNote(
+                          then: [_entry(firstId).session!],
+                          now: [_entry(secondId).session!],
+                          explainUnknown: true,
+                        ),
                         ComparisonTable(rows: rows),
                         const SizedBox(height: LabSpace.md),
                         Text(

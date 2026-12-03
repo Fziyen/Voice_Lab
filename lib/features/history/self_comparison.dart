@@ -6,6 +6,7 @@ import '../../core/models/resonance.dart';
 import '../live_analysis/intonation.dart';
 import '../practice_sessions/session_models.dart';
 import '../practice_sessions/session_repository.dart';
+import '../practice_sessions/session_setup.dart';
 import 'progress_chart.dart' show ProgressPoint;
 
 /// The values a comparison shows for one session, or the typical (median)
@@ -251,6 +252,10 @@ class StartComparisonCard extends StatelessWidget {
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: LabSpace.md),
+          SetupNote(
+            then: [for (final e in comparison.first) e.session!],
+            now: [for (final e in comparison.last) e.session!],
+          ),
           ComparisonTable(rows: rows),
           const SizedBox(height: LabSpace.md),
           Text(
@@ -269,6 +274,46 @@ class StartComparisonCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Points out sessions that were recorded differently, which can explain
+/// part of a change. Shows nothing when there's nothing to say.
+class SetupNote extends StatelessWidget {
+  const SetupNote({
+    super.key,
+    required this.then,
+    required this.now,
+    this.explainUnknown = false,
+  });
+  final List<PracticeSession> then, now;
+
+  /// Also say when older sessions can't be checked.
+  final bool explainUnknown;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = [for (final s in then) s.setup],
+        b = [for (final s in now) s.setup];
+    final notes = setupDifferences(a, b);
+    final text = notes.isNotEmpty
+        ? 'Recorded differently. ${notes.join(' ')} Part of the difference may come from that rather than from your voice.'
+        : explainUnknown && setupUnknown([...a, ...b])
+        ? 'Sessions from before version 1.3 don’t record which microphone or text was used, so this can’t be checked for them.'
+        : null;
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: LabSpace.md),
+      child: InfoNote(
+        text: text,
+        icon: notes.isNotEmpty
+            ? Icons.warning_amber_rounded
+            : Icons.info_outline_rounded,
+        color: notes.isNotEmpty
+            ? Theme.of(context).colorScheme.onSurface
+            : null,
       ),
     );
   }

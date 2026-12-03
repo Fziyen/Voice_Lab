@@ -97,10 +97,21 @@ class RecordAudioCaptureService implements InputSelectableCapture {
     traceAudioOperation('record.permission.request');
     if (!await _recorder.hasPermission()) throw MicrophoneDenied();
     traceAudioOperation('record.permission.allowed');
+    // The connected microphones, saved (as a fingerprint) with a recording
+    // so comparisons can tell when the setup changed. Only a chosen
+    // microphone needs the list; otherwise a failed listing is ignored.
+    List<CaptureInput>? listed;
+    if (supportsInputSelection) {
+      try {
+        listed = await _inputs();
+      } catch (_) {
+        if (_input != null) rethrow;
+      }
+    }
     var input = _input;
     if (input != null) {
       final id = input.id;
-      final matching = (await _inputs()).where((d) => d.id == id).toList();
+      final matching = listed!.where((d) => d.id == id).toList();
       if (matching.isEmpty) {
         throw StateError(
           'Selected microphone is unavailable. Refresh inputs or choose System default.',
@@ -154,6 +165,9 @@ class RecordAudioCaptureService implements InputSelectableCapture {
         diagnostics: CaptureDiagnostics(
           adapter: 'record 6.2.1 PCM16 stream',
           requestedInput: input,
+          connectedInputs: listed == null
+              ? null
+              : List.unmodifiable([for (final d in listed) d.label]),
           autoGainRequested: false,
           echoCancelRequested: false,
           noiseSuppressRequested: false,
