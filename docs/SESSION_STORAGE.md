@@ -63,12 +63,12 @@ arbitrary relative/absolute audio paths. There is no recording duration limit.
   and reset markers.
 - `acoustics.bin`: fixed-width **2128-byte little-endian rows**, ordered by recorded
   centre timestamp. Binary search provides bounded time-range lookup.
-- `phonation.bin` (new engine0.0.4 sessions):40-byte schema1 rows paired one-for-one
-  with acoustic centres; nullable uncorrected H1–H2/slope/CPP/contrast and
-  availability mask. Original acoustic layout unchanged. Missing legacy data stays
-  unavailable; new summaries require the sidecar.
 - `waveform.bin`: little-endian float32 mono absolute peak every 200 ms;
   fractional sample boundaries prevent rate-dependent clock drift.
+
+No other files are written. The engine can also measure experimental voice
+quality (H1–H2, spectral slope, CPP), but the app doesn't use or store it: there
+is no `phonation.bin`.
 
 Acoustic row layout:
 
