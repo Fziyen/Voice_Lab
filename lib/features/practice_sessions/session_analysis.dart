@@ -94,6 +94,15 @@ class AnalysisCancellation {
   }
 }
 
+/// Earlier engines whose recordings the current engine can analyse again
+/// (same capture format), e.g. a draft left unanalysed before an update.
+const reanalysableEngines = {
+  'voice_dsp 0.1.1 / C ABI v1',
+  'voice_dsp 0.1.0 / C ABI v1',
+  'voice_dsp 0.0.4 / C ABI v1',
+  'voice_dsp 0.0.3 / C ABI v1',
+};
+
 Future<PracticeSession> analyzeSession(
   String path,
   PracticeSession session, {
@@ -105,9 +114,7 @@ Future<PracticeSession> analyzeSession(
   // Earlier engines share the same capture format; their recordings are
   // re-analysed with the current engine.
   if (session.engine != dspEngineVersion &&
-      session.engine != 'voice_dsp 0.1.0 / C ABI v1' &&
-      session.engine != 'voice_dsp 0.0.4 / C ABI v1' &&
-      session.engine != 'voice_dsp 0.0.3 / C ABI v1') {
+      !reanalysableEngines.contains(session.engine)) {
     throw StateError(
       'Recorded engine differs from this version. Explicit versioned reanalysis is not implemented.',
     );
