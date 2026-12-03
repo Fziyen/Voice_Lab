@@ -57,6 +57,18 @@ arbitrary relative/absolute audio paths. There is no recording duration limit.
   as a fresh analysis and without re-analysing the audio: `intonation` is
   added, and `resonance_shift` / `resonance_frames` are worked out again with
   the current meter. Trends only use readings from the current meter.
+- `session.json` → `setup` (recordings from 1.3.0 on; absent for imports and
+  older sessions): how the session was recorded, so comparisons can say when
+  two sessions were recorded differently. `platform` is the operating system;
+  `input` is `"default"` (the system's microphone) or a fingerprint of the
+  chosen microphone's name; `inputs` is a fingerprint of the names of every
+  microphone connected at the start; `passage` is `"default"` (the built-in
+  passage), a fingerprint of your own text, or absent if no passage was on
+  screen while recording. A fingerprint is the first 12 hex digits of the
+  SHA-256 of the trimmed text, so session files (and backups, which include
+  them) hold no device names or passage text; exports leave `setup` out.
+  `input` and `inputs` are absent where the system doesn't list microphones
+  (iPhone and iPad). Unknown versions are ignored, not rejected.
 - `part-000000.wav`, etc.: lossless interleaved delivered PCM16 (raw samples
   inside the sealed file; older plain segments had a 44-byte RIFF header). Roll
   at a channel-aligned **256 MiB payload**. Intentional pauses create new parts
