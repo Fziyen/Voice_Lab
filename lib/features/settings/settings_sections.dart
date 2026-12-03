@@ -9,6 +9,7 @@ import '../../core/models/voice_preferences.dart';
 import '../../core/platform/app_icon_service.dart';
 import '../practice_sessions/practice_settings_screen.dart';
 import '../reminders/reminders_screen.dart';
+import '../routine/routine_settings_screen.dart';
 import 'app_icon_picker.dart';
 import 'legal_screens.dart';
 
@@ -194,6 +195,18 @@ class VoiceSettingsScreen extends StatelessWidget {
                 ? 'Choose what you want to work on'
                 : preferences.practiceGoals.map((g) => g.label).join(' · '),
             onTap: onPersonalGoals,
+          ),
+          const Divider(indent: 56),
+          _row(
+            context,
+            icon: Icons.self_improvement_rounded,
+            title: 'Daily routine',
+            subtitle: 'Length, steps and the weekly listen-back',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const RoutineSettingsScreen(),
+              ),
+            ),
           ),
           const Divider(indent: 56),
           _row(

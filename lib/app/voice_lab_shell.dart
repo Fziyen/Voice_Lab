@@ -18,6 +18,7 @@ import '../features/practice_sessions/wav_picker.dart';
 import '../features/reference_samples/reference_samples_screen.dart';
 import '../features/reminders/reminder_models.dart';
 import '../features/reminders/reminder_service.dart';
+import '../features/routine/daily_routine.dart';
 import '../features/routine/daily_routine_screen.dart';
 import 'voice_lab_mark.dart';
 
@@ -227,6 +228,8 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     openingRoutine = true;
     try {
       await controller.stop();
+      final store = RoutineSettingsStore();
+      final settings = await store.load();
       if (!mounted) return;
       final exit = await Navigator.of(context).push(
         MaterialPageRoute<RoutineExit>(
@@ -234,10 +237,17 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
             controller: controller,
             preferences: widget.preferences,
             onPreferencesChanged: widget.onPreferencesChanged,
+            settings: settings,
+            settingsStore: store,
           ),
         ),
       );
       if (mounted) setState(() => historyRevision++);
+      if (mounted && exit == RoutineExit.finished) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Daily routine done for today')),
+        );
+      }
       if (mounted && exit == RoutineExit.read) {
         await openSession(null, SessionDisplay.reading);
       }
@@ -403,6 +413,8 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               repository: widget.sessionRepository,
               revision: historyRevision,
               goals: widget.preferences.practiceGoals,
+              goal: goal,
+              showResonance: widget.preferences.showResonanceTrend,
               onReading: () => openSession(null, SessionDisplay.reading),
               onSpectrogram: () =>
                   openSession(null, SessionDisplay.spectrogram),

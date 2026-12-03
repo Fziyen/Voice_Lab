@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,9 @@ import 'package:flutter/material.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
 import '../../core/models/voice_preferences.dart';
+import '../history/compare_screen.dart';
+import '../history/listen_back.dart';
+import '../history/self_comparison.dart' show comparableSessions;
 import '../practice_sessions/practice_log.dart';
 import '../practice_sessions/session_graphs.dart' show sessionTime;
 import '../practice_sessions/session_repository.dart';
@@ -33,7 +37,23 @@ class HomeScreen extends StatefulWidget {
     this.loadPracticeLog,
     this.onRoutine,
     this.routineLog,
+    this.routineSettings,
+    this.listenBackLog,
+    this.goal,
+    this.showResonance = true,
+    this.comparePlayer,
   });
+
+  /// The routine's length and steps, and whether to suggest listening back.
+  final RoutineSettingsStore? routineSettings;
+
+  /// The week the listen-back suggestion was last answered.
+  final ListenBackLog? listenBackLog;
+
+  /// For Listen side by side.
+  final RangeValues? goal;
+  final bool showResonance;
+  final ComparePlayerFactory? comparePlayer;
 
   /// Opens the guided daily routine.
   final VoidCallback? onRoutine;
@@ -77,12 +97,26 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Every known practice recording: saved sessions plus the log, de-duplicated.
   List<PracticeRecord> practiced = const [];
   bool loading = true, failed = false, routineDone = false;
+  RoutineSettings routine = const RoutineSettings();
+
+  /// This week's listen-back suggestion, if there is one to make.
+  ListenBack? listenBack;
+  List<SessionEntry> sessions = const [];
+  SessionRepository? repo;
   DateTime get now => (widget.now ?? DateTime.now)();
+  ListenBackLog get listenBackLog => widget.listenBackLog ?? ListenBackLog();
 
   @override
   void initState() {
     super.initState();
+    RoutineSettingsStore.saved.addListener(refresh);
     refresh();
+  }
+
+  @override
+  void dispose() {
+    RoutineSettingsStore.saved.removeListener(refresh);
+    super.dispose();
   }
 
   @override
@@ -102,10 +136,22 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> refresh() async {
     final logged = await _log();
     final done = await (widget.routineLog ?? RoutineLog()).doneOn(now);
-    if (mounted && done != routineDone) setState(() => routineDone = done);
+    final settings = await (widget.routineSettings ?? RoutineSettingsStore())
+        .load();
+    if (mounted) {
+      setState(() {
+        routineDone = done;
+        routine = settings;
+      });
+    }
     try {
-      final repo = widget.repository ?? await SessionRepository.local();
+      final repo = this.repo ??=
+          widget.repository ?? await SessionRepository.local();
       final list = await repo.list();
+      final suggestion =
+          settings.listenBack && !await listenBackLog.answered(now)
+          ? ListenBack.find(list, now)
+          : null;
       final byId = {
         for (final e in logged) e.id: e,
         // Imported files aren't practice done in the app: no streak credit.
@@ -119,6 +165,8 @@ class _HomeScreenState extends State<HomeScreen> {
       };
       if (mounted) {
         setState(() {
+          sessions = list;
+          listenBack = suggestion;
           practiced = byId.values.toList();
           recent = list
               .where((e) => e.saved && e.session?.summary != null)
@@ -214,13 +262,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   title: routineDone
                       ? 'Daily routine • done today'
                       : 'Daily routine',
-                  description:
-                      'About 8 minutes: warm-up, pitch glides, resonance and a recorded reading',
+                  description: routine.description,
                   icon: routineDone
                       ? Icons.task_alt_rounded
                       : Icons.self_improvement_rounded,
                   accent: FeatureColors.growth(context),
                   onPressed: widget.onRoutine,
+                ),
+              ],
+              if (listenBack case final pair?) ...[
+                const SizedBox(height: LabSpace.md),
+                _ListenBackCard(
+                  pair: pair,
+                  now: now,
+                  onListen: () => openListenBack(pair),
+                  onLater: answerListenBack,
                 ),
               ],
               const SizedBox(height: LabSpace.lg),
@@ -295,6 +351,33 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Hides the suggestion for the rest of the week.
+  void answerListenBack() {
+    setState(() => listenBack = null);
+    unawaited(listenBackLog.markAnswered(now));
+  }
+
+  void openListenBack(ListenBack pair) {
+    final repo = this.repo;
+    if (repo == null) return;
+    answerListenBack();
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => CompareScreen(
+            sessions: comparableSessions(sessions),
+            directoryOf: (e) => repo.directory(e.id, saved: true).path,
+            initialFirst: pair.earlier.id,
+            initialSecond: pair.recent.id,
+            goal: widget.goal,
+            showResonance: widget.showResonance,
+            playerFactory: widget.comparePlayer,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget recentSession(BuildContext context) {
     final theme = Theme.of(context);
     if (loading || failed || recent == null) {
@@ -338,6 +421,75 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Once a week: hear a recent session next to one from a month earlier.
+class _ListenBackCard extends StatelessWidget {
+  const _ListenBackCard({
+    required this.pair,
+    required this.now,
+    required this.onListen,
+    required this.onLater,
+  });
+  final ListenBack pair;
+  final DateTime now;
+  final VoidCallback onListen, onLater;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final recent = pair.recent.session!, earlier = pair.earlier.session!;
+    final weeks = pair.weeksApart;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.hearing_rounded,
+                  color: FeatureColors.growth(context),
+                ),
+                const SizedBox(width: LabSpace.md),
+                Expanded(
+                  child: Text(
+                    'Listen back',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: LabSpace.sm),
+            Text(
+              'Hear “${recent.name}” from ${_relativeDay(recent.created.toLocal(), now)} next to “${earlier.name}”, about $weeks ${weeks == 1 ? 'week' : 'weeks'} earlier. A change can be easier to hear than to read.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: LabSpace.md),
+            Wrap(
+              spacing: LabSpace.sm,
+              runSpacing: LabSpace.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: onListen,
+                  icon: const Icon(Icons.headphones_rounded),
+                  label: const Text('Listen side by side'),
+                ),
+                TextButton(onPressed: onLater, child: const Text('Not now')),
+              ],
+            ),
+            const SizedBox(height: LabSpace.xs),
+            Text(
+              'Suggested once a week. Turn it off in Settings › Practice › Daily routine.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

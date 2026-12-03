@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
 import '../../core/models/voice_preferences.dart';
+import '../guided_vowels/guided_vowel_panel.dart';
 import '../live_analysis/analysis_charts.dart';
 import '../live_analysis/formant_history_chart.dart';
 import '../live_analysis/live_analysis_controller.dart';
@@ -12,12 +13,16 @@ import '../live_analysis/live_scroll_clock.dart' show ChartStyle;
 import '../live_analysis/microphone_control.dart';
 import '../live_analysis/resonance_meter.dart';
 import '../live_analysis/resonance_notice.dart';
+import '../pitch_match/pitch_match_panel.dart';
+import '../pitch_match/tone_player.dart';
 import '../practice_sessions/practice_log.dart';
 import '../practice_sessions/session_models.dart' show PitchDistribution;
 import 'daily_routine.dart';
+import 'routine_settings_screen.dart';
 
-/// How the routine ended: closed, or on to record the reading.
-enum RoutineExit { closed, read }
+/// How the routine ended: closed early, finished, or on to record the
+/// reading.
+enum RoutineExit { closed, finished, read }
 
 /// The guided daily routine, one timed step at a time. The microphone is
 /// only on when you press Start; each step's timer runs while it listens.
@@ -30,8 +35,18 @@ class DailyRoutineScreen extends StatefulWidget {
     this.practiceLog,
     this.routineLog,
     this.now,
+    this.settings = const RoutineSettings(),
+    this.settingsStore,
+    this.tonePlayer,
   });
   final LiveAnalysisController controller;
+
+  /// Length and steps; changed here with Adjust routine.
+  final RoutineSettings settings;
+  final RoutineSettingsStore? settingsStore;
+
+  /// For tests; the pitch-match step plays tones with it.
+  final TonePlayer? tonePlayer;
   final VoicePreferences preferences;
   final Future<void> Function(VoicePreferences)? onPreferencesChanged;
   final PracticeLog? practiceLog;
@@ -54,8 +69,11 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
       )
       ? RangeValues(widget.preferences.lower!, widget.preferences.upper!)
       : null;
-  late final steps = DailyRoutine.steps(widget.preferences.goal, range);
-  late final List<Duration> elapsed = [for (final _ in steps) Duration.zero];
+  late RoutineSettings settings = widget.settings;
+  late List<RoutineStep> steps = _steps();
+
+  /// Time spent on each step, kept if the routine is adjusted midway.
+  final elapsed = <RoutinePart, Duration>{};
   late VoicePreferences preferences = widget.preferences;
   late final DateTime started = _now();
   int index = 0;
@@ -71,6 +89,10 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
   DateTime _now() => (widget.now ?? DateTime.now)();
   RoutineStep get step => steps[index];
   bool get last => index == steps.length - 1;
+  Duration get stepElapsed => elapsed[step.part] ?? Duration.zero;
+
+  List<RoutineStep> _steps() =>
+      DailyRoutine.steps(widget.preferences.goal, range, settings: settings);
 
   @override
   void initState() {
@@ -99,7 +121,7 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
     if (!controller.active || step.view == RoutineView.reading) return;
     const dt = Duration(milliseconds: 250);
     setState(() {
-      elapsed[index] += dt;
+      elapsed[step.part] = stepElapsed + dt;
       practised += dt;
     });
   }
@@ -148,6 +170,32 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
     if (mounted) Navigator.of(context).pop(exit);
   }
 
+  /// Opens Adjust routine; the current step stays if it's still on. The
+  /// microphone (and so the step's timer) stops while you adjust.
+  Future<void> adjust() async {
+    await controller.stop();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RoutineSettingsScreen(
+          initial: settings,
+          store: widget.settingsStore,
+          onChanged: (value) {
+            if (!mounted) return;
+            final current = step.part;
+            setState(() {
+              settings = value;
+              steps = _steps();
+              final same = steps.indexWhere((s) => s.part == current);
+              index = same >= 0 ? same : index.clamp(0, steps.length - 1);
+              if (same < 0) voiced = inRange = Duration.zero;
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   void chooseResonanceMeter(bool keep) {
     setState(() => preferences = preferences.withResonanceMeter(keep));
     unawaited(widget.onPreferencesChanged?.call(preferences));
@@ -163,7 +211,7 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context), scheme = theme.colorScheme;
     final total = Duration(seconds: step.seconds);
-    final done = elapsed[index] >= total;
+    final done = stepElapsed >= total;
     final reading = step.view == RoutineView.reading;
     return Scaffold(
       appBar: AppBar(
@@ -173,6 +221,13 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.of(context).pop(RoutineExit.closed),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Adjust routine',
+            icon: const Icon(Icons.tune_rounded),
+            onPressed: adjust,
+          ),
+        ],
       ),
       bottomNavigationBar: reading
           ? null
@@ -188,7 +243,18 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
                         label: const Text('Back'),
                       ),
                     const Spacer(),
-                    done
+                    last
+                        ? (done
+                              ? FilledButton.icon(
+                                  onPressed: () => finish(RoutineExit.finished),
+                                  icon: const Icon(Icons.check_rounded),
+                                  label: const Text('Finish'),
+                                )
+                              : OutlinedButton(
+                                  onPressed: () => finish(RoutineExit.finished),
+                                  child: const Text('Finish'),
+                                ))
+                        : done
                         ? FilledButton.icon(
                             onPressed: () => go(index + 1),
                             icon: const Icon(Icons.arrow_forward_rounded),
@@ -238,7 +304,7 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
                   ),
                   const SizedBox(height: LabSpace.lg),
                   Text(
-                    'Step ${index + 1} of ${steps.length} · about ${(step.seconds / 60).toStringAsFixed(step.seconds % 60 == 0 ? 0 : 1)} min',
+                    'Step ${index + 1} of ${steps.length} · about ${routineDuration(step.seconds)}',
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: LabSpace.xs),
@@ -257,13 +323,13 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
                         Semantics(
                           label: done
                               ? 'Step time done'
-                              : '${clock(total - elapsed[index])} left',
+                              : '${clock(total - stepElapsed)} left',
                           excludeSemantics: true,
                           child: _StepClock(
                             fraction:
-                                elapsed[index].inMilliseconds /
+                                stepElapsed.inMilliseconds /
                                 total.inMilliseconds,
-                            text: done ? 'Done' : clock(total - elapsed[index]),
+                            text: done ? 'Done' : clock(total - stepElapsed),
                             done: done,
                           ),
                         ),
@@ -319,60 +385,76 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LabCard(
-          child: LayoutBuilder(
-            builder: (context, constraints) => switch (step.view) {
-              RoutineView.resonance => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (showMeter) ...[
-                    if (!preferences.resonanceNoticeSeen) ...[
-                      ResonanceNotice(onChoice: chooseResonanceMeter),
-                      const SizedBox(height: LabSpace.md),
-                    ],
-                    LiveResonanceMeter(
-                      source: controller,
-                      goal: preferences.goal,
-                    ),
-                    const SizedBox(height: LabSpace.lg),
-                  ],
-                  FormantHistoryChart(
-                    controller: controller,
-                    height: ChartStyle.height(constraints.maxWidth) * .8,
-                  ),
-                  const SizedBox(height: LabSpace.sm),
-                  Text(
-                    'F1 / F2 / F3 • estimated frequency over time',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
-              _ => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AnalysisChart(
-                    controller: controller,
-                    goal: range,
-                    showPitchBands: preferences.showPitchBands,
-                    gridStep: ChartStyle.compactGridStep,
-                    height: ChartStyle.height(constraints.maxWidth),
-                  ),
-                  if (step.view == RoutineView.target) ...[
-                    const SizedBox(height: LabSpace.sm),
-                    // Counted by [_frame], which listens first.
-                    ListenableBuilder(
-                      listenable: controller,
-                      builder: (context, _) => Text(
-                        _targetText(),
-                        style: theme.textTheme.bodyMedium,
+        if (step.view == RoutineView.pitchMatch)
+          // Its own card, with the note picker and Play tone.
+          PitchMatchPanel(
+            controller: controller,
+            goal: range,
+            tonePlayer: widget.tonePlayer,
+          )
+        else if (step.view == RoutineView.vowels)
+          LabCard(
+            child: ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) =>
+                  GuidedVowelPanel(frame: controller.current),
+            ),
+          )
+        else
+          LabCard(
+            child: LayoutBuilder(
+              builder: (context, constraints) => switch (step.view) {
+                RoutineView.resonance => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (showMeter) ...[
+                      if (!preferences.resonanceNoticeSeen) ...[
+                        ResonanceNotice(onChoice: chooseResonanceMeter),
+                        const SizedBox(height: LabSpace.md),
+                      ],
+                      LiveResonanceMeter(
+                        source: controller,
+                        goal: preferences.goal,
                       ),
+                      const SizedBox(height: LabSpace.lg),
+                    ],
+                    FormantHistoryChart(
+                      controller: controller,
+                      height: ChartStyle.height(constraints.maxWidth) * .8,
+                    ),
+                    const SizedBox(height: LabSpace.sm),
+                    Text(
+                      'F1 / F2 / F3 • estimated frequency over time',
+                      style: theme.textTheme.bodySmall,
                     ),
                   ],
-                ],
-              ),
-            },
+                ),
+                _ => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AnalysisChart(
+                      controller: controller,
+                      goal: range,
+                      showPitchBands: preferences.showPitchBands,
+                      gridStep: ChartStyle.compactGridStep,
+                      height: ChartStyle.height(constraints.maxWidth),
+                    ),
+                    if (step.view == RoutineView.target) ...[
+                      const SizedBox(height: LabSpace.sm),
+                      // Counted by [_frame], which listens first.
+                      ListenableBuilder(
+                        listenable: controller,
+                        builder: (context, _) => Text(
+                          _targetText(),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              },
+            ),
           ),
-        ),
         const SizedBox(height: LabSpace.md),
         MicrophoneControl(
           controller: controller,
@@ -430,7 +512,7 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
                 label: const Text('Record the reading'),
               ),
               TextButton(
-                onPressed: () => finish(RoutineExit.closed),
+                onPressed: () => finish(RoutineExit.finished),
                 child: const Text('Finish without recording'),
               ),
               TextButton(
