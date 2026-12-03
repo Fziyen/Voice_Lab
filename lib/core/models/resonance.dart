@@ -24,6 +24,10 @@ typedef ResonanceFrame = ({List<double>? formants, double? f0});
 ///   is found. This only picks the vowel; the shift itself is always the
 ///   measured difference.
 abstract final class Resonance {
+  /// This meter's version, stored with each session's reading so readings
+  /// from an earlier meter are worked out again rather than mixed in.
+  static const version = 3;
+
   /// Average adult (men and women) F1/F2/F3 in Hz per vowel, Hillenbrand et
   /// al. (1995) steady-state measurements, geometric mean.
   static const templates = <String, List<double>>{

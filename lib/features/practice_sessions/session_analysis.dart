@@ -10,7 +10,6 @@ import 'package:voice_vault/voice_vault.dart';
 import '../../core/models/analysis_frame.dart';
 import '../../core/security/recording_vault.dart';
 import '../../core/security/sealed_storage.dart';
-import '../live_analysis/intonation.dart';
 import 'session_models.dart';
 
 const acousticRowBytes = 2128;
@@ -430,28 +429,70 @@ ReplayWindow _readWindow(
 
 int firstWaveTime(int start) => start ~/ waveCellUs * waveCellUs;
 
-/// Intonation for a session analysed before it was measured, from its stored
-/// frames (no re-analysis): the same frames and rule as a fresh summary.
-/// Null when the session has no stored analysis.
-Future<Map<String, Object>?> intonationFromAcoustics(String path) {
+/// Summary values that a session analysed by an earlier version may lack or
+/// have measured differently: its intonation, and its resonance reading
+/// with the current meter ([Resonance.version]). Worked out from the stored
+/// frames, without re-analysing the audio, through the same
+/// [PitchDistribution] a fresh analysis uses. Null when the session has no
+/// stored analysis.
+Future<Map<String, Object?>?> summaryFromAcoustics(String path) {
   final key = RecordingVault.key;
   return Isolate.run(() {
     final file = File('$path/acoustics.bin');
     if (!file.existsSync()) return null;
     final stored = StoredFile.open(file.path, key);
     try {
-      final frames = <(int, double?)>[];
-      for (
-        var at = 0;
-        at + acousticRowBytes <= stored.length;
-        at += acousticRowBytes
-      ) {
-        final f = decodeAcoustic(stored.read(at, acousticRowBytes));
-        frames.add((f.timestampUs, PitchDistribution.clearPitch(f)));
+      if (stored.length % acousticRowBytes != 0) {
+        throw const FormatException('Truncated acoustic sidecar');
       }
-      return {'intonation': ?Intonation.measureFrames(frames)?.toJson()};
+      final distribution = PitchDistribution(const PitchCategories());
+      const block = 240; // rows per read, about 0.5 MB
+      for (var at = 0; at < stored.length; at += block * acousticRowBytes) {
+        final bytes = stored.read(at, block * acousticRowBytes);
+        final d = ByteData.sublistView(bytes);
+        for (var o = 0; o + acousticRowBytes <= bytes.length;) {
+          final (frame, start, end) = _acousticHeader(d, o);
+          distribution.add(frame, start, end);
+          o += acousticRowBytes;
+        }
+      }
+      final summary = distribution.summary(0);
+      return {
+        'intonation': summary['intonation'],
+        'resonance_shift': summary['resonance_shift'],
+        'resonance_frames': summary['resonance_frames'],
+        'resonance_meter': summary['resonance_meter'],
+      };
     } finally {
       stored.close();
     }
   });
+}
+
+/// One stored row's frame without its spectrum, plus its start and end.
+(AnalysisFrame, int, int) _acousticHeader(ByteData d, int o) {
+  const le = Endian.little;
+  final rate = d.getInt32(o + 60, le), fft = d.getInt32(o + 72, le);
+  if (rate != 10000 || fft != 1024) {
+    throw const FormatException('Unsupported or corrupt acoustic data');
+  }
+  final hz = d.getFloat32(o + 32, le);
+  final formants = [
+    for (var i = 0; i < 3; i++) d.getFloat32(o + 40 + i * 4, le),
+  ];
+  final frame = AnalysisFrame(
+    timestampUs: d.getInt64(o, le),
+    sampleRate: d.getInt32(o + 56, le),
+    analysisRate: rate,
+    frameSize: d.getInt32(o + 64, le),
+    hopSize: d.getInt32(o + 68, le),
+    fftSize: fft,
+    flags: d.getUint32(o + 24, le),
+    rmsDb: d.getFloat32(o + 28, le),
+    f0: hz.isFinite && hz > 0 ? hz : null,
+    periodicity: d.getFloat32(o + 36, le),
+    formants: formants.every((v) => v.isFinite && v > 0) ? formants : null,
+    spectrumDb: const [],
+  );
+  return (frame, d.getInt64(o + 8, le), d.getInt64(o + 16, le));
 }

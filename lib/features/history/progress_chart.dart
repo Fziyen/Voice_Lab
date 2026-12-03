@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
+import '../../core/models/resonance.dart';
 import '../live_analysis/intonation.dart';
 import '../live_analysis/pitch_bands.dart';
 import '../practice_sessions/session_graphs.dart' show sessionTime;
@@ -17,6 +18,7 @@ class ProgressPoint {
     required this.durationUs,
     required this.name,
     this.intonation,
+    this.resonance,
   });
   final DateTime created;
   final double median;
@@ -27,6 +29,11 @@ class ProgressPoint {
   /// Null for sessions analysed before intonation was measured, or with too
   /// little speech.
   final IntonationStats? intonation;
+
+  /// The session's resonance reading (vowel-normalised shift) from the
+  /// current meter; null without one, or until an older session's reading
+  /// has been worked out again.
+  final double? resonance;
 
   static double? _hz(Object? v) {
     if (v is! num) return null;
@@ -53,11 +60,23 @@ class ProgressPoint {
           durationUs: s.durationUs,
           name: s.name,
           intonation: IntonationStats.fromJson(summary['intonation']),
+          resonance: resonanceOf(summary),
         ),
       );
     }
     points.sort((a, b) => a.created.compareTo(b.created));
     return points;
+  }
+
+  /// A summary's resonance reading, only when the current meter made it.
+  static double? resonanceOf(Map<String, dynamic>? summary) {
+    final v = summary?['resonance_shift'];
+    if (summary?['resonance_meter'] != Resonance.version ||
+        v is! num ||
+        !v.isFinite) {
+      return null;
+    }
+    return v.toDouble();
   }
 }
 
@@ -71,14 +90,22 @@ String _date(DateTime d) {
 }
 
 class ProgressOverview extends StatefulWidget {
-  const ProgressOverview({super.key, required this.points, this.goal});
+  const ProgressOverview({
+    super.key,
+    required this.points,
+    this.goal,
+    this.showResonance = true,
+  });
   final List<ProgressPoint> points;
   final RangeValues? goal;
+
+  /// The Resonance trend; off when hidden in Settings.
+  final bool showResonance;
   @override
   State<ProgressOverview> createState() => _ProgressOverviewState();
 }
 
-enum _Metric { pitch, intonation }
+enum _Metric { pitch, intonation, resonance }
 
 class _ProgressOverviewState extends State<ProgressOverview> {
   int? selected;
@@ -89,18 +116,33 @@ class _ProgressOverviewState extends State<ProgressOverview> {
   void didUpdateWidget(covariant ProgressOverview oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.points.length != widget.points.length) selected = null;
+    if (!widget.showResonance && metric == _Metric.resonance) {
+      metric = _Metric.pitch;
+      selected = null;
+    }
   }
 
   @override
-  Widget build(BuildContext context) =>
-      metric == _Metric.pitch ? _pitch(context) : _intonation(context);
+  Widget build(BuildContext context) => switch (metric) {
+    _Metric.pitch => _pitch(context),
+    _Metric.intonation => _intonation(context),
+    _Metric.resonance => _resonance(context),
+  };
 
   Widget _switcher() => Align(
     alignment: Alignment.centerLeft,
     child: SegmentedButton<_Metric>(
-      segments: const [
-        ButtonSegment(value: _Metric.pitch, label: Text('Pitch')),
-        ButtonSegment(value: _Metric.intonation, label: Text('Intonation')),
+      segments: [
+        const ButtonSegment(value: _Metric.pitch, label: Text('Pitch')),
+        const ButtonSegment(
+          value: _Metric.intonation,
+          label: Text('Intonation'),
+        ),
+        if (widget.showResonance)
+          const ButtonSegment(
+            value: _Metric.resonance,
+            label: Text('Resonance'),
+          ),
       ],
       selected: {metric},
       showSelectedIcon: false,
@@ -112,22 +154,122 @@ class _ProgressOverviewState extends State<ProgressOverview> {
   );
 
   Widget _intonation(BuildContext context) {
-    final theme = Theme.of(context), scheme = theme.colorScheme;
     final all = [
       for (final p in widget.points)
         if (p.intonation != null) p,
     ];
-    final shown = all.length > maxPoints
-        ? all.sublist(all.length - maxPoints)
-        : all;
     final latest = all.isEmpty ? null : all.last.intonation!;
     final change = all.length >= 2
         ? latest!.rangeSemitones - all.first.intonation!.rangeSemitones
         : null;
+    String st(double v) => v.toStringAsFixed(1);
+    return _valueTrend(
+      context,
+      all: all,
+      value: (p) => p.intonation!.rangeSemitones,
+      stats: [
+        _Stat(
+          label: 'Latest range',
+          value: latest == null ? '—' : '${st(latest.rangeSemitones)} st',
+        ),
+        _Stat(
+          label: 'Latest movement',
+          value: latest == null ? '—' : '${st(latest.movement)} st/s',
+        ),
+        _Stat(
+          label: 'Range since first',
+          value: change == null
+              ? '—'
+              : '${change >= 0 ? '+' : '−'}${st(change.abs())} st',
+        ),
+      ],
+      title: 'Pitch range per session',
+      caption:
+          'Spread of your pitch in semitones (st), whatever its level. Compare sessions reading the same text.',
+      emptyNone:
+          'Save a session with a few seconds of speech to start your intonation trend.',
+      emptyOne: 'Save one more session with speech to see a trend.',
+      semantics: (shown) =>
+          'Pitch range trend, ${shown.length} sessions, from ${st(shown.first.intonation!.rangeSemitones)} to ${st(shown.last.intonation!.rangeSemitones)} semitones',
+      detail: (p) =>
+          '${p.name} • ${_date(p.created)} • range ${st(p.intonation!.rangeSemitones)} st'
+          ' • movement ${st(p.intonation!.movement)} st/s • ${sessionTime(p.durationUs)}',
+      axis: (v) => '${v.toStringAsFixed(0)} st',
+    );
+  }
+
+  Widget _resonance(BuildContext context) {
+    final all = [
+      for (final p in widget.points)
+        if (p.resonance != null) p,
+    ];
+    int score(ProgressPoint p) => Resonance.score(p.resonance!).round();
+    final change = all.length >= 2 ? score(all.last) - score(all.first) : null;
+    return _valueTrend(
+      context,
+      all: all,
+      value: (p) => Resonance.score(p.resonance!),
+      stats: [
+        _Stat(
+          label: 'Latest reading',
+          value: all.isEmpty ? '—' : '${score(all.last)} / 100',
+        ),
+        _Stat(
+          label: 'Latest sound',
+          value: all.isEmpty ? '—' : Resonance.word(all.last.resonance!),
+        ),
+        _Stat(
+          label: 'Since first reading',
+          value: change == null
+              ? '—'
+              : '${change >= 0 ? '+' : '−'}${change.abs()}',
+        ),
+      ],
+      title: 'Resonance per session',
+      caption:
+          '0 = darker, 100 = brighter. An estimate: compare sessions recorded the same way, ideally reading the same text.',
+      emptyNone:
+          'Save a session with some clear vowels to start your resonance trend.',
+      emptyOne: 'Save one more session with clear vowels to see a trend.',
+      semantics: (shown) =>
+          'Resonance trend, ${shown.length} sessions, from ${score(shown.first)} to ${score(shown.last)} out of 100',
+      detail: (p) =>
+          '${p.name} • ${_date(p.created)} • ${score(p)} / 100, ${Resonance.word(p.resonance!).toLowerCase()}'
+          ' • ${sessionTime(p.durationUs)}',
+      axis: (v) => v.toStringAsFixed(0),
+      top: 100,
+      step: 25,
+      marks: [
+        (Resonance.score(Resonance.typicalMasculine), 'Typical masculine'),
+        (Resonance.score(Resonance.typicalFeminine), 'Typical feminine'),
+      ],
+    );
+  }
+
+  /// One value per session: stats, a trend line and the tapped session.
+  Widget _valueTrend(
+    BuildContext context, {
+    required List<ProgressPoint> all,
+    required double Function(ProgressPoint) value,
+    required List<Widget> stats,
+    required String title,
+    required String caption,
+    required String emptyNone,
+    required String emptyOne,
+    required String Function(List<ProgressPoint> shown) semantics,
+    required String Function(ProgressPoint) detail,
+    required String Function(double) axis,
+    double? top,
+    double? step,
+    List<(double, String)> marks = const [],
+  }) {
+    final theme = Theme.of(context), scheme = theme.colorScheme;
+    final shown = all.length > maxPoints
+        ? all.sublist(all.length - maxPoints)
+        : all;
     final pick = selected == null || selected! >= shown.length
         ? null
         : shown[selected!];
-    String st(double v) => v.toStringAsFixed(1);
     return LabCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,62 +282,39 @@ class _ProgressOverviewState extends State<ProgressOverview> {
           const SizedBox(height: LabSpace.md),
           _switcher(),
           const SizedBox(height: LabSpace.lg),
-          Wrap(
-            spacing: LabSpace.md,
-            runSpacing: LabSpace.md,
-            children: [
-              _Stat(
-                label: 'Latest range',
-                value: latest == null ? '—' : '${st(latest.rangeSemitones)} st',
-              ),
-              _Stat(
-                label: 'Latest movement',
-                value: latest == null ? '—' : '${st(latest.movement)} st/s',
-              ),
-              _Stat(
-                label: 'Range since first',
-                value: change == null
-                    ? '—'
-                    : '${change >= 0 ? '+' : '−'}${st(change.abs())} st',
-              ),
-            ],
-          ),
+          Wrap(spacing: LabSpace.md, runSpacing: LabSpace.md, children: stats),
           const SizedBox(height: LabSpace.xl),
-          Text('Pitch range per session', style: theme.textTheme.titleSmall),
-          Text(
-            'Spread of your pitch in semitones (st), whatever its level. Compare sessions reading the same text.',
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(title, style: theme.textTheme.titleSmall),
+          Text(caption, style: theme.textTheme.bodySmall),
           const SizedBox(height: LabSpace.md),
           if (shown.length < 2)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: LabSpace.xl),
               child: Text(
-                shown.isEmpty
-                    ? 'Save a session with a few seconds of speech to start your intonation trend.'
-                    : 'Save one more session with speech to see a trend.',
+                shown.isEmpty ? emptyNone : emptyOne,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
             )
           else
             Semantics(
-              label:
-                  'Pitch range trend, ${shown.length} sessions, from ${st(shown.first.intonation!.rangeSemitones)} to ${st(shown.last.intonation!.rangeSemitones)} semitones',
+              label: semantics(shown),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final size = Size(constraints.maxWidth, 200);
                   final painter = _ValueTrendPainter(
                     dates: [for (final p in shown) p.created],
-                    values: [
-                      for (final p in shown) p.intonation!.rangeSemitones,
-                    ],
+                    values: [for (final p in shown) value(p)],
                     selected: selected,
                     line: scheme.primary,
                     grid: scheme.outlineVariant,
                     label: scheme.onSurfaceVariant,
                     surface: scheme.surface,
                     textStyle: theme.textTheme.labelSmall!,
+                    axis: axis,
+                    fixedTop: top,
+                    fixedStep: step,
+                    marks: marks,
                   );
                   return GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -218,8 +337,7 @@ class _ProgressOverviewState extends State<ProgressOverview> {
               child: Padding(
                 padding: const EdgeInsets.all(LabSpace.md),
                 child: Text(
-                  '${pick.name} • ${_date(pick.created)} • range ${st(pick.intonation!.rangeSemitones)} st'
-                  ' • movement ${st(pick.intonation!.movement)} st/s • ${sessionTime(pick.durationUs)}',
+                  detail(pick),
                   style: theme.textTheme.bodySmall!.copyWith(
                     color: scheme.onSurface,
                   ),
@@ -538,7 +656,9 @@ class _TrendPainter extends CustomPainter {
       old.line != line;
 }
 
-/// One value per session (semitones), with dates along the bottom.
+/// One value per session, with dates along the bottom. The scale starts at
+/// zero and either fits the values ([fixedTop] null: whole 2-unit steps
+/// with headroom) or is fixed; [marks] are dashed reference lines.
 class _ValueTrendPainter extends CustomPainter {
   _ValueTrendPainter({
     required this.dates,
@@ -549,12 +669,19 @@ class _ValueTrendPainter extends CustomPainter {
     required this.label,
     required this.surface,
     required this.textStyle,
+    required this.axis,
+    this.fixedTop,
+    this.fixedStep,
+    this.marks = const [],
   });
   final List<DateTime> dates;
   final List<double> values;
   final int? selected;
   final Color line, grid, label, surface;
   final TextStyle textStyle;
+  final String Function(double) axis;
+  final double? fixedTop, fixedStep;
+  final List<(double, String)> marks;
   static const left = 40.0, bottom = 22.0, top = 8.0, right = 8.0;
 
   double _x(int i, Size size) {
@@ -573,9 +700,9 @@ class _ValueTrendPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final top0 = values.reduce(math.max);
-    // Headroom above the highest dot, in whole 2-semitone steps.
-    final hi = math.max(4.0, (top0 * 1.12 / 2).ceil() * 2.0);
-    final step = hi > 12 ? 4.0 : 2.0;
+    // Headroom above the highest dot, in whole 2-unit steps.
+    final hi = fixedTop ?? math.max(4.0, (top0 * 1.12 / 2).ceil() * 2.0);
+    final step = fixedStep ?? (hi > 12 ? 4.0 : 2.0);
     final h = size.height - top - bottom;
     double y(double v) => top + h * (1 - v / hi);
     TextPainter text(String s) => TextPainter(
@@ -594,8 +721,26 @@ class _ValueTrendPainter extends CustomPainter {
         Offset(size.width - right, y(v)),
         gridPaint,
       );
-      final t = text('${v.toStringAsFixed(0)} st');
+      final t = text(axis(v));
       t.paint(canvas, Offset(left - t.width - 6, y(v) - t.height / 2));
+    }
+    final markPaint = Paint()
+      ..color = label.withValues(alpha: .55)
+      ..strokeWidth = 1;
+    for (final (value, name) in marks) {
+      final my = y(value);
+      for (var x = left; x < size.width - right; x += 8) {
+        canvas.drawLine(
+          Offset(x, my),
+          Offset(math.min(x + 4, size.width - right), my),
+          markPaint,
+        );
+      }
+      final t = text(name);
+      t.paint(
+        canvas,
+        Offset(size.width - right - t.width - 2, my - t.height - 1),
+      );
     }
     final path = Path();
     for (var i = 0; i < values.length; i++) {
@@ -637,5 +782,8 @@ class _ValueTrendPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ValueTrendPainter old) =>
-      old.values != values || old.selected != selected || old.line != line;
+      old.values != values ||
+      old.selected != selected ||
+      old.line != line ||
+      old.fixedTop != fixedTop;
 }

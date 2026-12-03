@@ -41,6 +41,7 @@ class VoicePreferences {
     this.showSpectrogram = true,
     this.showResonanceMeter = true,
     this.resonanceNoticeSeen = false,
+    this.showResonanceTrend = true,
     this.practiceGoals = const [],
     this.audioConsentVersion = 0,
     this.audioConsentAcceptedAt,
@@ -68,6 +69,9 @@ class VoicePreferences {
   /// Whether the first-time note about the resonance meter (an estimate, and
   /// where to switch it off) has been answered.
   final bool resonanceNoticeSeen;
+
+  /// The resonance trend (and resonance in the comparison) in History.
+  final bool showResonanceTrend;
   final VoiceGoal goal;
   final List<PracticeGoal> practiceGoals;
   final int audioConsentVersion;
@@ -76,75 +80,58 @@ class VoicePreferences {
       audioConsentVersion == localAudioAgreementVersion &&
       audioConsentAcceptedAt != null;
 
-  VoicePreferences withAudioConsent(DateTime acceptedAt) => VoicePreferences(
-    onboardingComplete: onboardingComplete,
-    goal: goal,
+  /// A copy with the given fields changed; everything else is kept.
+  VoicePreferences copyWith({
+    bool? onboardingComplete,
+    VoiceGoal? goal,
+    bool? showFormants,
+    bool? showPitchBands,
+    AppAppearance? appearance,
+    bool? showSpectrogram,
+    bool? showResonanceMeter,
+    bool? resonanceNoticeSeen,
+    bool? showResonanceTrend,
+    List<PracticeGoal>? practiceGoals,
+    int? audioConsentVersion,
+    DateTime? audioConsentAcceptedAt,
+    int? pitchGridStep,
+  }) => VoicePreferences(
+    onboardingComplete: onboardingComplete ?? this.onboardingComplete,
+    goal: goal ?? this.goal,
     lower: lower,
     upper: upper,
-    showFormants: showFormants,
-    showPitchBands: showPitchBands,
-    appearance: appearance,
-    showSpectrogram: showSpectrogram,
-    showResonanceMeter: showResonanceMeter,
-    resonanceNoticeSeen: resonanceNoticeSeen,
-    practiceGoals: practiceGoals,
+    showFormants: showFormants ?? this.showFormants,
+    showPitchBands: showPitchBands ?? this.showPitchBands,
+    appearance: appearance ?? this.appearance,
+    showSpectrogram: showSpectrogram ?? this.showSpectrogram,
+    showResonanceMeter: showResonanceMeter ?? this.showResonanceMeter,
+    resonanceNoticeSeen: resonanceNoticeSeen ?? this.resonanceNoticeSeen,
+    showResonanceTrend: showResonanceTrend ?? this.showResonanceTrend,
+    practiceGoals: practiceGoals ?? this.practiceGoals,
+    audioConsentVersion: audioConsentVersion ?? this.audioConsentVersion,
+    audioConsentAcceptedAt:
+        audioConsentAcceptedAt ?? this.audioConsentAcceptedAt,
+    pitchGridStep: pitchGridStep ?? this.pitchGridStep,
+  );
+
+  VoicePreferences withAudioConsent(DateTime acceptedAt) => copyWith(
     audioConsentVersion: localAudioAgreementVersion,
     audioConsentAcceptedAt: acceptedAt.toUtc(),
-    pitchGridStep: pitchGridStep,
   );
 
   VoicePreferences withGoals(List<PracticeGoal> goals, {bool? complete}) =>
-      VoicePreferences(
-        onboardingComplete: complete ?? onboardingComplete,
-        goal: goal,
-        lower: lower,
-        upper: upper,
-        showFormants: showFormants,
-        showPitchBands: showPitchBands,
-        appearance: appearance,
-        showSpectrogram: showSpectrogram,
-        showResonanceMeter: showResonanceMeter,
-        resonanceNoticeSeen: resonanceNoticeSeen,
+      copyWith(
+        onboardingComplete: complete,
         practiceGoals: List.unmodifiable(goals),
-        audioConsentVersion: audioConsentVersion,
-        audioConsentAcceptedAt: audioConsentAcceptedAt,
-        pitchGridStep: pitchGridStep,
       );
 
-  VoicePreferences withGridStep(int step) => VoicePreferences(
-    onboardingComplete: onboardingComplete,
-    goal: goal,
-    lower: lower,
-    upper: upper,
-    showFormants: showFormants,
-    showPitchBands: showPitchBands,
-    appearance: appearance,
-    showSpectrogram: showSpectrogram,
-    showResonanceMeter: showResonanceMeter,
-    resonanceNoticeSeen: resonanceNoticeSeen,
-    practiceGoals: practiceGoals,
-    audioConsentVersion: audioConsentVersion,
-    audioConsentAcceptedAt: audioConsentAcceptedAt,
+  VoicePreferences withGridStep(int step) => copyWith(
     pitchGridStep: gridStepChoices.contains(step) ? step : defaultGridStep,
   );
 
   /// The answer to the first-time resonance note: keep or hide the meter.
-  VoicePreferences withResonanceMeter(bool show) => VoicePreferences(
-    onboardingComplete: onboardingComplete,
-    goal: goal,
-    lower: lower,
-    upper: upper,
-    showFormants: showFormants,
-    showPitchBands: showPitchBands,
-    appearance: appearance,
-    showSpectrogram: showSpectrogram,
-    showResonanceMeter: show,
-    resonanceNoticeSeen: true,
-    practiceGoals: practiceGoals,
-    audioConsentVersion: audioConsentVersion,
-    audioConsentAcceptedAt: audioConsentAcceptedAt,
-    pitchGridStep: pitchGridStep,
-  );
+  VoicePreferences withResonanceMeter(bool show) =>
+      copyWith(showResonanceMeter: show, resonanceNoticeSeen: true);
   final double? lower, upper;
 
   static bool validRange(double? lower, double? upper) =>
@@ -168,6 +155,7 @@ class VoicePreferences {
     'spectrogram': showSpectrogram,
     'resonanceMeter': showResonanceMeter,
     'resonanceNotice': resonanceNoticeSeen,
+    'resonanceTrend': showResonanceTrend,
     'practiceGoals': practiceGoals.map((g) => g.name).toList(),
     'audioConsentVersion': audioConsentVersion,
     'audioConsentAcceptedAt': audioConsentAcceptedAt?.toUtc().toIso8601String(),
@@ -225,6 +213,8 @@ class VoicePreferences {
             data['resonanceMeter'] is! bool) ||
         (data.containsKey('resonanceNotice') &&
             data['resonanceNotice'] is! bool) ||
+        (data.containsKey('resonanceTrend') &&
+            data['resonanceTrend'] is! bool) ||
         data['complete'] is! bool ||
         data['formants'] is! bool ||
         data['bands'] is! bool ||
@@ -243,6 +233,7 @@ class VoicePreferences {
       showResonanceMeter: data['resonanceMeter'] as bool? ?? true,
       // Older saves predate the note, so it shows once for them too.
       resonanceNoticeSeen: data['resonanceNotice'] as bool? ?? false,
+      showResonanceTrend: data['resonanceTrend'] as bool? ?? true,
       practiceGoals: List.unmodifiable(goals),
       audioConsentVersion: consentVersion,
       audioConsentAcceptedAt: consentTime?.toUtc(),

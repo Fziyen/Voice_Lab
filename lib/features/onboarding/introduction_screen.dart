@@ -145,6 +145,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       showSpectrogram: base.showSpectrogram,
       showResonanceMeter: base.showResonanceMeter,
       resonanceNoticeSeen: base.resonanceNoticeSeen,
+      showResonanceTrend: base.showResonanceTrend,
       practiceGoals: [
         for (final g in PracticeGoal.values)
           if (goals.contains(g)) g,

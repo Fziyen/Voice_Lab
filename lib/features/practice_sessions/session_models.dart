@@ -265,6 +265,7 @@ class PitchDistribution {
     'experimental_formant_us': formantUs,
     'resonance_shift': Resonance.reading(resonanceFrames),
     'resonance_frames': resonanceFrames.length,
+    'resonance_meter': Resonance.version,
     'intonation': Intonation.measureFrames(intonationFrames)?.toJson(),
     'rows': rows,
     'hz_histogram_1': histogram1Hz,

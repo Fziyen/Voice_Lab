@@ -63,6 +63,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
   bool showSpectrogram = true;
   bool showResonanceMeter = true;
   bool resonanceNoticeSeen = false;
+  bool showResonanceTrend = true;
   int gridStep = VoicePreferences.defaultGridStep;
   AppAppearance appearance = AppAppearance.system;
   bool showPitchBands = true, expandedPitch = false;
@@ -85,6 +86,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     showSpectrogram = saved.showSpectrogram;
     showResonanceMeter = saved.showResonanceMeter;
     resonanceNoticeSeen = saved.resonanceNoticeSeen;
+    showResonanceTrend = saved.showResonanceTrend;
     gridStep = saved.pitchGridStep;
     voiceGoal = saved.goal;
     showFormants = saved.showFormants;
@@ -696,6 +698,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     showSpectrogram: showSpectrogram,
     showResonanceMeter: showResonanceMeter,
     resonanceNoticeSeen: resonanceNoticeSeen,
+    showResonanceTrend: showResonanceTrend,
     practiceGoals: widget.preferences.practiceGoals,
     audioConsentVersion: widget.preferences.audioConsentVersion,
     audioConsentAcceptedAt: widget.preferences.audioConsentAcceptedAt,
@@ -791,6 +794,10 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
           // Choosing in Settings answers the first-time note too.
           resonanceNoticeSeen = true;
         });
+        unawaited(persistPreferences());
+      },
+      onResonanceTrendChanged: (value) {
+        setState(() => showResonanceTrend = value);
         unawaited(persistPreferences());
       },
       onGridStepChanged: (value) {

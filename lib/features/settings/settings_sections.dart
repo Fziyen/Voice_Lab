@@ -62,6 +62,7 @@ class VoiceSettingsScreen extends StatelessWidget {
     this.onStorage,
     this.onBackup,
     this.onResonanceMeterChanged,
+    this.onResonanceTrendChanged,
   });
   final VoicePreferences preferences;
   final TextEditingController lower, upper;
@@ -72,6 +73,7 @@ class VoiceSettingsScreen extends StatelessWidget {
       onSpectrogramChanged;
   final ValueChanged<int>? onGridStepChanged;
   final ValueChanged<bool>? onResonanceMeterChanged;
+  final ValueChanged<bool>? onResonanceTrendChanged;
 
   /// For tests; defaults to the platform channel.
   final AppIconService? appIconService;
@@ -263,6 +265,15 @@ class VoiceSettingsScreen extends StatelessWidget {
             ),
             value: preferences.showResonanceMeter,
             onChanged: onResonanceMeterChanged,
+          ),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Show resonance in History'),
+            subtitle: const Text(
+              'Your resonance trend and comparison, next to pitch and intonation',
+            ),
+            value: preferences.showResonanceTrend,
+            onChanged: onResonanceTrendChanged,
           ),
         ]),
         gap,

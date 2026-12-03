@@ -6,8 +6,8 @@ import '../../app/analysis_widgets.dart';
 import '../../app/confirm_dialog.dart';
 import '../../app/design_tokens.dart';
 import '../../app/page_widgets.dart';
-import '../practice_sessions/session_analysis.dart'
-    show intonationFromAcoustics;
+import '../../core/models/resonance.dart';
+import '../practice_sessions/session_analysis.dart' show summaryFromAcoustics;
 import '../practice_sessions/session_export.dart';
 import '../practice_sessions/session_graphs.dart';
 import '../practice_sessions/session_repository.dart';
@@ -23,8 +23,13 @@ class HistoryScreen extends StatefulWidget {
     this.goal,
     this.exportService,
     this.onImport,
+    this.showResonance = true,
   });
+
   final VoidCallback onAnalyse;
+
+  /// Resonance in the trend; off when hidden in Settings.
+  final bool showResonance;
 
   /// Opens a WAV file as an analysed session.
   final Future<void> Function()? onImport;
@@ -56,15 +61,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Future<List<SessionEntry>> load() async {
     repo = widget.repository ?? await SessionRepository.local();
     final list = await repo!.list();
-    unawaited(_addIntonation(repo!, list));
+    unawaited(_backfill(repo!, list));
     return list;
   }
 
   bool _backfilling = false;
 
-  /// Saved sessions analysed before intonation existed get it from their
-  /// stored analysis, once, in the background; the trend then refreshes.
-  Future<void> _addIntonation(
+  /// Saved sessions analysed by an earlier version get their intonation and
+  /// a current-meter resonance reading from their stored analysis, once, in
+  /// the background; the trends then refresh.
+  Future<void> _backfill(
     SessionRepository repo,
     List<SessionEntry> list,
   ) async {
@@ -75,20 +81,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
     try {
       for (var i = 0; i < updated.length; i++) {
         final e = updated[i], s = e.session, summary = s?.summary;
-        if (!e.saved ||
-            s == null ||
-            summary == null ||
-            summary.containsKey('intonation')) {
+        if (!e.saved || s == null || summary == null || current(summary)) {
           continue;
         }
         try {
-          final found = await intonationFromAcoustics(
+          final found = await summaryFromAcoustics(
             repo.directory(e.id, saved: true).path,
           );
           if (found == null) continue;
-          final next = s.copy(
-            summary: {...summary, 'intonation': found['intonation']},
-          );
+          final next = s.copy(summary: {...summary, ...found});
           await repo.write(next, saved: true);
           updated[i] = SessionEntry(e.id, e.saved, next, e.problem);
           changed = true;
@@ -100,9 +101,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _backfilling = false;
     }
     if (changed && mounted) {
-      setState(() => entries = Future.value(updated));
+      setState(() {
+        entries = Future.value(updated);
+      });
     }
   }
+
+  /// Whether a summary already has everything the trends need.
+  static bool current(Map<String, dynamic> summary) =>
+      summary.containsKey('intonation') &&
+      summary['resonance_meter'] == Resonance.version;
 
   void reload() => setState(() {
     entries = load();
@@ -212,6 +220,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ProgressOverview(
                 points: ProgressPoint.from(list),
                 goal: widget.goal,
+                showResonance: widget.showResonance,
               ),
               const SizedBox(height: LabSpace.xl),
               Wrap(

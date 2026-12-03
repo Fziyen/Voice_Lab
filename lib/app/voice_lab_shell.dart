@@ -388,6 +388,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               active: destination == _history,
               repository: widget.sessionRepository,
               goal: goal,
+              showResonance: widget.preferences.showResonanceTrend,
               onAnalyse: () => select(1, mode: 0),
               onOpen: openSession,
               onImport: importWav,
