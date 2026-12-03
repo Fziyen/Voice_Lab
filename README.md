@@ -57,7 +57,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 ### Daily routine
 - **About 5, 8 or 12 minutes, one step at a time** (Home → Daily routine): warm-up, pitch glides, finding your pitch, resonance work, then a recorded reading that's saved to History.
 - **Make it yours** (Settings → Practice → Daily routine, or the adjust button in the routine): choose the length, turn steps off, or add a pitch-match or vowel step. Without the reading, the routine ends after its last step.
-- **Or turn it off**: the same switch hides the routine from Home, and *Begin practice* on reminders then opens a practice session.
+- **Or turn it off** on that page: the routine disappears from Home, and *Begin practice* on reminders opens a practice session instead.
 - **Worded for you**: the resonance step aims brighter, darker or explores both, following your voice direction, and the pitch steps use your target range. While you find your pitch, it shows how much of your voice is in your range.
 - **Live feedback on every step**, a timer that runs only while the microphone listens, and *Next step* or *Skip* whenever you like. It counts toward your streak, and Home marks it done for the day.
 

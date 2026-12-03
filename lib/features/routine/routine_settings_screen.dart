@@ -15,8 +15,7 @@ String _describe(RoutinePart part) => switch (part) {
   RoutinePart.reading => 'A recorded reading, saved to History',
 };
 
-/// The routine's length and steps, as shown in Adjust routine and, while
-/// the routine is on, in Settings.
+/// The routine's length and steps, on the routine's settings page.
 class RoutineOptions extends StatelessWidget {
   const RoutineOptions({
     super.key,
@@ -124,20 +123,26 @@ mixin _RoutineSettingsState<T extends StatefulWidget> on State<T> {
   );
 }
 
-/// Adjust routine, opened from the routine itself: its length and steps.
-/// Changes are saved at once.
+/// The routine's own settings page. From Settings it's "Daily routine",
+/// with the on/off switch and, while on, the length and steps; from the
+/// routine it's "Adjust routine", with just the length and steps. Changes
+/// are saved at once.
 class RoutineSettingsScreen extends StatefulWidget {
   const RoutineSettingsScreen({
     super.key,
     this.initial,
     this.store,
     this.onChanged,
+    this.showSwitch = false,
   });
 
   /// The current settings; loaded from [store] when null.
   final RoutineSettings? initial;
   final RoutineSettingsStore? store;
   final ValueChanged<RoutineSettings>? onChanged;
+
+  /// Opened from Settings: show the Daily routine switch.
+  final bool showSwitch;
 
   @override
   State<RoutineSettingsScreen> createState() => _RoutineSettingsScreenState();
@@ -159,9 +164,14 @@ class _RoutineSettingsScreenState extends State<RoutineSettingsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final s = settings;
+    final on = s != null && (s.enabled || !widget.showSwitch);
+    final reduced = MediaQuery.disableAnimationsOf(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Adjust routine')),
+      appBar: AppBar(
+        title: Text(widget.showSwitch ? 'Daily routine' : 'Adjust routine'),
+      ),
       body: s == null
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
@@ -173,14 +183,70 @@ class _RoutineSettingsScreenState extends State<RoutineSettingsScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                            child: RoutineOptions(
-                              settings: s,
-                              onChanged: change,
+                        if (widget.showSwitch) ...[
+                          Card(
+                            clipBehavior: Clip.antiAlias,
+                            child: SwitchListTile.adaptive(
+                              secondary: const Icon(
+                                Icons.self_improvement_rounded,
+                              ),
+                              title: const Text('Daily routine'),
+                              subtitle: Text(
+                                s.enabled
+                                    ? 'A guided practice on Home, about ${s.minutes} min'
+                                    : 'Off: hidden from Home and reminders',
+                              ),
+                              value: s.enabled,
+                              onChanged: (v) => change(s.copyWith(enabled: v)),
                             ),
                           ),
+                          const SizedBox(height: LabSpace.md),
+                        ],
+                        AnimatedSwitcher(
+                          duration: reduced
+                              ? Duration.zero
+                              : const Duration(milliseconds: 220),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, animation) =>
+                              SizeTransition(
+                                sizeFactor: animation,
+                                axisAlignment: -1,
+                                child: FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                ),
+                              ),
+                          layoutBuilder: (current, previous) => Stack(
+                            alignment: Alignment.topCenter,
+                            children: [...previous, ?current],
+                          ),
+                          child: on
+                              ? Card(
+                                  key: const ValueKey('routine-options'),
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      16,
+                                      16,
+                                      14,
+                                    ),
+                                    child: RoutineOptions(
+                                      settings: s,
+                                      onChanged: change,
+                                    ),
+                                  ),
+                                )
+                              : Padding(
+                                  key: const ValueKey('routine-off'),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: Text(
+                                    'Turn it on for a guided practice of about 5 to 12 minutes, one step at a time. While it’s off, it’s hidden from Home, and Begin practice on reminders opens a practice session.',
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
                         ),
                         if (saveFailed) ...[
                           const SizedBox(height: LabSpace.md),
@@ -196,8 +262,8 @@ class _RoutineSettingsScreenState extends State<RoutineSettingsScreen>
   }
 }
 
-/// Settings › Practice: the daily routine switch, which shows its length and
-/// steps while it's on, and the weekly listen-back switch.
+/// Settings › Practice: a Daily routine row that opens the routine's own
+/// page, and the weekly listen-back switch.
 class RoutineSettingsSection extends StatefulWidget {
   const RoutineSettingsSection({super.key, this.store});
   final RoutineSettingsStore? store;
@@ -215,52 +281,50 @@ class _RoutineSettingsSectionState extends State<RoutineSettingsSection>
   void initState() {
     super.initState();
     loadSettings(null);
+    // Follows changes made on the routine's page.
+    RoutineSettingsStore.saved.addListener(_reload);
   }
+
+  @override
+  void dispose() {
+    RoutineSettingsStore.saved.removeListener(_reload);
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    final value = await store.load();
+    if (mounted) setState(() => settings = value);
+  }
+
+  void open() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => RoutineSettingsScreen(
+        initial: settings,
+        store: store,
+        showSwitch: true,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final s = settings ?? const RoutineSettings();
     final loaded = settings != null;
-    final reduced = MediaQuery.disableAnimationsOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile.adaptive(
-          secondary: const Icon(Icons.self_improvement_rounded),
+        ListTile(
+          leading: const Icon(Icons.self_improvement_rounded),
           title: const Text('Daily routine'),
           subtitle: Text(
-            s.enabled
-                ? 'A guided practice on Home, about ${s.minutes} min'
-                : 'Off: hidden from Home and reminders',
+            !loaded
+                ? 'Length and steps'
+                : s.enabled
+                ? 'On · about ${s.minutes} min'
+                : 'Off',
           ),
-          value: s.enabled,
-          onChanged: loaded ? (v) => change(s.copyWith(enabled: v)) : null,
-        ),
-        // A size transition rather than AnimatedSize, which can't resize
-        // while Settings sits in a hidden tab.
-        AnimatedSwitcher(
-          duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) => SizeTransition(
-            sizeFactor: animation,
-            axisAlignment: -1,
-            child: FadeTransition(opacity: animation, child: child),
-          ),
-          layoutBuilder: (current, previous) => Stack(
-            alignment: Alignment.topCenter,
-            children: [...previous, ?current],
-          ),
-          child: loaded && s.enabled
-              ? Padding(
-                  key: const ValueKey('routine-options'),
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                  child: RoutineOptions(settings: s, onChanged: change),
-                )
-              : const SizedBox(
-                  key: ValueKey('routine-off'),
-                  width: double.infinity,
-                ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: loaded ? open : null,
         ),
         const Divider(indent: 56),
         SwitchListTile.adaptive(
