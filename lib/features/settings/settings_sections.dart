@@ -13,7 +13,7 @@ import 'app_icon_picker.dart';
 import 'legal_screens.dart';
 
 /// Where the app's source code is published.
-final sourceCodeUrl = Uri.parse('https://github.com/Fziyen/voice_trainer');
+final sourceCodeUrl = Uri.parse('https://github.com/Fziyen/Voice_Lab');
 
 /// Opens the source code in the browser, or says why it could not.
 Future<void> openSourceCode(BuildContext context) async {
