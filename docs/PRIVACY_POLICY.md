@@ -16,7 +16,7 @@ Depending on what you use, the app stores the following in its private storage o
 - Reference vowel recordings you choose to keep
 - Your settings (theme, pitch range, practice goals, display options, and the length and steps of your daily routine)
 - Your practice reminder times, days and any reminder messages you write
-- A practice log of when you practised and for how long (recordings and the daily routine), used for your streak, the day you last finished the daily routine, and the week you last answered the listen-back suggestion (no audio)
+- A practice log of when you practised and for how long (recordings and the daily routine) and of the days you spoke into the microphone, used for your streak, the day you last finished the daily routine, and the week you last answered the listen-back suggestion (no audio)
 
 Recordings, their measurements, and their names and notes are stored encrypted (XChaCha20-Poly1305). The key is created on your device, kept in its secure key store (Android Keystore, Apple Keychain or Windows Credential Manager), and never leaves the device or goes into device backups. A recording is decrypted only while the app uses it; when you listen back, the app keeps a temporary decrypted copy in its private cache and deletes it when you leave. If you export a recording, the exported file is not encrypted, because you chose to take a copy out of the app.
 

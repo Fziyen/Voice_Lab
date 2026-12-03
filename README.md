@@ -56,7 +56,8 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 
 ### Daily routine
 - **About 5, 8 or 12 minutes, one step at a time** (Home → Daily routine): warm-up, pitch glides, finding your pitch, resonance work, then a recorded reading that's saved to History.
-- **Make it yours** (the adjust button in the routine, or Settings → Practice → Daily routine): choose the length, turn steps off, or add a pitch-match or vowel step. Without the reading, the routine ends after its last step.
+- **Make it yours** (Settings → Practice → Daily routine, or the adjust button in the routine): choose the length, turn steps off, or add a pitch-match or vowel step. Without the reading, the routine ends after its last step.
+- **Or turn it off**: the same switch hides the routine from Home, and *Begin practice* on reminders then opens a practice session.
 - **Worded for you**: the resonance step aims brighter, darker or explores both, following your voice direction, and the pitch steps use your target range. While you find your pitch, it shows how much of your voice is in your range.
 - **Live feedback on every step**, a timer that runs only while the microphone listens, and *Next step* or *Skip* whenever you like. It counts toward your streak, and Home marks it done for the day.
 
@@ -66,11 +67,11 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Reference recordings**: keep private recordings of your vowels to compare against later.
 
 ### Progress
-- **Daily streak** behind the flame button at the top of Home: tap it for a streak calendar (current and best streak, practised days by month). Weekly minutes are on Home. *Every* recording counts, whether you save it or not, and so does the daily routine.
+- **Daily streak** behind the flame button at the top of Home: tap it for a streak calendar (current and best streak, practised days by month). A day counts as soon as you turn on the microphone and speak, in any tool: live analysis, the exercises, the routine or a recording, saved or not. Weekly minutes on Home come from recordings and the routine.
 - **History**: median pitch per session with the lowest–highest spread and your target band, your pitch range per session (**Intonation**), or your resonance reading per session (**Resonance**, with typical masculine and feminine marks; hide it in Settings → Graphs), plus export to a zip (WAV + JSON). Older sessions get intonation and a current-meter resonance reading from their stored analysis, without re-analysing the audio.
 - **Compared with your start**: your first week against your last seven days (or your first session against your latest), for median pitch, time in your range, pitch range, movement and resonance. It describes the change (*higher*, *wider*, *brighter*), never judges it.
 - **Fair comparisons**: each new recording remembers how it was made (the kind of device, the microphone chosen or connected, and which text was on screen, kept as fingerprints rather than names). Both comparisons point out when sessions were recorded differently, because that can change the numbers too. iPhone and iPad don't say which microphone is in use, so there only the device and text are checked.
-- **Listen side by side**: play an earlier session and a recent one, and switch between them at the same point to hear the difference on the same words. Once a week, Home suggests it with a session from this week and one from about a month earlier (turn this off in Settings → Practice → Daily routine).
+- **Listen side by side**: play an earlier session and a recent one, and switch between them at the same point to hear the difference on the same words. Once a week, Home suggests it with a session from this week and one from about a month earlier (turn this off in Settings → Practice → Weekly listen-back).
 - **Back up & restore** (Settings → Recordings & privacy): one file with all your saved sessions, reference recordings and practice days, encrypted with a passphrase you choose, to keep on a computer or cloud drive. Restore it on a new phone or after a reinstall; anything already there is kept.
 
 ### Practice reminders
@@ -248,7 +249,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 
 Voice Lab is under active development.
 
-- ✅ 484 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
+- ✅ 488 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Windows is ready: live analysis, recording and encrypted sessions work there as on the other platforms.
 - ✅ Formants and the resonance meter are validated against synthetic voices with exactly known formants (median error F1 3%, F2 and F3 under 1%) and on 1,668 human recordings of men, women and children; pitch is within 5% for 97% of readings ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.042 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.

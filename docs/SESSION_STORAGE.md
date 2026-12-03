@@ -57,7 +57,7 @@ arbitrary relative/absolute audio paths. There is no recording duration limit.
   as a fresh analysis and without re-analysing the audio: `intonation` is
   added, and `resonance_shift` / `resonance_frames` are worked out again with
   the current meter. Trends only use readings from the current meter.
-- `session.json` → `setup` (recordings from 1.3.0 on; absent for imports and
+- `session.json` → `setup` (recordings from 1.2.5 on; absent for imports and
   older sessions): how the session was recorded, so comparisons can say when
   two sessions were recorded differently. `platform` is the operating system;
   `input` is `"default"` (the system's microphone) or a fingerprint of the
