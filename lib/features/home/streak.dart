@@ -1,6 +1,7 @@
 import '../practice_sessions/practice_log.dart';
 
-/// Practice days and streaks from every recording (saved or discarded).
+/// Practice days and streaks from the practice log and saved sessions: a
+/// day counts once the microphone heard you speak.
 class StreakStats {
   StreakStats._(this.days, this.minutes, this.current, this.best, this.today);
 

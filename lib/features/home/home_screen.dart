@@ -114,12 +114,15 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     RoutineSettingsStore.saved.addListener(refresh);
+    // A day counts as soon as the microphone hears you, in any tool.
+    PracticeLog.recorded.addListener(refresh);
     refresh();
   }
 
   @override
   void dispose() {
     RoutineSettingsStore.saved.removeListener(refresh);
+    PracticeLog.recorded.removeListener(refresh);
     super.dispose();
   }
 
@@ -572,7 +575,7 @@ class _WeekCard extends StatelessWidget {
             ] else ...[
               Text(
                 sessions.isEmpty
-                    ? 'No practice yet. Every recording (saved or not) and every daily routine counts toward your streak.'
+                    ? 'No practice yet. Turn on the microphone and speak, in any tool, and the day counts toward your streak.'
                     : '${total.round()} min practised',
                 style: theme.textTheme.bodySmall,
               ),

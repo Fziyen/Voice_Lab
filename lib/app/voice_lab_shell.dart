@@ -8,6 +8,7 @@ import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/live_analysis/live_analysis_controller.dart';
 import '../features/live_analysis/live_analysis_screen.dart';
+import '../features/practice_sessions/practice_log.dart';
 import '../features/practice_sessions/practice_preferences.dart';
 import '../features/practice_sessions/practice_session_controller.dart';
 import '../features/practice_sessions/practice_session_screen.dart';
@@ -337,6 +338,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     super.initState();
     Reminders.instance.taps.addListener(_openFromReminder);
     Reminders.instance.starts.addListener(_startFromReminder);
+    PracticeLog.recorded.addListener(_practised);
     final launch = Reminders.instance.consumeLaunchAction();
     if (launch != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -347,6 +349,9 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       });
     }
   }
+
+  /// Practice today may silence the rest of today's reminders.
+  void _practised() => unawaited(Reminders.instance.refresh());
 
   /// A reminder tap opens Home (unless a recording is open).
   void _openFromReminder() {
@@ -373,6 +378,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
   void dispose() {
     Reminders.instance.taps.removeListener(_openFromReminder);
     Reminders.instance.starts.removeListener(_startFromReminder);
+    PracticeLog.recorded.removeListener(_practised);
     if (widget.controller == null) {
       controller.dispose();
     } else {

@@ -411,7 +411,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       eyebrow: 'Progress',
       title: 'Small steps, every day',
       body:
-          'Every recording counts toward your daily streak, saved or not. History shows your median pitch over time, so you see the trend rather than one good or bad day.',
+          'A day counts toward your streak as soon as you turn on the microphone and speak, in any tool. History shows your median pitch over time, so you see the trend rather than one good or bad day.',
       points: const [
         (
           Icons.insights_rounded,

@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// A finished practice recording's start and length, for the streak and
-/// weekly minutes; no audio or measurements.
+/// A practice entry's start and length, for the streak and weekly minutes;
+/// no audio or measurements. A day you only spoke into the microphone has
+/// an entry with no length.
 class PracticeRecord {
   const PracticeRecord(this.id, this.created, this.durationUs);
   final String id;
@@ -11,8 +13,9 @@ class PracticeRecord {
   final int durationUs;
 }
 
-/// Small local log of practice days (saved or not). Entries older than
-/// [keepDays] are pruned on every write.
+/// Small local log of practice days: recordings (saved or not), routines
+/// and days the microphone heard you speak. Entries older than [keepDays]
+/// are pruned on every write.
 class PracticeLog {
   PracticeLog({this.read, this.write});
   final Future<String?> Function()? read;
@@ -47,12 +50,28 @@ class PracticeLog {
     }
   }
 
-  /// Adds or replaces the entry for [id]. Writes are serialised.
+  /// Changes after every write, so Home and reminders can follow.
+  static final recorded = ValueNotifier<int>(0);
+
+  /// [t]'s local calendar day as yyyy-mm-dd.
+  static String dayKey(DateTime t) {
+    final l = t.toLocal();
+    return '${l.year}-${l.month.toString().padLeft(2, '0')}-${l.day.toString().padLeft(2, '0')}';
+  }
+
+  /// Counts [when]'s day toward the streak because the microphone heard you
+  /// speak; adds no minutes. One entry per day, kept from the first time.
+  Future<void> markSpoke(DateTime when) =>
+      record('voice-${dayKey(when)}', when, 0, keepExisting: true);
+
+  /// Adds or replaces the entry for [id] (or, with [keepExisting], leaves an
+  /// existing one). Writes are serialised.
   Future<void> record(
     String id,
     DateTime created,
     int durationUs, {
     DateTime? now,
+    bool keepExisting = false,
   }) {
     final next = _pending.catchError((Object _) {}).then((_) async {
       final cutoff = (now ?? DateTime.now()).subtract(
@@ -62,8 +81,10 @@ class PracticeLog {
         for (final e in await load())
           if (e.created.isAfter(cutoff)) e.id: e,
       };
+      if (keepExisting && entries.containsKey(id)) return;
       entries[id] = PracticeRecord(id, created, durationUs);
       await _write(_encode(entries.values));
+      recorded.value++;
     });
     _pending = next;
     return next;
@@ -90,7 +111,10 @@ class PracticeLog {
           added++;
         }
       }
-      if (added > 0) await _write(_encode(entries.values));
+      if (added > 0) {
+        await _write(_encode(entries.values));
+        recorded.value++;
+      }
     });
     _pending = next;
     return next.then((_) => added);

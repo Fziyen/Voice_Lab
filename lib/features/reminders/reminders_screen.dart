@@ -328,7 +328,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                     SwitchListTile.adaptive(
                       title: const Text('Skip days I\'ve already practised'),
                       subtitle: const Text(
-                        'After you record a session or do the daily routine, the rest of that day\'s reminders stay quiet',
+                        'Once you\'ve turned on the microphone and spoken that day, its other reminders stay quiet',
                       ),
                       value: s.skipPractisedDays,
                       onChanged: (v) =>

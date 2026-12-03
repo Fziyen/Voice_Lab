@@ -7,6 +7,8 @@ import '../../core/audio/audio_operation_trace.dart';
 import '../../core/audio/pcm16_buffer.dart';
 import '../../core/dsp/analysis_worker.dart';
 import '../../core/models/analysis_frame.dart';
+import '../practice_sessions/practice_log.dart';
+import '../practice_sessions/session_models.dart' show PitchDistribution;
 import 'analysis_view_source.dart';
 import 'pitch_trace.dart';
 
@@ -21,8 +23,23 @@ class LiveAnalysisController extends ChangeNotifier
     this.capture, {
     ProcessorFactory? processorFactory,
     int Function()? clockUs,
+    PracticeLog? practiceLog,
+    DateTime Function()? now,
   }) : _factory = processorFactory ?? AnalysisWorker.create,
-       _clockUs = clockUs;
+       _clockUs = clockUs,
+       _practiceLog = practiceLog,
+       _now = now;
+
+  /// Where a day the microphone heard you speak is noted for the streak;
+  /// defaults to the device's practice log.
+  final PracticeLog? _practiceLog;
+  final DateTime Function()? _now;
+
+  /// Clear voice the microphone must hear before the day counts toward the
+  /// streak: about a word.
+  static const spokenForStreak = Duration(milliseconds: 500);
+  int _spokenUs = 0;
+  String? _creditedDay;
   final AudioCaptureService capture;
   final ProcessorFactory _factory;
   // Injectable monotonic clock (microseconds) for deterministic timeout tests.
@@ -66,6 +83,29 @@ class LiveAnalysisController extends ChangeNotifier
   double get historySeconds => 8;
   @override
   bool get active => state == CaptureState.active;
+
+  /// Notes today in the practice log once enough clear voice is heard, in
+  /// any tool that uses the microphone.
+  void _heard(AnalysisFrame f) {
+    if (PitchDistribution.clearPitch(f) == null || f.analysisRate <= 0) return;
+    _spokenUs += f.hopSize * 1000000 ~/ f.analysisRate;
+    if (_spokenUs < spokenForStreak.inMicroseconds) return;
+    _spokenUs = 0;
+    final now = (_now ?? DateTime.now)();
+    final day = PracticeLog.dayKey(now);
+    if (day == _creditedDay) return;
+    _creditedDay = day;
+    try {
+      unawaited(
+        (_practiceLog ?? PracticeLog())
+            .markSpoke(now)
+            .catchError((Object _) {}),
+      );
+    } catch (_) {
+      // The streak is best-effort; analysis never depends on it.
+    }
+  }
+
   void _notify() {
     if (!_disposed) notifyListeners();
   }
@@ -219,6 +259,7 @@ class LiveAnalysisController extends ChangeNotifier
           );
           _breakNext = false;
           history.add(f);
+          _heard(f);
         }
         history.removeWhere((f) => frame.timestampUs - f.timestampUs > 8000000);
         if (history.length > maxHistory) {

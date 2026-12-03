@@ -32,7 +32,11 @@ class PracticeSessionController extends ChangeNotifier {
     PracticeLog? practiceLog,
   }) : practiceLog = practiceLog ?? PracticeLog() {
     _capture = _RecordingCapture(capture, this);
-    live = LiveAnalysisController(_capture, processorFactory: processorFactory);
+    live = LiveAnalysisController(
+      _capture,
+      processorFactory: processorFactory,
+      practiceLog: this.practiceLog,
+    );
     live.addListener(_onLive);
   }
   final SessionRepository repository;
