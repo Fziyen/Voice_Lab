@@ -188,6 +188,29 @@ Unchanged from engine 0.1.1: native F0 against the corpus's steady-state F0 is w
 5% for 97% of readings (men 79%, women 95%, children 92% coverage; 13 gross errors in
 1,668).
 
+## Intonation
+
+Intonation (the live "Melody" readout, the session card and the History trend)
+comes from the cleaned pitch line, in semitones from the speaker's own median:
+range is the 10th–90th percentile spread, movement the semitones travelled per
+second on a 100 ms contour, and a phrase (ended by a pause over 250 ms) is rising,
+falling or level by its pitch change over the last 300 ms (±1 semitone). It is
+checked on contours with known answers:
+
+| Test | Expected | Measured |
+|---|---|---|
+| ±3 semitones at 0.5 Hz, range / movement | 5.71 st / 6.0 st/s | 5.68 / 5.85 |
+| Same melody through the real engine (synthetic voice) | 5.71 / 6.0 | 5.65 / 5.90 |
+| Same melody at 110 Hz and at 330 Hz | identical | identical (to 1e-6) |
+| Every 17th frame an octave error | unchanged | range −0.01%, movement +0.2% |
+| Steady pitch with ±0.25 st frame jitter | level | range 0.25 st, movement 0.7 st/s |
+| Rising, falling and level phrase endings | 1 / 1 / 1 | 1 / 1 / 1 |
+
+There are no population marks: fair "typical" values would need natural running
+speech, which this corpus does not have, so readings are compared with the
+speaker's own earlier sessions. What is said changes the melody, so sessions
+reading the same text compare best.
+
 ## Limits
 
 - **F1 at higher pitch remains the weakest measurement**; single frames can be off by

@@ -110,3 +110,41 @@ recordings only after explicit Start/consent and keeps them until Save/discard,
 or until an interrupted draft is explicitly recovered/deleted. Files are local
 and encrypted; a device backup can only hold the encrypted files, because the
 key is not backed up. No uploads, cloud processing, auth or telemetry.
+
+## Backups
+
+Settings → Recordings & privacy → Back up & restore writes one `.vlbackup` file
+and reads it back. Nothing is made or uploaded automatically.
+
+```text
+header  40 B   "VLBACKUP" | u32 version (1) | u32 Argon2id memory KiB |
+               u32 passes | u32 reserved (0) | 16 B salt
+body           a sealed file (voice_vault format, 64 KiB chunks) whose master
+               key is Argon2id(passphrase, salt), 64 MiB, 3 passes, 1 lane
+archive        "VLARCHV1" | entries | u16 0
+entry          u16 name length | UTF-8 name | u64 size | size bytes
+```
+
+- **Contents**: `manifest.json`; every readable saved session's files
+  (`sessions/<id>/session.json`, `part-NNNNNN.wav`, `acoustics.bin`,
+  `waveform.bin`), decrypted from this device's key; reference recordings
+  (`references/ref_<32 hex>/sample.wav`, `sample.json`, `consent.json`,
+  `corpus.draft.json`); and `practice_log.json`. Drafts and settings are not
+  included. Sessions that cannot be decrypted are left out and counted.
+- **Encryption**: everything after the header is XChaCha20-Poly1305 in
+  authenticated chunks, so a wrong passphrase, a truncated file or any changed
+  byte fails to open. The header holds no secrets. Argon2id output is checked
+  byte for byte against OpenSSL 3.5. The passphrase (8 characters or more) is
+  never stored.
+- **Restore**: entries are read in order. Only the names above are accepted
+  (anything else, including path tricks, is ignored and never written). Each
+  session or reference recording is written to a staging folder, re-encrypted
+  with this device's key, and moved into place only when complete: a session
+  needs a decryptable `session.json` and every audio part it lists, a reference
+  recording its `sample.wav` and `sample.json`. Anything already on the device
+  is left untouched and counted. A damaged backup keeps what was restored before
+  the damage. The practice log is merged by entry, existing entries winning.
+- **Delivery**: on Android and iOS the file goes to the share sheet (Save to
+  Files, Drive and so on), which streams it from disk; on desktop it is copied to
+  the place chosen in the save dialog. The temporary copy is deleted afterwards.
+

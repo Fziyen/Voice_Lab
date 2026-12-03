@@ -40,12 +40,13 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Graphs that use the whole screen**: in practice and expanded views the pitch graph runs edge to edge, with faint Hz labels inside it and a line every 50 Hz (25 or 100 Hz in Settings). Small graphs use a line every 100 Hz.
 - **Bands that stop**: the feminine guide ends around 280 Hz and the masculine guide starts around 85 Hz; pitches beyond them aren't labelled as either.
 - **Resonance meter**: one darker ↔ brighter reading (0–100) from your formants, compared fairly across vowels, with typical masculine and feminine marks. F1, F2 and F3 and their tracks over time are underneath. Built to follow resonance rather than pitch, and tested on synthetic voices with known formants and on 1,668 human recordings (see [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md)).
+- **Melody (intonation)**: under the pitch graph, how much your pitch moves rather than how high it is: its range in semitones and how many semitones it travels per second, over the last eight seconds. The same melody reads the same at any pitch.
 - **Spectrogram**: your sound from 0 to 5 kHz, with optional formant dots on top.
 - **Expand any graph** (pitch, resonance or spectrogram) to full screen while the microphone keeps running.
 
 ### Practice sessions
 - **One tap to record.** While you record, the pitch graph fills the whole screen. You can switch to resonance, spectrogram, all graphs, a custom mix or **Reading** mode with a built-in passage, and recording carries on uninterrupted.
-- **Results right away**: average, median, lowest and highest pitch, plus **how much of the time you were too low, in your range or too high**.
+- **Results right away**: average, median, lowest and highest pitch, plus **how much of the time you were too low, in your range or too high**, your resonance reading, and your **intonation**: pitch range, movement, and how many phrases ended rising, level or falling.
 - **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows.
 - **Every graph goes full screen**, while recording or listening back: tap the expand icon on pitch, resonance or the spectrogram. Recording and playback carry on.
 - **Save or discard.** Keep the sessions you want, or discard a recording and its audio.
@@ -60,7 +61,8 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 
 ### Progress
 - **Daily streak** behind the flame button at the top of Home: tap it for a streak calendar (current and best streak, practised days by month). Weekly minutes are on Home. *Every* recording counts, whether you save it or not.
-- **History**: median pitch per session with the lowest–highest spread and your target band, plus export to a zip (WAV + JSON).
+- **History**: median pitch per session with the lowest–highest spread and your target band, or your pitch range per session (switch to **Intonation**), plus export to a zip (WAV + JSON).
+- **Back up & restore** (Settings → Recordings & privacy): one file with all your saved sessions, reference recordings and practice days, encrypted with a passphrase you choose, to keep on a computer or cloud drive. Restore it on a new phone or after a reinstall; anything already there is kept.
 
 ### Practice reminders
 - **As many reminder times as you like**, each on its own days: every day, weekdays, weekends or any mix.
@@ -119,7 +121,7 @@ _Screenshots are rendered from the real app with a synthetic voice analysed by t
 - **Everything is processed on your device.** No accounts, no analytics, no uploads.
 - **The microphone is only on when you press Start.** It stops when you leave the screen or switch apps.
 - **Live analysis is never saved.** Practice recordings stay on your device until you discard or delete them.
-- **Recordings are encrypted on the device.** Audio, measurements, names and notes are stored with XChaCha20-Poly1305 under a key kept in the system's secure store (Android Keystore, Apple Keychain or Windows Credential Manager), never backed up. They're decrypted only while the app uses them; exports you choose are plain files. Details: [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md).
+- **Recordings are encrypted on the device.** Audio, measurements, names and notes are stored with XChaCha20-Poly1305 under a key kept in the system's secure store (Android Keystore, Apple Keychain or Windows Credential Manager), never backed up. They're decrypted only while the app uses them; exports you choose are plain files, and backups you choose are encrypted with your own passphrase (Argon2id). Details: [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md).
 - The streak log stores only *when* you practised and *for how long*, never audio or measurements.
 - Practice reminders are off until you turn them on, and are scheduled by your device's own notification system.
 - A one-time local-audio agreement explains all of this before the first recording.

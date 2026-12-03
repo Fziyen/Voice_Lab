@@ -1,6 +1,6 @@
 # Voice Lab Privacy Policy
 
-Effective date: 30 November 2026
+Effective date: 3 December 2026
 
 Voice Lab ("the app") is made by Lena Fziyen. This policy explains what the app does with your information. The short version: **Voice Lab does not collect, share or sell any personal data. Your voice and recordings stay on your device.**
 
@@ -18,9 +18,9 @@ Depending on what you use, the app stores the following in its private storage o
 - Your practice reminder times, days and any reminder messages you write
 - A practice log of when you practised and for how long, used for your streak (no audio)
 
-Recordings, their measurements, and their names and notes are stored encrypted (XChaCha20-Poly1305). The key is created on your device, kept in its secure key store (Android Keystore or Apple Keychain), and never leaves the device or goes into backups. A recording is decrypted only while the app uses it; when you listen back, the app keeps a temporary decrypted copy in its private cache and deletes it when you leave. If you export a recording, the exported file is not encrypted, because you chose to take a copy out of the app.
+Recordings, their measurements, and their names and notes are stored encrypted (XChaCha20-Poly1305). The key is created on your device, kept in its secure key store (Android Keystore, Apple Keychain or Windows Credential Manager), and never leaves the device or goes into device backups. A recording is decrypted only while the app uses it; when you listen back, the app keeps a temporary decrypted copy in its private cache and deletes it when you leave. If you export a recording, the exported file is not encrypted, because you chose to take a copy out of the app.
 
-This data never leaves your device through the app. It is removed when you delete it in the app (History, or Settings → Recordings & privacy → Delete all local practice data) or when you uninstall the app.
+This data never leaves your device through the app, except in a backup or export you choose to make (below). It is removed when you delete it in the app (History, or Settings → Recordings & privacy → Delete all local practice data) or when you uninstall the app.
 
 On Android, the app opts out of Google cloud backup and device-to-device transfer. On iOS, your device's own backups (iCloud or computer), if you have turned them on, may include app data as part of your personal backup; recordings in it stay encrypted and cannot be opened without the key, which is not backed up. Voice Lab itself never sends it anywhere.
 
@@ -29,6 +29,9 @@ If you turn on practice reminders, the app asks for permission to show notificat
 
 ### Exporting
 If you choose Export on a saved session, the app creates a zip file (audio and measurements) and opens your system's save dialog. You decide where it goes. Nothing is exported unless you ask.
+
+### Backups
+If you choose Settings → Recordings & privacy → Back up & restore, the app creates one file with your saved sessions (audio, measurements, names and notes), your reference recordings and your practice log, encrypted with a passphrase you choose (Argon2id and XChaCha20-Poly1305). It is handed to your system's save dialog or share sheet, and you decide where it goes. The passphrase is never stored or sent anywhere; without it the backup cannot be opened, by anyone. Restoring reads a backup you pick and adds its contents to this device's encrypted storage. The app never makes or uploads backups by itself.
 
 ## What the app does not do
 
