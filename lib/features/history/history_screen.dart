@@ -11,7 +11,9 @@ import '../practice_sessions/session_analysis.dart' show summaryFromAcoustics;
 import '../practice_sessions/session_export.dart';
 import '../practice_sessions/session_graphs.dart';
 import '../practice_sessions/session_repository.dart';
+import 'compare_screen.dart';
 import 'progress_chart.dart';
+import 'self_comparison.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({
@@ -24,11 +26,14 @@ class HistoryScreen extends StatefulWidget {
     this.exportService,
     this.onImport,
     this.showResonance = true,
+    this.comparePlayer,
   });
 
+  /// Builds the players in Compare sessions (tests inject fakes).
+  final ComparePlayerFactory? comparePlayer;
   final VoidCallback onAnalyse;
 
-  /// Resonance in the trend; off when hidden in Settings.
+  /// Resonance in the trend and comparison; off when hidden in Settings.
   final bool showResonance;
 
   /// Opens a WAV file as an analysed session.
@@ -160,6 +165,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
+  Future<void> compare(List<SessionEntry> list, StartComparison start) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => CompareScreen(
+            sessions: comparableSessions(list),
+            directoryOf: (e) => repo!.directory(e.id, saved: true).path,
+            initialFirst: start.first.first.id,
+            initialSecond: start.last.last.id,
+            goal: widget.goal,
+            showResonance: widget.showResonance,
+            playerFactory: widget.comparePlayer,
+          ),
+        ),
+      );
+
   Future<void> importFile() async {
     await widget.onImport!();
     if (mounted) reload();
@@ -222,6 +242,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 goal: widget.goal,
                 showResonance: widget.showResonance,
               ),
+              if (StartComparison.of(list) case final start?) ...[
+                const SizedBox(height: LabSpace.lg),
+                StartComparisonCard(
+                  comparison: start,
+                  goal: widget.goal,
+                  showResonance: widget.showResonance,
+                  onListen: () => compare(list, start),
+                ),
+              ],
               const SizedBox(height: LabSpace.xl),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
