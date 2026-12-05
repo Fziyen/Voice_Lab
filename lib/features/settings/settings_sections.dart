@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -391,14 +392,14 @@ class VoiceSettingsScreen extends StatelessWidget {
               childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final line in const [
+                for (final line in [
                   'Pitch: YIN on a 50 ms window every 20 ms, 65–600 Hz. Pitches above 600 Hz are reported as unavailable rather than an octave low.',
                   'Intonation (melody): from the cleaned pitch line, in semitones from your own median. Range = 10th–90th percentile spread; movement = semitones travelled per second on a 100 ms contour; a phrase ends at a pause over 250 ms and its ending is the pitch change over its last 300 ms (±1 semitone). Live readings use the last 8 s and need 2 s of voice. On known melodies, range and movement are within 3% through the real engine.',
                   'Pitch line: every 20 ms frame is drawn. A segment starts once two frames agree; a 3-frame median removes isolated octave errors and 25 ms smoothing removes jitter. Jumps over seven semitones need three consistent frames. Gaps up to 600 ms (consonants, a quick breath, a comma) are bridged; longer pauses break the line. Dots mark every frame, or every Nth frame by time when frames are closer than a dot apart.',
                   'Numeric readouts update every 0.5 s and hold the last value for up to 1.5 s during pauses. Stop, clipping and capture loss clear immediately.',
                   'Resonance: formants from the poles of a pitch-adaptive LPC model (5 kHz ceiling), only on voice-like frames. On synthetic voices with known formants, the median error is under 1% for F2 and F3 and about 3% for F1; on 1,668 Hillenbrand (1995) recordings, 93–96% are within 10% of hand-checked values. The meter matches each frame to one of 12 vowel patterns and measures the log-mean shift, with F1 counting less (and less still at higher pitch) because pitch affects it most; frames that fit no vowel are left out. A reading covers the last 3 s. Formants describe sound, not gender or vocal size. Periodicity is an uncalibrated statistic, not a confidence percentage.',
                   'Live input uses the system default microphone.',
-                  'Keyboard: Tab / Shift+Tab move between controls. In recording review, Alt+P plays or pauses and Alt+Left/Right seeks 15 seconds.',
+                  ?_keyboardShortcuts(),
                 ]) ...[
                   Text(line, style: theme.textTheme.bodySmall),
                   const SizedBox(height: LabSpace.sm),
@@ -411,3 +412,13 @@ class VoiceSettingsScreen extends StatelessWidget {
     );
   }
 }
+
+/// The keyboard line for Technical details: phones and tablets leave it out,
+/// and a Mac names the Option key, which the shortcuts read as Alt.
+String? _keyboardShortcuts() => switch (defaultTargetPlatform) {
+  TargetPlatform.android || TargetPlatform.iOS => null,
+  TargetPlatform.macOS =>
+    'Keyboard: Tab / Shift-Tab move between controls. In recording review, Option-P plays or pauses and Option-Left/Right Arrow seeks 15 seconds.',
+  _ =>
+    'Keyboard: Tab / Shift+Tab move between controls. In recording review, Alt+P plays or pauses and Alt+Left/Right seeks 15 seconds.',
+};
