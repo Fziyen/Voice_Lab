@@ -70,11 +70,12 @@ class _GuidedVowelPanelState extends State<GuidedVowelPanel> {
           icon: Icons.spa_outlined,
           accent: colors.secondary,
         ),
-        const SizedBox(height: 12),
-        const Text(
+        const SizedBox(height: LabSpace.sm),
+        Text(
           'Choose a vowel and sustain it comfortably. Compare the same vowel only. Stop if you feel discomfort.',
+          style: Theme.of(context).textTheme.bodySmall,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: LabSpace.lg),
         SizedBox(
           width: double.infinity,
           child: SegmentedButton<String>(
@@ -104,7 +105,7 @@ class _GuidedVowelPanelState extends State<GuidedVowelPanel> {
             }),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: LabSpace.lg),
         StableAnalysisText(
           'Selected /$vowel/ • ${formants == null ? 'Waiting for supported estimates' : 'Measured'}',
           sizingTexts: ['Selected /$vowel/ • Waiting for supported estimates'],
@@ -119,8 +120,10 @@ class _GuidedVowelPanelState extends State<GuidedVowelPanel> {
               frame.timestampUs > selectionTime &&
               !frame.clipped,
         ),
-        const SizedBox(height: 20),
-        DecoratedBox(
+        const SizedBox(height: LabSpace.lg),
+        // Full width, like the formant tiles above it.
+        Container(
+          width: double.infinity,
           decoration: BoxDecoration(
             color: colors.surfaceContainer,
             border: Border.all(color: colors.outlineVariant),
@@ -167,18 +170,19 @@ class _GuidedVowelPanelState extends State<GuidedVowelPanel> {
           text:
               'Steady estimates can still be inaccurate. This check does not establish formant quality.',
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: LabSpace.lg),
         if (widget.onCollectReference != null) ...[
           OutlinedButton.icon(
             onPressed: () => widget.onCollectReference!(vowel),
             icon: const Icon(Icons.mic_none),
             label: const Text('Collect reference samples'),
           ),
-          const SizedBox(height: 8),
-          const Text(
+          const SizedBox(height: LabSpace.sm),
+          Text(
             'Optional, consented local recordings for independent validation. Live analysis stops before opening the recorder.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: LabSpace.lg),
         ],
         Text(
           'Baseline check (research)',
