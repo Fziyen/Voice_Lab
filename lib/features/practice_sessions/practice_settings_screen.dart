@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../app/analysis_widgets.dart';
 import '../../app/confirm_dialog.dart';
+import '../../app/design_tokens.dart';
 import '../../app/lab_select.dart';
 import 'practice_preferences.dart';
 import 'session_graphs.dart';
@@ -128,147 +130,220 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
                   ),
           )
         : SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: LabSpace.page,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 800),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text('Session goal', style: TextStyle(fontSize: 22)),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Shows your progress toward a target length while you record. Recording never stops automatically.',
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final m in PracticePreferences.goalChoices)
-                          ChoiceChip(
-                            label: Text(m == 0 ? 'No goal' : '$m min'),
-                            selected: prefs!.goalMinutes == m,
-                            onSelected: (_) =>
-                                setState(() => prefs!.goalMinutes = m),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    const Text('Practice text', style: TextStyle(fontSize: 22)),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: text,
-                      minLines: 8,
-                      maxLines: null,
-                      decoration: const InputDecoration(
-                        labelText: 'Reading passage',
-                        alignLabelWithHint: true,
-                      ),
-                    ),
-                    OutlinedButton(
-                      onPressed: saving
-                          ? null
-                          : () async {
-                              final original =
-                                  await PracticePreferences.defaultText();
-                              if (mounted) setState(() => text.text = original);
-                            },
-                      child: const Text('Restore default Rainbow Passage'),
-                    ),
-                    const Text(
-                      'Empty text uses the bundled Rainbow Passage. The original asset is preserved.',
-                    ),
-                    const SizedBox(height: 24),
-                    const Text('Preferred live view'),
-                    DisplaySelector(
-                      mode: prefs!.liveDisplay,
-                      onChanged: (v) => setState(() => prefs!.liveDisplay = v),
-                    ),
-                    GraphToggles(
-                      mask: prefs!.liveMask,
-                      onChanged: (v) => setState(() => prefs!.liveMask = v),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text('Preferred replay view'),
-                    DisplaySelector(
-                      mode: prefs!.replayDisplay,
-                      reading: false,
-                      onChanged: (v) =>
-                          setState(() => prefs!.replayDisplay = v),
-                    ),
-                    GraphToggles(
-                      mask: prefs!.replayMask,
-                      onChanged: (v) => setState(() => prefs!.replayMask = v),
-                    ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Pitch categories',
-                      style: TextStyle(fontSize: 22),
-                    ),
-                    const Text(
-                      'Starting boundaries 145 / 175 Hz are inherited editable UI conventions, not universal gender standards. Below lower: male-associated pitch; lower inclusive to upper exclusive: androgynous-associated pitch; upper and above: female-associated pitch. Only reliable 65–600 Hz measurements are counted. Sessions freeze these settings.',
-                    ),
-                    TextField(
-                      controller: lower,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Lower category boundary (Hz)',
-                      ),
-                    ),
-                    TextField(
-                      controller: upper,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Upper category boundary (Hz)',
-                      ),
-                    ),
-                    LabSelect<double>(
-                      label: 'Reading text size',
-                      value: prefs!.fontSize,
-                      options: const [
-                        (18.0, 'Small'),
-                        (22.0, 'Medium'),
-                        (28.0, 'Large'),
-                        (34.0, 'Extra large'),
-                      ],
-                      onChanged: (v) => setState(() => prefs!.fontSize = v),
-                    ),
-                    Slider(
-                      value: prefs!.lineHeight,
-                      min: 1.2,
-                      max: 2,
-                      divisions: 8,
-                      label:
-                          'Line spacing ${prefs!.lineHeight.toStringAsFixed(1)}',
-                      onChanged: (v) => setState(() => prefs!.lineHeight = v),
-                    ),
-                    if (error != null)
-                      Text(
-                        error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    Wrap(
-                      spacing: 16,
-                      children: [
-                        FilledButton(
-                          onPressed: saving ? null : save,
-                          child: const Text('Save changes'),
-                        ),
-                        TextButton(
-                          onPressed: saving
-                              ? null
-                              : () => Navigator.pop(context),
-                          child: const Text('Cancel editing'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: _form(context),
               ),
             ),
           ),
   );
+
+  /// One card per topic, in the app's card style, instead of loose headings.
+  Widget _form(BuildContext context) {
+    final theme = Theme.of(context), p = prefs!;
+    const gap = SizedBox(height: LabSpace.lg);
+    Widget card(String title, IconData icon, List<Widget> children) => LabCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PanelHeading(title: title, icon: icon),
+          const SizedBox(height: LabSpace.md),
+          ...children,
+        ],
+      ),
+    );
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: theme.textTheme.labelMedium!.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+    Widget view(
+      String title,
+      SessionDisplay mode,
+      int mask, {
+      required bool reading,
+      required ValueChanged<SessionDisplay> onMode,
+      required ValueChanged<int> onMask,
+    }) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        label(title),
+        DisplaySelector(mode: mode, reading: reading, onChanged: onMode),
+        // The graph choice only matters for Custom.
+        if (mode == SessionDisplay.custom) ...[
+          const SizedBox(height: LabSpace.sm),
+          GraphToggles(mask: mask, onChanged: onMask),
+        ],
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        card('Session goal', Icons.flag_outlined, [
+          Text(
+            'Shows your progress toward a target length while you record. Recording never stops automatically.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: LabSpace.md),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in PracticePreferences.goalChoices)
+                ChoiceChip(
+                  label: Text(m == 0 ? 'No goal' : '$m min'),
+                  selected: p.goalMinutes == m,
+                  onSelected: (_) => setState(() => p.goalMinutes = m),
+                ),
+            ],
+          ),
+        ]),
+        gap,
+        card('Practice text', Icons.menu_book_outlined, [
+          TextField(
+            controller: text,
+            minLines: 6,
+            // Scrolls inside the box instead of making the page very long.
+            maxLines: 12,
+            decoration: const InputDecoration(
+              labelText: 'Reading passage',
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: LabSpace.xs),
+          InlineAction(
+            onPressed: saving
+                ? null
+                : () async {
+                    final original = await PracticePreferences.defaultText();
+                    if (mounted) setState(() => text.text = original);
+                  },
+            icon: Icons.restore_rounded,
+            label: 'Restore default Rainbow Passage',
+          ),
+          Text(
+            'Empty text uses the bundled Rainbow Passage. The original asset is preserved.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: LabSpace.lg),
+          LabSelect<double>(
+            label: 'Reading text size',
+            value: p.fontSize,
+            options: const [
+              (18.0, 'Small'),
+              (22.0, 'Medium'),
+              (28.0, 'Large'),
+              (34.0, 'Extra large'),
+            ],
+            onChanged: (v) => setState(() => p.fontSize = v),
+          ),
+          const SizedBox(height: LabSpace.md),
+          label('Line spacing · ${p.lineHeight.toStringAsFixed(1)}'),
+          Slider(
+            // Starts and ends with the fields above, not 24 px inside them.
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            value: p.lineHeight,
+            min: 1.2,
+            max: 2,
+            divisions: 8,
+            label: 'Line spacing ${p.lineHeight.toStringAsFixed(1)}',
+            onChanged: (v) => setState(() => p.lineHeight = v),
+          ),
+        ]),
+        gap,
+        card('Graphs', Icons.tune_rounded, [
+          view(
+            'Preferred live view',
+            p.liveDisplay,
+            p.liveMask,
+            reading: true,
+            onMode: (v) => setState(() => p.liveDisplay = v),
+            onMask: (v) => setState(() => p.liveMask = v),
+          ),
+          const SizedBox(height: LabSpace.lg),
+          view(
+            'Preferred replay view',
+            p.replayDisplay,
+            p.replayMask,
+            reading: false,
+            onMode: (v) => setState(() => p.replayDisplay = v),
+            onMask: (v) => setState(() => p.replayMask = v),
+          ),
+        ]),
+        gap,
+        card('Pitch categories', Icons.multiline_chart_rounded, [
+          for (final line in [
+            'Below the lower boundary: male-associated pitch',
+            'From the lower boundary to just under the upper: androgynous-associated pitch',
+            'The upper boundary and above: female-associated pitch',
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('•  ', style: theme.textTheme.bodySmall),
+                  Expanded(child: Text(line, style: theme.textTheme.bodySmall)),
+                ],
+              ),
+            ),
+          const SizedBox(height: LabSpace.sm),
+          Text(
+            'The starting 145 / 175 Hz are editable conventions, not gender standards. Only reliable 65–600 Hz measurements count, and each session keeps the boundaries it was recorded with.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: LabSpace.md),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: lower,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Lower boundary (Hz)',
+                  ),
+                ),
+              ),
+              const SizedBox(width: LabSpace.md),
+              Expanded(
+                child: TextField(
+                  controller: upper,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Upper boundary (Hz)',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ]),
+        if (error != null) ...[
+          const SizedBox(height: LabSpace.md),
+          Text(error!, style: TextStyle(color: theme.colorScheme.error)),
+        ],
+        const SizedBox(height: LabSpace.lg),
+        Wrap(
+          spacing: LabSpace.sm,
+          runSpacing: LabSpace.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            FilledButton(
+              onPressed: saving ? null : save,
+              child: const Text('Save changes'),
+            ),
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(context),
+              child: const Text('Cancel editing'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }

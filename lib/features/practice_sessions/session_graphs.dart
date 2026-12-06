@@ -417,6 +417,7 @@ class GraphToggles extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 8,
+    runSpacing: 8,
     children: [
       for (final (label, bit) in [
         ('Pitch', 1),
