@@ -202,6 +202,35 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
     if (!keep) showResonanceHidden(context);
   }
 
+  /// Skip to next, Next step once the step's time is done, or Finish on
+  /// the last step. The reading step has its own buttons.
+  Widget? _forward(bool done) {
+    if (step.view == RoutineView.reading) return null;
+    final label = last ? 'Finish' : (done ? 'Next step' : 'Skip to next');
+    void onPressed() =>
+        last ? unawaited(finish(RoutineExit.finished)) : go(index + 1);
+    const padding = EdgeInsets.symmetric(horizontal: LabSpace.md + 2);
+    if (!done) {
+      return OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: padding,
+        ),
+        onPressed: onPressed,
+        child: Text(label),
+      );
+    }
+    return FilledButton.icon(
+      style: FilledButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: padding,
+      ),
+      onPressed: onPressed,
+      icon: Icon(last ? Icons.check_rounded : Icons.arrow_forward_rounded),
+      label: Text(label),
+    );
+  }
+
   static String clock(Duration d) {
     final s = d.inSeconds.clamp(0, 5999);
     return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
@@ -227,82 +256,65 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
             icon: const Icon(Icons.tune_rounded),
             onPressed: adjust,
           ),
+          ?_forward(done),
+          const SizedBox(width: LabSpace.md),
         ],
       ),
-      bottomNavigationBar: reading
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Row(
-                  children: [
-                    if (index > 0)
-                      TextButton.icon(
-                        onPressed: () => go(index - 1),
-                        icon: const Icon(Icons.arrow_back_rounded),
-                        label: const Text('Back'),
-                      ),
-                    const Spacer(),
-                    last
-                        ? (done
-                              ? FilledButton.icon(
-                                  onPressed: () => finish(RoutineExit.finished),
-                                  icon: const Icon(Icons.check_rounded),
-                                  label: const Text('Finish'),
-                                )
-                              : OutlinedButton(
-                                  onPressed: () => finish(RoutineExit.finished),
-                                  child: const Text('Finish'),
-                                ))
-                        : done
-                        ? FilledButton.icon(
-                            onPressed: () => go(index + 1),
-                            icon: const Icon(Icons.arrow_forward_rounded),
-                            label: const Text('Next step'),
-                          )
-                        : OutlinedButton(
-                            onPressed: () => go(index + 1),
-                            child: const Text('Skip to next'),
-                          ),
-                  ],
-                ),
-              ),
-            ),
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
-          padding: LabSpace.page,
+          padding:
+              LabSpace.page +
+              EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 880),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Semantics(
-                    label: 'Step ${index + 1} of ${steps.length}',
-                    child: ExcludeSemantics(
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < steps.length; i++)
-                            Expanded(
-                              child: Container(
-                                height: 4,
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: i <= index
-                                      ? scheme.primary
-                                      : scheme.surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                            ),
-                        ],
+                  Row(
+                    children: [
+                      // Always there (disabled on the first step), so the
+                      // bar doesn't shift; nudged to line up with Close.
+                      Transform.translate(
+                        offset: const Offset(-LabSpace.sm, 0),
+                        child: IconButton(
+                          tooltip: 'Previous step',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: index > 0 ? () => go(index - 1) : null,
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
                       ),
-                    ),
+                      Expanded(
+                        child: Semantics(
+                          label: 'Step ${index + 1} of ${steps.length}',
+                          child: ExcludeSemantics(
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < steps.length; i++)
+                                  Expanded(
+                                    child: Container(
+                                      height: 4,
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: i <= index
+                                            ? scheme.primary
+                                            : scheme.surfaceContainerHighest,
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: LabSpace.lg),
+                  // The 40 px back button already spaces the bar from the text.
+                  const SizedBox(height: LabSpace.xs),
                   Text(
                     'Step ${index + 1} of ${steps.length} · about ${routineDuration(step.seconds)}',
                     style: theme.textTheme.bodySmall,
@@ -361,15 +373,15 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
                         ],
                       ),
                     ),
-                  const SizedBox(height: LabSpace.md),
-                  if (reading) _reading(context) else _live(context),
                   if (index == 0) ...[
-                    const SizedBox(height: LabSpace.lg),
+                    const SizedBox(height: LabSpace.xs),
                     const InfoNote(
                       text:
                           'Stop and rest if anything hurts or your voice feels tired. A little every day works better than a lot at once.',
                     ),
                   ],
+                  const SizedBox(height: LabSpace.md),
+                  if (reading) _reading(context) else _live(context),
                 ],
               ),
             ),
@@ -514,10 +526,6 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
               TextButton(
                 onPressed: () => finish(RoutineExit.finished),
                 child: const Text('Finish without recording'),
-              ),
-              TextButton(
-                onPressed: () => go(index - 1),
-                child: const Text('Back'),
               ),
             ],
           ),
