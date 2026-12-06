@@ -168,10 +168,10 @@ class PitchResultCard extends StatelessWidget {
             ],
           ),
           if (onReview != null)
-            TextButton.icon(
+            InlineAction(
               onPressed: onReview,
-              icon: const Icon(Icons.play_circle_outline_rounded),
-              label: const Text('Review pitch'),
+              icon: Icons.play_circle_outline_rounded,
+              label: 'Review pitch',
             ),
         ],
       ),
@@ -288,10 +288,10 @@ class ResonanceResultCard extends StatelessWidget {
             ],
           ),
           if (onReview != null)
-            TextButton.icon(
+            InlineAction(
               onPressed: onReview,
-              icon: const Icon(Icons.play_circle_outline_rounded),
-              label: const Text('Review resonance'),
+              icon: Icons.play_circle_outline_rounded,
+              label: 'Review resonance',
             ),
         ],
       ),
@@ -408,10 +408,10 @@ class IntonationResultCard extends StatelessWidget {
             ],
           ),
           if (onReview != null)
-            TextButton.icon(
+            InlineAction(
               onPressed: onReview,
-              icon: const Icon(Icons.play_circle_outline_rounded),
-              label: const Text('Review pitch'),
+              icon: Icons.play_circle_outline_rounded,
+              label: 'Review pitch',
             ),
         ],
       ),

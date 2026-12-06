@@ -149,7 +149,7 @@ class SessionResultsViewState extends State<SessionResultsView> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1120),
@@ -178,9 +178,11 @@ class SessionResultsViewState extends State<SessionResultsView> {
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       const SizedBox(height: 8),
+                      // Length, state and date on one line.
                       Wrap(
-                        spacing: 12,
+                        spacing: 8,
                         runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           StatusPill(
                             label: sessionTime(s.durationUs),
@@ -199,22 +201,17 @@ class SessionResultsViewState extends State<SessionResultsView> {
                                 ? Icons.check_circle_outline_rounded
                                 : Icons.headphones_rounded,
                           ),
+                          Text(
+                            sessionDate(s.created),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        sessionDate(s.created),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => reveal(saveSectionKey),
-                          icon: const Icon(Icons.bookmark_outline_rounded),
-                          label: Text(
-                            c.saved ? 'Edit name & notes' : 'Name & notes',
-                          ),
-                        ),
+                      const SizedBox(height: 4),
+                      InlineAction(
+                        onPressed: () => reveal(saveSectionKey),
+                        icon: Icons.bookmark_outline_rounded,
+                        label: c.saved ? 'Edit name & notes' : 'Name & notes',
                       ),
                       if (s.interruption != null) ...[
                         const SizedBox(height: 12),
@@ -223,7 +220,7 @@ class SessionResultsViewState extends State<SessionResultsView> {
                               'Recording interrupted. You can review the audio captured so far.',
                         ),
                       ],
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 12),
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final pitch = PitchResultCard(
@@ -437,10 +434,13 @@ class SessionResultsViewState extends State<SessionResultsView> {
                           },
                         ),
                       if (settingsError != null) Text(settingsError!),
+                      const SizedBox(height: 8),
                       ListenableBuilder(
                         listenable: r,
                         builder: (context, _) => Wrap(
                           spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             const Text('Graph window'),
                             for (final seconds in [1.0, 2.0, 4.0, 8.0])
