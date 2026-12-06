@@ -286,14 +286,14 @@ class _Side extends StatelessWidget {
                               : (v) => player.seek((v * total).round()),
                         ),
                       ),
+                      // Beside the slider rather than on a line of its own.
+                      Text(
+                        '${sessionTime(at)} / ${sessionTime(total)}',
+                        style: theme.textTheme.bodySmall!.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
                     ],
-                  ),
-                  Text(
-                    '${sessionTime(at)} / ${sessionTime(total)}',
-                    textAlign: TextAlign.end,
-                    style: theme.textTheme.bodySmall!.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
                   ),
                   if (player.error != null)
                     Text(
