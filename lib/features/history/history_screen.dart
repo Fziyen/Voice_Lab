@@ -260,8 +260,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 children: [
                   Semantics(
                     header: true,
-                    child: Text(
-                      'Sessions',
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'Sessions',
+                        children: [
+                          TextSpan(
+                            text: '  ${list.length}',
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
@@ -273,7 +286,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: LabSpace.md),
+              const SizedBox(height: LabSpace.sm),
               for (final e in list) ...[
                 _SessionCard(
                   entry: e,
@@ -289,7 +302,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       : null,
                   onDelete: () => remove(e),
                 ),
-                const SizedBox(height: LabSpace.md),
+                const SizedBox(height: LabSpace.sm),
               ],
             ],
           );
@@ -317,12 +330,13 @@ class _SessionCard extends StatelessWidget {
     final theme = Theme.of(context), scheme = theme.colorScheme;
     final s = entry.session, summary = s?.summary;
     final median = summary?['median_hz'];
-    final local = s?.created.toLocal();
-    final when = local == null
-        ? null
-        : '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')} '
-              '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
     final percentages = summary?['percentages'];
+    final details = s == null
+        ? entry.problem ?? 'Unavailable'
+        : [
+            sessionDate(s.created),
+            if (summary == null) 'Analysis pending',
+          ].join(' · ');
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -330,9 +344,9 @@ class _SessionCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             LabSpace.lg,
-            LabSpace.md,
+            LabSpace.sm,
             LabSpace.xs,
-            LabSpace.lg,
+            LabSpace.md,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -340,9 +354,15 @@ class _SessionCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      s?.name ?? 'Damaged local session',
-                      style: theme.textTheme.titleMedium,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s?.name ?? 'Damaged local session',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        Text(details, style: theme.textTheme.bodySmall),
+                      ],
                     ),
                   ),
                   if (exporting)
@@ -357,36 +377,35 @@ class _SessionCard extends StatelessWidget {
                     IconButton(
                       tooltip: 'Export session',
                       onPressed: exporting ? null : onExport,
-                      icon: const Icon(Icons.ios_share_rounded),
+                      icon: const Icon(Icons.ios_share_rounded, size: 20),
                     ),
                   IconButton(
                     tooltip: 'Delete session',
                     onPressed: onDelete,
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(Icons.delete_outline, size: 20),
                   ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.only(right: LabSpace.md),
-                child: Wrap(
-                  spacing: LabSpace.sm,
-                  runSpacing: LabSpace.sm,
-                  children: [
-                    StatusPill(
-                      icon: entry.saved
-                          ? Icons.bookmark_rounded
-                          : Icons.edit_note_rounded,
-                      label: entry.saved
-                          ? 'Saved locally'
-                          : 'Unsaved draft • recover or delete',
-                      color: entry.saved ? scheme.primary : scheme.tertiary,
-                    ),
-                    if (s?.imported == true)
-                      const StatusPill(
-                        icon: Icons.audio_file_rounded,
-                        label: 'Imported file',
-                      ),
-                    if (s != null) ...[
+              if (s != null) ...[
+                const SizedBox(height: LabSpace.sm),
+                Padding(
+                  padding: const EdgeInsets.only(right: LabSpace.md),
+                  child: Wrap(
+                    spacing: LabSpace.sm,
+                    runSpacing: LabSpace.sm,
+                    children: [
+                      // Saved is the norm; only a draft needs calling out.
+                      if (!entry.saved)
+                        StatusPill(
+                          icon: Icons.edit_note_rounded,
+                          label: 'Unsaved draft • recover or delete',
+                          color: scheme.tertiary,
+                        ),
+                      if (s.imported)
+                        const StatusPill(
+                          icon: Icons.audio_file_rounded,
+                          label: 'Imported file',
+                        ),
                       StatusPill(
                         icon: Icons.schedule_rounded,
                         label: sessionTime(s.durationUs),
@@ -397,24 +416,18 @@ class _SessionCard extends StatelessWidget {
                           label: 'Median ${median.toStringAsFixed(0)} Hz',
                         ),
                     ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: LabSpace.sm),
-              if (s == null)
-                Text(entry.problem ?? 'Unavailable')
-              else ...[
-                Text(
-                  summary == null
-                      ? '$when • Analysis pending'
-                      : '$when • Results available',
-                  style: theme.textTheme.bodySmall,
-                ),
-                if (percentages is List && percentages.length == 3)
-                  Text(
-                    'Voiced pitch by range: lower ${percentages[0]}% • middle ${percentages[1]}% • higher ${percentages[2]}%',
-                    style: theme.textTheme.bodySmall,
                   ),
+                ),
+                if (percentages is List && percentages.length == 3) ...[
+                  const SizedBox(height: LabSpace.sm),
+                  Padding(
+                    padding: const EdgeInsets.only(right: LabSpace.md),
+                    child: Text(
+                      'Voiced pitch: lower ${percentages[0]}% • middle ${percentages[1]}% • higher ${percentages[2]}%',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ],
               ],
             ],
           ),

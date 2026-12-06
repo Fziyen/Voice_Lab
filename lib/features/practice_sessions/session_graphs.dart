@@ -363,6 +363,17 @@ String sessionTime(int us) {
   return '${minutes.toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
+/// When a session was recorded, e.g. "Nov 29, 2026 · 18:30".
+String sessionDate(DateTime date) {
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final local = date.toLocal();
+  return '${months[local.month - 1]} ${local.day}, ${local.year} · '
+      '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+}
+
 class DisplaySelector extends StatelessWidget {
   const DisplaySelector({
     super.key,

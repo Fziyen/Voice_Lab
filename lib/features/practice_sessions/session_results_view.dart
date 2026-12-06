@@ -203,7 +203,7 @@ class SessionResultsViewState extends State<SessionResultsView> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        _recordedDate(s.created),
+                        sessionDate(s.created),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       Align(
@@ -596,25 +596,6 @@ class _WavePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _WavePainter old) =>
       old.replay != replay || old.colors != colors;
-}
-
-String _recordedDate(DateTime date) {
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  final local = date.toLocal();
-  return '${months[local.month - 1]} ${local.day}, ${local.year} · ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
 }
 
 class _PlaybackDock extends StatelessWidget {
