@@ -388,7 +388,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
               const SizedBox(height: LabSpace.lg),
               const InfoNote(
                 text:
-                    'Reminders are set up on this device only; nothing is sent anywhere. Tapping one opens Practice. Android may deliver them, and snoozed ones, a few minutes late to save battery.',
+                    'Reminders are set up on this device only; nothing is sent anywhere. Tapping one opens Home. Android may deliver them, and snoozed ones, a few minutes late to save battery.',
               ),
             ]),
     );
