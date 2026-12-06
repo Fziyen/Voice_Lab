@@ -173,6 +173,41 @@ class SectionLabel extends StatelessWidget {
   );
 }
 
+/// Text actions that line up with the text above them: no indent from the
+/// button's own padding (the tap target stays full size).
+ButtonStyle inlineActionStyle() =>
+    TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 2));
+
+/// A start-aligned text action under a block of content, such as "Review
+/// pitch" at the end of a card.
+class InlineAction extends StatelessWidget {
+  const InlineAction({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+  });
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: icon == null
+        ? TextButton(
+            style: inlineActionStyle(),
+            onPressed: onPressed,
+            child: Text(label),
+          )
+        : TextButton.icon(
+            style: inlineActionStyle(),
+            onPressed: onPressed,
+            icon: Icon(icon, size: 18),
+            label: Text(label),
+          ),
+  );
+}
+
 /// Opens a short sheet explaining what a measurement means and its limits,
 /// so caveats are available without cluttering every screen.
 class AboutButton extends StatelessWidget {
@@ -186,6 +221,7 @@ class AboutButton extends StatelessWidget {
   final List<String> paragraphs;
   @override
   Widget build(BuildContext context) => TextButton.icon(
+    style: inlineActionStyle(),
     onPressed: () => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

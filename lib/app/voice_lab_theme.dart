@@ -205,7 +205,10 @@ abstract final class VoiceLabTheme {
           ),
         ),
       ),
+      // Compact rows: settings and option lists read as one list rather than
+      // a stack of separate blocks; every row still meets the 48 px target.
       listTileTheme: ListTileThemeData(
+        visualDensity: VisualDensity.compact,
         contentPadding: const EdgeInsets.symmetric(horizontal: LabSpace.lg),
         iconColor: muted,
         titleTextStyle: t.titleMedium!.copyWith(

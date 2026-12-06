@@ -64,13 +64,17 @@ class MicrophoneControl extends StatelessWidget {
           ),
         ),
       );
+      // The dot sits on the first line, even when the status reserves room
+      // for a longer message.
       final statusText = Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ExcludeSemantics(
             child: Container(
               width: 8,
               height: 8,
+              margin: const EdgeInsets.only(top: 6),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: controller.active
@@ -148,7 +152,7 @@ class MicrophoneControl extends StatelessWidget {
           top: false,
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 740),

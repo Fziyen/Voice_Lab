@@ -130,6 +130,71 @@ class FeatureCard extends StatelessWidget {
   );
 }
 
+/// Equal-width tiles in rows that fill the available width: as many columns
+/// as fit at [minTileWidth], without leaving a lone tile on the last row
+/// when an even split is possible. Tiles in a row share the tallest height.
+class TileGrid extends StatelessWidget {
+  const TileGrid({
+    super.key,
+    required this.children,
+    this.minTileWidth = 140,
+    this.spacing = LabSpace.sm + 2,
+  });
+  final List<Widget> children;
+  final double minTileWidth, spacing;
+
+  /// Columns for [count] tiles in [width]: the widest even split that fits.
+  static int columnsFor(int count, double width, double minTile, double gap) {
+    if (count <= 1) return 1;
+    final fit = ((width + gap) / (minTile + gap)).floor().clamp(1, count);
+    for (var c = fit; c > 1; c--) {
+      if (count % c == 0) return c;
+    }
+    return fit;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final columns = columnsFor(
+        children.length,
+        constraints.maxWidth,
+        minTileWidth * scale.clamp(1, 2),
+        spacing,
+      );
+      final rows = <Widget>[];
+      for (var start = 0; start < children.length; start += columns) {
+        final row = children.skip(start).take(columns).toList();
+        rows.add(
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < columns; i++) ...[
+                  if (i > 0) SizedBox(width: spacing),
+                  Expanded(
+                    child: i < row.length ? row[i] : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) SizedBox(height: spacing),
+            rows[i],
+          ],
+        ],
+      );
+    },
+  );
+}
+
 class AdaptivePanels extends StatelessWidget {
   const AdaptivePanels({super.key, required this.first, required this.second});
   final Widget first, second;

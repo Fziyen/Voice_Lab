@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../features/live_analysis/analysis_view_source.dart';
+import 'analysis_widgets.dart';
 
 /// Snapshot on request: no point-by-point live announcements or focus changes.
 class MeasurementSummaryButton extends StatelessWidget {
@@ -7,7 +8,8 @@ class MeasurementSummaryButton extends StatelessWidget {
   final AnalysisViewSource source;
   @override
   Widget build(BuildContext context) => TextButton.icon(
-    icon: const Icon(Icons.info_outline),
+    style: inlineActionStyle(),
+    icon: const Icon(Icons.info_outline, size: 18),
     label: const Text('Inspect measurements'),
     onPressed: () {
       final f = source.current;
