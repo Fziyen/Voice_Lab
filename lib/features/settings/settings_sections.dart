@@ -90,7 +90,8 @@ class VoiceSettingsScreen extends StatelessWidget {
   Widget _card(List<Widget> children, {EdgeInsets? padding}) => Card(
     clipBehavior: Clip.antiAlias,
     child: Padding(
-      padding: padding ?? const EdgeInsets.all(20),
+      // 16 px, like the list rows, so labels line up down the page.
+      padding: padding ?? const EdgeInsets.all(LabSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
@@ -126,7 +127,7 @@ class VoiceSettingsScreen extends StatelessWidget {
           header: true,
           child: Text('Settings', style: theme.textTheme.headlineMedium),
         ),
-        const SizedBox(height: LabSpace.xl),
+        const SizedBox(height: LabSpace.lg),
         const SectionLabel('Your pitch range'),
         _card([
           LabSelect<VoiceGoal>(
