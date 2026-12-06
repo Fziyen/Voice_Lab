@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
+import '../../app/page_widgets.dart';
 import '../../core/models/resonance.dart';
 import '../live_analysis/intonation.dart';
 import '../live_analysis/pitch_bands.dart';
@@ -282,7 +283,7 @@ class _ProgressOverviewState extends State<ProgressOverview> {
           const SizedBox(height: LabSpace.md),
           _switcher(),
           const SizedBox(height: LabSpace.lg),
-          Wrap(spacing: LabSpace.md, runSpacing: LabSpace.md, children: stats),
+          TileGrid(minTileWidth: 100, children: stats),
           const SizedBox(height: LabSpace.xl),
           Text(title, style: theme.textTheme.titleSmall),
           Text(caption, style: theme.textTheme.bodySmall),
@@ -378,9 +379,8 @@ class _ProgressOverviewState extends State<ProgressOverview> {
           const SizedBox(height: LabSpace.md),
           _switcher(),
           const SizedBox(height: LabSpace.lg),
-          Wrap(
-            spacing: LabSpace.md,
-            runSpacing: LabSpace.md,
+          TileGrid(
+            minTileWidth: 100,
             children: [
               _Stat(label: 'Saved sessions', value: '${all.length}'),
               _Stat(label: 'Practice time', value: sessionTime(totalUs)),
@@ -485,31 +485,33 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 130),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(LabRadius.control),
+    // The value sits at the bottom, so values line up across a row even when
+    // one label wraps.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(LabRadius.control),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          LabSpace.md,
+          LabSpace.sm + 2,
+          LabSpace.md,
+          LabSpace.sm + 2,
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: LabSpace.lg,
-            vertical: LabSpace.md,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: theme.textTheme.bodySmall),
-              Text(
-                value,
-                style: theme.textTheme.titleLarge!.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: theme.textTheme.titleLarge!.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
