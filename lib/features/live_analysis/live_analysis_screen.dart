@@ -325,7 +325,6 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
   }
 
   Widget pitchCard({bool compact = false}) => LabCard(
-    padding: 20,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -494,21 +493,20 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
               : 'Spectrogram • −90 to −15 dBFS${showFormants ? ' • amber formant dots' : ''}',
           style: Theme.of(context).textTheme.bodySmall,
         ),
-        const SizedBox(height: 12),
-        if (readouts)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => selectDestination(1),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-              label: const Text('Explore with a vowel'),
-            ),
-          )
-        else
+        if (readouts) ...[
+          const SizedBox(height: 4),
+          InlineAction(
+            onPressed: () => selectDestination(1),
+            icon: Icons.arrow_forward_rounded,
+            label: 'Explore with a vowel',
+          ),
+        ] else ...[
+          const SizedBox(height: 12),
           const InfoNote(
             text:
                 'Recent sound includes vowel changes. Compare the same vowel only.',
           ),
+        ],
       ],
     ),
   );
