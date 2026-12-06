@@ -37,12 +37,27 @@ class RoutineOptions extends StatelessWidget {
         SegmentedButton<RoutineLength>(
           showSelectedIcon: false,
           expandedInsets: EdgeInsets.zero,
+          // Two-line segments need more than the default 40 px to breathe.
+          style: SegmentedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(
+              horizontal: LabSpace.sm,
+              vertical: LabSpace.sm,
+            ),
+          ),
           segments: [
             for (final l in RoutineLength.values)
               ButtonSegment(
                 value: l,
-                label: Text(
-                  '${l.label}\n${l.minutes} min',
+                label: Text.rich(
+                  TextSpan(
+                    text: l.label,
+                    children: [
+                      TextSpan(
+                        text: '\n${l.minutes} min',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ),
