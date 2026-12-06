@@ -268,16 +268,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   routineLoaded &&
                   routine.enabled) ...[
                 const SizedBox(height: LabSpace.md),
-                HomeToolTile(
-                  title: routineDone
-                      ? 'Daily routine • done today'
-                      : 'Daily routine',
-                  description: routine.description,
-                  icon: routineDone
-                      ? Icons.task_alt_rounded
-                      : Icons.self_improvement_rounded,
-                  accent: FeatureColors.growth(context),
-                  onPressed: widget.onRoutine,
+                // Framed like the tools, so it reads as a button rather than
+                // loose text between the cards.
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: HomeToolTile(
+                    title: routineDone
+                        ? 'Daily routine • done today'
+                        : 'Daily routine',
+                    description: routine.description,
+                    icon: routineDone
+                        ? Icons.task_alt_rounded
+                        : Icons.self_improvement_rounded,
+                    accent: FeatureColors.growth(context),
+                    onPressed: widget.onRoutine,
+                  ),
                 ),
               ],
               if (listenBack case final pair?) ...[
@@ -290,13 +295,33 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
               const SizedBox(height: LabSpace.lg),
-              _WeekCard(
-                sessions: practiced,
-                now: now,
-                loading: loading,
-                failed: failed,
-                onRetry: refresh,
-                onHistory: widget.onHistory,
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final week = _WeekCard(
+                    sessions: practiced,
+                    now: now,
+                    loading: loading,
+                    failed: failed,
+                    onRetry: refresh,
+                    onHistory: widget.onHistory,
+                  );
+                  final last = recentSession(context);
+                  // Wide windows pair the week with the last session instead
+                  // of leaving both cards half empty.
+                  if (last == null || !_wide(context, constraints.maxWidth)) {
+                    return week;
+                  }
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 3, child: week),
+                        const SizedBox(width: LabSpace.lg),
+                        Expanded(flex: 2, child: last),
+                      ],
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: LabSpace.xl),
               const SectionLabel('Tools'),
@@ -346,8 +371,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: LabSpace.xl),
-              recentSession(context),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final last = recentSession(context);
+                  return last == null || _wide(context, constraints.maxWidth)
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(top: LabSpace.lg),
+                          child: last,
+                        );
+                },
+              ),
               const SizedBox(height: LabSpace.xl),
               Text(
                 'Everything stays on this device. The microphone only turns on when you press Start.',
@@ -388,49 +422,64 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget recentSession(BuildContext context) {
+  /// Room to put the week and the last session side by side.
+  static bool _wide(BuildContext context, double width) =>
+      width >= 720 && MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+
+  /// The last saved session, or null while there is none to show.
+  Widget? recentSession(BuildContext context) {
     final theme = Theme.of(context);
-    if (loading || failed || recent == null) {
-      return const SizedBox.shrink();
-    }
+    if (loading || failed || recent == null) return null;
     final s = recent!.session!;
     final mean = s.summary!['mean_hz'];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionLabel('Last session'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.name, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 2),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Last session',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                const SizedBox(height: LabSpace.xs),
+                Text(
+                  s.name,
+                  style: theme.textTheme.bodyMedium!.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
                 Text(
                   '${_relativeDay(s.created.toLocal(), now)} · ${sessionTime(s.durationUs)}',
                   style: theme.textTheme.bodySmall,
                 ),
                 if (mean is num) ...[
-                  const SizedBox(height: LabSpace.sm),
+                  const SizedBox(height: LabSpace.xs),
                   Text(
                     'Mean voiced pitch: ${mean.toStringAsFixed(1)} Hz',
                     style: theme.textTheme.bodyMedium,
                   ),
                 ],
-                const SizedBox(height: LabSpace.md),
-                OutlinedButton.icon(
-                  onPressed: widget.onRecent == null
-                      ? null
-                      : () => widget.onRecent!(recent!),
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Review recent session'),
-                ),
               ],
             ),
-          ),
+            const SizedBox(height: LabSpace.md),
+            OutlinedButton.icon(
+              onPressed: widget.onRecent == null
+                  ? null
+                  : () => widget.onRecent!(recent!),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Review recent session'),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -539,18 +588,31 @@ class _WeekCard extends StatelessWidget {
     final total = minutes.fold<double>(0, (a, b) => a + b);
     final peak = math.max(1.0, minutes.reduce(math.max));
     const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final summary = loading || failed || sessions.isEmpty
+        ? null
+        : '${total.round()} min practised';
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Title and total on the left, the link on the right: one header
+            // instead of three loose rows. Large text wraps the link below.
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: LabSpace.sm,
               children: [
-                Text('This week', style: theme.textTheme.titleMedium),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('This week', style: theme.textTheme.titleMedium),
+                    if (summary != null)
+                      Text(summary, style: theme.textTheme.bodySmall),
+                  ],
+                ),
                 if (onHistory != null)
                   TextButton(
                     onPressed: onHistory,
@@ -573,12 +635,14 @@ class _WeekCard extends StatelessWidget {
                 ),
               ),
             ] else ...[
-              Text(
-                sessions.isEmpty
-                    ? 'No practice yet. Turn on the microphone and speak, in any tool, and the day counts toward your streak.'
-                    : '${total.round()} min practised',
-                style: theme.textTheme.bodySmall,
-              ),
+              if (sessions.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: LabSpace.sm),
+                  child: Text(
+                    'No practice yet. Turn on the microphone and speak, in any tool, and the day counts toward your streak.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
               const SizedBox(height: LabSpace.md),
               Semantics(
                 label: 'Practice minutes for the last seven days',
@@ -586,50 +650,66 @@ class _WeekCard extends StatelessWidget {
                   for (var i = 0; i < 7; i++)
                     '${letters[days[i].weekday - 1]} ${minutes[i].round()} minutes',
                 ].join(', '),
+                // Bars and day letters are separate rows, so large text grows
+                // the card instead of overflowing the bars.
                 child: ExcludeSemantics(
-                  child: SizedBox(
-                    height: 64,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: LabSpace.sm),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (var i = 0; i < 7; i++)
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  Container(
-                                    height: minutes[i] == 0
-                                        ? 4
-                                        : 6 + 34 * minutes[i] / peak,
-                                    decoration: BoxDecoration(
-                                      color: minutes[i] == 0
-                                          ? colors.surfaceContainerHighest
-                                          : colors.primary.withValues(
-                                              alpha: i == 6 ? 1 : .55,
-                                            ),
-                                      borderRadius: BorderRadius.circular(4),
+                        SizedBox(
+                          height: 40,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              for (var i = 0; i < 7; i++)
+                                Expanded(
+                                  child: Center(
+                                    child: Container(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 40,
+                                      ),
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                      ),
+                                      height: minutes[i] == 0
+                                          ? 4
+                                          : 6 + 34 * minutes[i] / peak,
+                                      decoration: BoxDecoration(
+                                        color: minutes[i] == 0
+                                            ? colors.surfaceContainerHighest
+                                            : colors.primary.withValues(
+                                                alpha: i == 6 ? 1 : .55,
+                                              ),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    letters[days[i].weekday - 1],
-                                    style: theme.textTheme.labelSmall!.copyWith(
-                                      color: i == 6
-                                          ? colors.onSurface
-                                          : colors.onSurfaceVariant,
-                                      fontWeight: i == 6
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                                ),
+                            ],
                           ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            for (var i = 0; i < 7; i++)
+                              Expanded(
+                                child: Text(
+                                  letters[days[i].weekday - 1],
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.labelSmall!.copyWith(
+                                    color: i == 6
+                                        ? colors.onSurface
+                                        : colors.onSurfaceVariant,
+                                    fontWeight: i == 6
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
