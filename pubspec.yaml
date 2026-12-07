@@ -1,7 +1,7 @@
 name: voice_lab
 description: "Voice Lab: private, on-device voice training."
 publish_to: 'none'
-version: 1.2.5+4
+version: 1.3.0+5
 
 environment:
   sdk: ^3.11.0
