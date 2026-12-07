@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app/stable_analysis_text.dart';
+import '../../app/stable_analysis_text.dart' show StableBox;
 import 'live_analysis_controller.dart';
 import 'pitch_bands.dart';
 
@@ -21,30 +21,25 @@ class MicrophoneControl extends StatelessWidget {
           controller.state == CaptureState.starting ||
           controller.state == CaptureState.stopping;
       final level = controller.current?.rmsDb;
-      final compact =
-          MediaQuery.sizeOf(context).height < 500 ||
-          MediaQuery.textScalerOf(context).scale(1) > 1.3;
-      final status = switch (controller.state) {
+      // One line: the short status shows; screen readers hear it in full.
+      final (status, spoken) = switch (controller.state) {
         CaptureState.active =>
           controller.current == null
-              ? compact
-                    ? 'Acquiring analysis'
-                    : 'Listening • acquiring analysis'
+              ? ('Listening…', 'Listening • acquiring analysis')
               : controller.current!.silent
-              ? 'No voice detected'
+              ? ('No voice', 'No voice detected')
               : controller.current!.f0 == null
-              ? compact
-                    ? 'Pitch unavailable'
-                    : 'Listening • pitch unavailable'
-              : 'Microphone active',
-        CaptureState.starting => 'Awaiting permission',
-        CaptureState.stopping => 'Stopping microphone',
-        CaptureState.denied => 'Permission denied',
-        CaptureState.error => 'Input unavailable',
-        CaptureState.stopped => 'Microphone off',
+              ? ('No pitch', 'Listening • pitch unavailable')
+              : ('Mic on', 'Microphone active'),
+        CaptureState.starting => ('Starting…', 'Awaiting permission'),
+        CaptureState.stopping => ('Stopping…', 'Stopping microphone'),
+        CaptureState.denied => ('Permission denied', 'Permission denied'),
+        CaptureState.error => ('Input unavailable', 'Input unavailable'),
+        CaptureState.stopped => ('Mic off', 'Microphone off'),
       };
       final starting = controller.state == CaptureState.starting;
       final running = controller.active || starting;
+      // The input level is the bar's top edge, tinted by the pitch band.
       final meter = Semantics(
         label: 'Microphone input level',
         value: level == null
@@ -53,8 +48,7 @@ class MicrophoneControl extends StatelessWidget {
         child: ExcludeSemantics(
           child: LinearProgressIndicator(
             value: level == null ? 0 : ((level + 60) / 60).clamp(0, 1),
-            minHeight: 4,
-            borderRadius: BorderRadius.circular(4),
+            minHeight: 3,
             color: PitchBands.forPitch(
               controller.current?.f0,
               colors,
@@ -64,17 +58,12 @@ class MicrophoneControl extends StatelessWidget {
           ),
         ),
       );
-      // The dot sits on the first line, even when the status reserves room
-      // for a longer message.
       final statusText = Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ExcludeSemantics(
             child: Container(
               width: 8,
               height: 8,
-              margin: const EdgeInsets.only(top: 6),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: controller.active
@@ -87,36 +76,17 @@ class MicrophoneControl extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Flexible(
+          Expanded(
             child: Semantics(
               liveRegion: true,
-              child: StableAnalysisText(
-                status,
-                reserveWidth: true,
-                sizingTexts: compact
-                    ? const [
-                        'Acquiring analysis',
-                        'No voice detected',
-                        'Pitch unavailable',
-                        'Microphone active',
-                        'Awaiting permission',
-                        'Stopping microphone',
-                        'Permission denied',
-                        'Input unavailable',
-                        'Microphone off',
-                      ]
-                    : const [
-                        'Listening • acquiring analysis',
-                        'No voice detected',
-                        'Listening • pitch unavailable',
-                        'Microphone active',
-                        'Awaiting permission',
-                        'Stopping microphone',
-                        'Permission denied',
-                        'Input unavailable',
-                        'Microphone off',
-                      ],
-                style: Theme.of(context).textTheme.labelLarge,
+              label: spoken,
+              child: ExcludeSemantics(
+                child: Text(
+                  status,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
               ),
             ),
           ),
@@ -136,73 +106,42 @@ class MicrophoneControl extends StatelessWidget {
         icon: const Icon(Icons.mic_rounded, size: 20),
         label: const Text('Start'),
       );
-      // Start and Stop take the same room, so the status text never re-wraps.
-      final plainButton = running ? stopButton() : startButton();
+      // Start and Stop take the same room, so nothing shifts between them.
       final button = StableBox(
         alignment: Alignment.center,
         sizing: [startButton(), stopButton()],
-        child: plainButton,
+        child: running ? stopButton() : startButton(),
       );
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          border: Border(top: BorderSide(color: colors.outlineVariant)),
-        ),
-        child: SafeArea(
-          top: false,
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 740),
-                child: compact
-                    ? Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          statusText,
-                          const SizedBox(height: 8),
-                          meter,
-                          const SizedBox(height: 10),
-                          plainButton,
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                statusText,
-                                const SizedBox(height: 8),
-                                meter,
-                                const SizedBox(height: 4),
-                                StableAnalysisText(
-                                  level == null
-                                      ? 'Input level: unavailable'
-                                      : 'Input ${level.toStringAsFixed(1)} dBFS',
-                                  sizingTexts: const [
-                                    'Input level: unavailable',
-                                    'Input -120.0 dBFS',
-                                  ],
-                                  reserveWidth: true,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(minWidth: 132),
-                            child: button,
-                          ),
-                        ],
-                      ),
+      return ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            meter,
+            SafeArea(
+              top: false,
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 740),
+                    child: Row(
+                      children: [
+                        Expanded(child: statusText),
+                        const SizedBox(width: 16),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 112),
+                          child: button,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       );
     },

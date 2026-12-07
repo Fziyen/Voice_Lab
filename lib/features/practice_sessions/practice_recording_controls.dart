@@ -5,8 +5,9 @@ import 'practice_session_controller.dart';
 import 'session_graphs.dart';
 import 'session_models.dart';
 
-/// Recording transport. Rows never appear or disappear while recording, so the
-/// passage and graphs keep their space.
+/// Recording transport. One line under the input level: status, time, Pause
+/// and Start/Stop. Its height never changes while recording, so the passage
+/// and graphs keep their space.
 class PracticeRecordingControls extends StatelessWidget {
   const PracticeRecordingControls({
     super.key,
@@ -46,6 +47,7 @@ class PracticeRecordingControls extends StatelessWidget {
         PracticeState.error,
       ].contains(c.state);
       final goalReached = goalUs > 0 && c.durationUs >= goalUs;
+      // Spoken in full; the bar shows the short form.
       final status = switch (c.state) {
         PracticeState.recording when goalReached =>
           'Goal reached • keep going or stop',
@@ -60,6 +62,17 @@ class PracticeRecordingControls extends StatelessWidget {
               : 'Recording needs attention',
         _ => 'Microphone off',
       };
+      final short = switch (c.state) {
+        PracticeState.recording when goalReached => 'Goal met',
+        PracticeState.recording => 'Rec',
+        PracticeState.starting => 'Opening…',
+        PracticeState.paused => 'Paused',
+        PracticeState.ready => 'Ready',
+        PracticeState.finalizing => 'Preparing…',
+        PracticeState.error =>
+          c.session == null ? 'Mic unavailable' : 'Needs attention',
+        _ => 'Mic off',
+      };
       final icon = Icon(
         recording && goalReached
             ? Icons.check_circle_rounded
@@ -71,23 +84,20 @@ class PracticeRecordingControls extends StatelessWidget {
         size: 16,
         color: c.state == PracticeState.error ? scheme.error : scheme.primary,
       );
+      final timeText = goalUs > 0
+          ? '${sessionTime(c.durationUs)} / ${sessionTime(goalUs)}'
+          : sessionTime(c.durationUs);
+      final timeStyle = theme.textTheme.titleMedium!.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
       final time = Semantics(
         label: 'Recorded duration',
-        child: Text(
-          goalUs > 0
-              ? '${sessionTime(c.durationUs)} / ${sessionTime(goalUs)}'
-              : sessionTime(c.durationUs),
-          style: theme.textTheme.titleMedium!.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
+        child: Text(timeText, style: timeStyle),
       );
-      final dense = compact
-          ? FilledButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-            )
-          : null;
+      final dense = FilledButton.styleFrom(
+        visualDensity: compact ? VisualDensity.compact : null,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+      );
       final pause = IconButton.outlined(
         tooltip: paused ? 'Resume recording' : 'Pause recording',
         visualDensity: compact ? VisualDensity.compact : null,
@@ -98,21 +108,27 @@ class PracticeRecordingControls extends StatelessWidget {
             : c.pause,
         icon: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
       );
-      // In the top bar a label shortens with an ellipsis rather than wrap
-      // or push past the edge.
-      Text label(String text) => compact
-          ? Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)
-          : Text(text);
-      final Widget? main = canStart
+      final (longLabel, shortLabel) = canStart
+          ? c.state == PracticeState.error
+                ? ('Retry microphone', 'Retry')
+                : ('Start recording', 'Start')
+          : ('Stop recording', 'Stop');
+      // A label shortens rather than wrap or push past the edge; the short
+      // one is still read out in full.
+      Text label(bool full) => full
+          ? Text(longLabel, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : Text(
+              shortLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              semanticsLabel: longLabel,
+            );
+      Widget? main(bool full) => canStart
           ? FilledButton.icon(
               style: dense,
               onPressed: c.busy || !c.consent ? null : c.start,
               icon: const Icon(Icons.mic_rounded),
-              label: label(
-                c.state == PracticeState.error
-                    ? 'Retry microphone'
-                    : 'Start recording',
-              ),
+              label: label(full),
             )
           : canStop
           ? FilledButton.icon(
@@ -121,7 +137,7 @@ class PracticeRecordingControls extends StatelessWidget {
                   ? null
                   : c.stop,
               icon: const Icon(Icons.stop_rounded),
-              label: label('Stop recording'),
+              label: label(full),
             )
           : null;
 
@@ -141,68 +157,144 @@ class PracticeRecordingControls extends StatelessWidget {
             time,
             const SizedBox(width: 12),
             if (recording || paused) ...[pause, const SizedBox(width: 8)],
-            if (main != null) Flexible(child: main),
+            if (main(true) case final button?) Flexible(child: button),
           ],
         );
       }
+      final statusStyle = theme.textTheme.labelLarge!;
+      final statusText = Semantics(
+        liveRegion: true,
+        label: status,
+        child: ExcludeSemantics(
+          child: Text(
+            short,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: statusStyle,
+          ),
+        ),
+      );
       return Material(
         key: const ValueKey('practice-recording-controls'),
         color: scheme.surface,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: scheme.outlineVariant)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        ExcludeSemantics(child: icon),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          // Only the capture state is announced, never every
-                          // audio frame or timer tick.
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              status,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelLarge,
-                            ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // The input level is the bar's top edge, tinted by the pitch
+            // band of the current sound.
+            PracticeLevelMeter(
+              controller: c,
+              categories: categories,
+              height: 3,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      double width(String text, TextStyle style) {
+                        final painter = TextPainter(
+                          text: TextSpan(text: text, style: style),
+                          textDirection: Directionality.of(context),
+                          textScaler: MediaQuery.textScalerOf(context),
+                          maxLines: 1,
+                        )..layout();
+                        final w = painter.width;
+                        painter.dispose();
+                        return w;
+                      }
+
+                      // Room for the widest everyday status, so the time
+                      // doesn't move as it changes.
+                      final statusWidth = [
+                        short,
+                        'Ready',
+                        'Opening…',
+                        'Rec',
+                        'Paused',
+                        'Goal met',
+                      ].map((t) => width(t, statusStyle)).reduce(math.max);
+                      final buttonStyle = theme.textTheme.labelLarge!;
+                      // Icon, gap and padding around a button label.
+                      const chrome = 14 + 18 + 8 + 14.0;
+                      double button(String text) =>
+                          width(text, buttonStyle) + chrome;
+                      // Worked out with Pause and the longest short label,
+                      // so the bar keeps one layout from start to finish.
+                      final before =
+                          16 +
+                          6 +
+                          statusWidth +
+                          12 +
+                          width(timeText, timeStyle);
+                      final oneLine =
+                          before +
+                              12 +
+                              48 +
+                              8 +
+                              [
+                                'Start',
+                                'Stop',
+                                'Retry',
+                              ].map(button).reduce(math.max) <=
+                          box.maxWidth;
+                      final withPause = recording || paused;
+                      if (oneLine) {
+                        final room =
+                            box.maxWidth - before - 12 - (withPause ? 56 : 0);
+                        final full = button(longLabel) <= room;
+                        return Row(
+                          children: [
+                            ExcludeSemantics(child: icon),
+                            const SizedBox(width: 6),
+                            SizedBox(width: statusWidth, child: statusText),
+                            const SizedBox(width: 12),
+                            time,
+                            const SizedBox(width: 12),
+                            if (withPause) ...[pause, const SizedBox(width: 8)],
+                            if (main(full) case final button?)
+                              Expanded(child: button),
+                          ],
+                        );
+                      }
+                      // Very large text on a narrow phone: two lines.
+                      final room = box.maxWidth - (withPause ? 60 : 0);
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              ExcludeSemantics(child: icon),
+                              const SizedBox(width: 8),
+                              Expanded(child: statusText),
+                              const SizedBox(width: 12),
+                              time,
+                            ],
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        time,
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        if (recording || paused) ...[
-                          pause,
-                          const SizedBox(width: 12),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              if (withPause) ...[
+                                pause,
+                                const SizedBox(width: 12),
+                              ],
+                              if (main(button(longLabel) <= room)
+                                  case final button?)
+                                Expanded(child: button),
+                            ],
+                          ),
                         ],
-                        if (main != null) Expanded(child: main),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    PracticeLevelMeter(
-                      controller: c,
-                      categories: categories,
-                      rounded: true,
-                    ),
-                  ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       );
     },
