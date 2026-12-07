@@ -204,9 +204,19 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
 
   /// Skip to next, Next step once the step's time is done, or Finish on
   /// the last step. The reading step has its own buttons.
-  Widget? _forward(bool done) {
+  Widget? _forward(BuildContext context, bool done) {
     if (step.view == RoutineView.reading) return null;
-    final label = last ? 'Finish' : (done ? 'Next step' : 'Skip to next');
+    // Narrow phones and large text get the short words, so the title keeps
+    // its room beside Close and Adjust.
+    final short =
+        MediaQuery.sizeOf(context).width /
+            MediaQuery.textScalerOf(context).scale(1) <
+        380;
+    final label = last
+        ? 'Finish'
+        : done
+        ? (short ? 'Next' : 'Next step')
+        : (short ? 'Skip' : 'Skip to next');
     void onPressed() =>
         last ? unawaited(finish(RoutineExit.finished)) : go(index + 1);
     const padding = EdgeInsets.symmetric(horizontal: LabSpace.md + 2);
@@ -256,7 +266,7 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
             icon: const Icon(Icons.tune_rounded),
             onPressed: adjust,
           ),
-          ?_forward(done),
+          ?_forward(context, done),
           const SizedBox(width: LabSpace.md),
         ],
       ),
