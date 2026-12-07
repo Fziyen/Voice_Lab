@@ -170,11 +170,18 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
       required bool reading,
       required ValueChanged<SessionDisplay> onMode,
       required ValueChanged<int> onMask,
+      ValueChanged<SplitPair>? onSplit,
     }) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         label(title),
-        DisplaySelector(mode: mode, reading: reading, onChanged: onMode),
+        DisplaySelector(
+          mode: mode,
+          reading: reading,
+          onChanged: onMode,
+          split: p.splitPanes,
+          onSplitChanged: onSplit,
+        ),
         // The graph choice only matters for Custom.
         if (mode == SessionDisplay.custom) ...[
           const SizedBox(height: LabSpace.sm),
@@ -265,6 +272,10 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
             reading: true,
             onMode: (v) => setState(() => p.liveDisplay = v),
             onMask: (v) => setState(() => p.liveMask = v),
+            onSplit: (pair) => setState(() {
+              p.liveDisplay = SessionDisplay.split;
+              p.splitPanes = pair;
+            }),
           ),
           const SizedBox(height: LabSpace.lg),
           view(

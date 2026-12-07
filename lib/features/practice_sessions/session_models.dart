@@ -5,8 +5,8 @@ import '../../core/models/resonance.dart';
 import '../live_analysis/intonation.dart';
 import 'session_setup.dart';
 
-/// What the practice screen shows. [split] puts the reading passage and the
-/// pitch graph on screen together; it and [reading] are for recording only.
+/// What the practice screen shows. [split] puts two views on screen
+/// together (see [SplitPane]); it and [reading] are for recording only.
 enum SessionDisplay {
   pitch,
   resonance,
@@ -16,9 +16,49 @@ enum SessionDisplay {
   split,
   custom;
 
-  /// Shows the reading passage.
+  /// Can show the reading passage, so it's for recording only.
   bool get showsPassage => this == reading || this == split;
+
+  /// The split-view pane showing the same thing, if there is one.
+  SplitPane? get pane => switch (this) {
+    reading => SplitPane.reading,
+    pitch => SplitPane.pitch,
+    resonance => SplitPane.resonance,
+    spectrogram => SplitPane.spectrogram,
+    _ => null,
+  };
 }
+
+/// What one side of the split view shows.
+enum SplitPane {
+  reading('Reading'),
+  pitch('Pitch'),
+  resonance('Resonance'),
+  spectrogram('Spectrogram');
+
+  const SplitPane(this.label);
+  final String label;
+}
+
+/// The split view's panes: top (or left), then bottom (or right).
+typedef SplitPair = (SplitPane, SplitPane);
+
+const defaultSplit = (SplitPane.reading, SplitPane.pitch);
+
+/// Every pair of different panes, in menu order.
+final splitPairs = [
+  for (final a in SplitPane.values)
+    for (final b in SplitPane.values)
+      if (a.index < b.index) (a, b),
+];
+
+/// E.g. "Reading + pitch".
+String splitLabel(SplitPair pair) =>
+    '${pair.$1.label} + ${pair.$2.label.toLowerCase()}';
+
+/// The same two panes in menu order, whichever is on top.
+SplitPair sortedSplit(SplitPair pair) =>
+    pair.$1.index < pair.$2.index ? pair : (pair.$2, pair.$1);
 
 /// User-editable UI conventions, not population standards or a gender model.
 class PitchCategories {

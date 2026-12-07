@@ -13,10 +13,12 @@ class LiveResonanceMeter extends StatelessWidget {
     required this.source,
     this.goal,
     this.windowUs = 3000000,
+    this.compact = false,
   });
   final AnalysisViewSource source;
   final VoiceGoal? goal;
   final int windowUs;
+  final bool compact;
 
   static double? rollingShift(AnalysisViewSource source, int windowUs) {
     final frames = source.history;
@@ -39,6 +41,7 @@ class LiveResonanceMeter extends StatelessWidget {
     builder: (context, _) => ResonanceMeter(
       shift: rollingShift(source, windowUs),
       goal: goal,
+      compact: compact,
       waiting: source.current?.noisy == true
           ? resonanceWaitingStates[0]
           : source.active

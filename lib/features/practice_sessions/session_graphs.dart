@@ -382,6 +382,8 @@ class DisplaySelector extends StatelessWidget {
     required this.onChanged,
     this.reading = true,
     this.width = 220,
+    this.split = defaultSplit,
+    this.onSplitChanged,
   });
   final SessionDisplay mode;
   final ValueChanged<SessionDisplay> onChanged;
@@ -390,31 +392,266 @@ class DisplaySelector extends StatelessWidget {
   /// Null fills the width it's given (the label then shortens with an
   /// ellipsis).
   final double? width;
+
+  /// The split view's panes. With [onSplitChanged], the menu offers every
+  /// pair ("Reading + pitch", "Pitch + resonance"…) in place of one split
+  /// entry.
+  final SplitPair split;
+  final ValueChanged<SplitPair>? onSplitChanged;
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: width,
-    child: LabSelect<SessionDisplay>(
-      dense: true,
-      icon: Icons.tune_rounded,
-      semanticLabel: reading
-          ? 'Practice display mode'
-          : 'Recorded graph display mode',
-      value: mode,
-      options: [
-        for (final value in SessionDisplay.values)
-          if (reading || !value.showsPassage) (value, _displayLabel(value)),
-      ],
-      onChanged: onChanged,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final current = sortedSplit(split);
+    return SizedBox(
+      width: width,
+      child: LabSelect<(SessionDisplay, SplitPair?)>(
+        dense: true,
+        icon: mode == SessionDisplay.split
+            ? Icons.vertical_split_outlined
+            : Icons.tune_rounded,
+        semanticLabel: reading
+            ? 'Practice display mode'
+            : 'Recorded graph display mode',
+        // Room for every view and pair without scrolling on most phones.
+        menuHeight: 520,
+        value: (mode, mode == SessionDisplay.split ? current : null),
+        // Single views first (graphs, then the passage), then the pairs.
+        options: [
+          for (final value in const [
+            SessionDisplay.pitch,
+            SessionDisplay.resonance,
+            SessionDisplay.spectrogram,
+            SessionDisplay.all,
+            SessionDisplay.custom,
+            SessionDisplay.reading,
+          ])
+            if (reading || !value.showsPassage)
+              ((value, null), _displayLabel(value)),
+          if (reading && onSplitChanged != null)
+            for (final pair in splitPairs)
+              // The chosen pair reads in its on-screen order.
+              (
+                (SessionDisplay.split, pair),
+                splitLabel(pair == current ? split : pair),
+              ),
+        ],
+        onChanged: (choice) => choice.$2 == null
+            ? onChanged(choice.$1)
+            : onSplitChanged!(choice.$2!),
+      ),
+    );
+  }
 }
 
 String _displayLabel(SessionDisplay value) => switch (value) {
   SessionDisplay.all => 'All graphs',
-  SessionDisplay.split => 'Reading + pitch',
+  SessionDisplay.split => 'Split screen',
   SessionDisplay.custom => 'Custom',
   _ => value.name[0].toUpperCase() + value.name.substring(1),
 };
+
+/// One line over a split-view graph: the reading (shrunk only when even it
+/// can't fit, on narrow phones at very large text), what it means, and the
+/// full-screen button.
+class _PaneHeader extends StatelessWidget {
+  const _PaneHeader({
+    required this.lead,
+    required this.signal,
+    required this.expand,
+  });
+  final Widget lead, expand;
+  final String signal;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 12, right: 4),
+    child: LayoutBuilder(
+      builder: (context, box) => Row(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * .6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: lead,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              signal,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          expand,
+        ],
+      ),
+    ),
+  );
+}
+
+/// Resonance filling the space it's given, for the split view: F1–F3 on one
+/// line, the resonance meter (when it's on and the pane is tall enough),
+/// then the formant chart.
+class ResonanceFullView extends StatelessWidget {
+  const ResonanceFullView({
+    super.key,
+    required this.source,
+    this.preferences = const VoicePreferences(),
+  });
+  final AnalysisViewSource source;
+  final VoicePreferences preferences;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: source,
+    builder: (context, _) {
+      final theme = Theme.of(context);
+      final f = source.current;
+      final values = f?.formants;
+      final supported =
+          values != null &&
+          values.length == 3 &&
+          values.every((v) => v.isFinite && v > 0 && v <= 5000) &&
+          values[0] < values[1] &&
+          values[1] < values[2];
+      final readout = Semantics(
+        label: 'Formants',
+        child: PacedReadout<List<double>>(
+          value: supported ? values : null,
+          retainMissing:
+              f != null &&
+              !f.clipped &&
+              (source.active || source.timelineUs != null) &&
+              values == null,
+          expireMissing: f?.silent == true || f?.f0 == null,
+          resetKey: source,
+          builder: (context, shown) => Text(
+            shown == null
+                ? '— Hz'
+                : 'F1 ${shown[0].round()} · F2 ${shown[1].round()} · '
+                      'F3 ${shown[2].round()}',
+            maxLines: 1,
+            style: theme.textTheme.titleMedium!.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      );
+      final signal = values == null
+          ? f?.noisy == true
+                ? 'Too noisy • try a quieter spot'
+                : source.active
+                ? 'Insufficient signal'
+                : 'Unavailable • microphone off'
+          : 'Hz • last voiced moment';
+      return Column(
+        key: const ValueKey('practice-full-resonance'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PaneHeader(
+            lead: readout,
+            signal: signal,
+            expand: ExpandGraphButton(
+              tooltip: 'Expand resonance graph',
+              onPressed: () => openFullScreenGraph(
+                context,
+                title: 'Resonance',
+                chart: (height) => FormantHistoryChart(
+                  controller: source,
+                  expanded: true,
+                  height: height,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => Padding(
+                padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (preferences.showResonanceMeter &&
+                        box.maxHeight >= 260) ...[
+                      LiveResonanceMeter(
+                        source: source,
+                        goal: preferences.goal,
+                        compact: true,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    Expanded(
+                      child: FormantHistoryChart(
+                        controller: source,
+                        expanded: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// The spectrogram filling the space it's given, for the split view.
+class SpectrogramFullView extends StatelessWidget {
+  const SpectrogramFullView({
+    super.key,
+    required this.source,
+    this.preferences = const VoicePreferences(),
+  });
+  final AnalysisViewSource source;
+  final VoicePreferences preferences;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const ValueKey('practice-full-spectrogram'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _PaneHeader(
+        lead: Text(
+          'Spectrogram',
+          maxLines: 1,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        signal: '0–5 kHz • −90 to −15 dBFS',
+        expand: ExpandGraphButton(
+          tooltip: 'Expand spectrogram',
+          onPressed: () => openFullScreenGraph(
+            context,
+            title: 'Spectrogram',
+            chart: (height) => AnalysisChart(
+              controller: source,
+              spectrogram: true,
+              expanded: true,
+              showFormants: preferences.showFormants,
+              height: height,
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 2),
+      Expanded(
+        child: LayoutBuilder(
+          builder: (context, box) => AnalysisChart(
+            controller: source,
+            spectrogram: true,
+            expanded: true,
+            edgeToEdge: true,
+            showFormants: preferences.showFormants,
+            height: box.maxHeight,
+          ),
+        ),
+      ),
+    ],
+  );
+}
 
 class GraphToggles extends StatelessWidget {
   const GraphToggles({super.key, required this.mask, required this.onChanged});
@@ -507,63 +744,37 @@ class PitchFullView extends StatelessWidget {
           key: const ValueKey('practice-full-pitch'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 12, right: 4),
-              child: compact
-                  ? LayoutBuilder(
-                      builder: (context, box) => Row(
+            if (compact)
+              _PaneHeader(lead: pitch, signal: signal, expand: expand)
+            else
+              Padding(
+                padding: const EdgeInsets.only(left: 12, right: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.end,
+                        spacing: 12,
+                        runSpacing: 2,
                         children: [
-                          // Shrinks only when even the number alone can't
-                          // fit (narrow phones at very large text).
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: box.maxWidth * .6,
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: pitch,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
+                          pitch,
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: StableAnalysisText(
                               signal,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              sizingTexts: pitchSignalStates,
+                              reserveWidth: true,
                               style: theme.textTheme.bodySmall,
                             ),
                           ),
-                          expand,
                         ],
                       ),
-                    )
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            crossAxisAlignment: WrapCrossAlignment.end,
-                            spacing: 12,
-                            runSpacing: 2,
-                            children: [
-                              pitch,
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: StableAnalysisText(
-                                  signal,
-                                  sizingTexts: pitchSignalStates,
-                                  reserveWidth: true,
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        expand,
-                      ],
                     ),
-            ),
+                    expand,
+                  ],
+                ),
+              ),
             SizedBox(height: compact ? 2 : 6),
             Expanded(
               child: LayoutBuilder(

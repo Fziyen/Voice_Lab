@@ -19,6 +19,7 @@ class PracticePreferences {
     this.goalMinutes = 0,
     this.keepAwake = true,
     this.splitRatio = .5,
+    this.splitPanes = defaultSplit,
     this.write,
   });
 
@@ -38,9 +39,15 @@ class PracticePreferences {
   SessionDisplay liveDisplay, replayDisplay;
   int goalMinutes;
 
-  /// The passage's share of the Reading + pitch view; the graph gets the
-  /// rest.
+  /// The first pane's share of the split view; the second gets the rest.
   double splitRatio;
+
+  /// What the split view shows, top (or left) first.
+  SplitPair splitPanes;
+
+  /// Whether the split view shows [pane].
+  bool splitShows(SplitPane pane) =>
+      splitPanes.$1 == pane || splitPanes.$2 == pane;
 
   /// Legacy setting, kept so older saves load. The screen now always stays
   /// on while the microphone or playback is in use (see ScreenAwake).
@@ -89,6 +96,16 @@ class PracticePreferences {
         final num v when v >= .2 && v <= .8 => v.toDouble(),
         _ => .5,
       },
+      splitPanes: switch (j['panes']) {
+        [final String a, final String b] when a != b => switch ((
+          SplitPane.values.where((v) => v.name == a).firstOrNull,
+          SplitPane.values.where((v) => v.name == b).firstOrNull,
+        )) {
+          (final SplitPane first?, final SplitPane second?) => (first, second),
+          _ => defaultSplit,
+        },
+        _ => defaultSplit,
+      },
     );
     if (!goalChoices.contains(p.goalMinutes)) p.goalMinutes = 0;
     if (![18.0, 22.0, 28.0, 34.0].contains(p.fontSize) ||
@@ -119,6 +136,7 @@ class PracticePreferences {
       'goalMinutes': goalMinutes,
       'keepAwake': keepAwake,
       'split': splitRatio,
+      'panes': [splitPanes.$1.name, splitPanes.$2.name],
     });
     final pending = _pending
         .catchError((Object _) {})

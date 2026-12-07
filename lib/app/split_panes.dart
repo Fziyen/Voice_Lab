@@ -1,9 +1,11 @@
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 /// Two panes sharing the space, like a phone's split screen: stacked in
 /// portrait windows, side by side in wide ones. Drag the handle between them
-/// to give one more room; double-tap it to share evenly again.
+/// to give one more room; tap it for options (swap the panes, share evenly);
+/// double-tap it to share evenly at once.
 class SplitPanes extends StatefulWidget {
   const SplitPanes({
     super.key,
@@ -11,6 +13,7 @@ class SplitPanes extends StatefulWidget {
     required this.second,
     this.ratio = .5,
     this.onRatioChanged,
+    this.onSwap,
     this.minPaneHeight = 150,
     this.minPaneWidth = 300,
     this.semanticLabel = 'Pane divider',
@@ -25,6 +28,9 @@ class SplitPanes extends StatefulWidget {
 
   /// Called when a resize ends, to keep the choice.
   final ValueChanged<double>? onRatioChanged;
+
+  /// Puts each pane in the other's place; offered in the handle's menu.
+  final VoidCallback? onSwap;
 
   /// Each pane keeps at least this height. When the window can't fit two,
   /// both keep it and the panes scroll together instead of being crushed.
@@ -164,9 +170,59 @@ class _SplitPanesState extends State<SplitPanes> {
       _commit();
     }
 
+    void even() {
+      setState(() => ratio = .5);
+      _commit();
+    }
+
+    Future<void> options(TapUpDetails details) async {
+      final overlay =
+          Overlay.of(context).context.findRenderObject()! as RenderBox;
+      PopupMenuItem<VoidCallback> item(
+        IconData icon,
+        String label,
+        VoidCallback action,
+      ) => PopupMenuItem(
+        value: action,
+        child: Row(
+          children: [
+            Icon(icon, size: 20),
+            const SizedBox(width: 12),
+            Flexible(child: Text(label)),
+          ],
+        ),
+      );
+      final action = await showMenu<VoidCallback>(
+        context: context,
+        position: RelativeRect.fromRect(
+          details.globalPosition & const Size(1, 1),
+          Offset.zero & overlay.size,
+        ),
+        items: [
+          if (widget.onSwap != null)
+            item(
+              horizontal ? Icons.swap_horiz_rounded : Icons.swap_vert_rounded,
+              'Swap panes',
+              widget.onSwap!,
+            ),
+          item(
+            Icons.align_horizontal_center_rounded,
+            'Share space evenly',
+            even,
+          ),
+        ],
+      );
+      action?.call();
+    }
+
     return Semantics(
       label: widget.semanticLabel,
-      hint: 'Double-tap the handle to share the space evenly',
+      hint: 'Drag to resize. Tap the handle for options.',
+      customSemanticsActions: {
+        if (widget.onSwap != null)
+          const CustomSemanticsAction(label: 'Swap panes'): widget.onSwap!,
+        const CustomSemanticsAction(label: 'Share space evenly'): even,
+      },
       slider: true,
       value: percent(ratio),
       increasedValue: percent(ratio + .1),
@@ -181,10 +237,8 @@ class _SplitPanesState extends State<SplitPanes> {
           behavior: HitTestBehavior.opaque,
           // The handle stays under the finger from the first pixel.
           dragStartBehavior: DragStartBehavior.down,
-          onDoubleTap: () {
-            setState(() => ratio = .5);
-            _commit();
-          },
+          onTapUp: options,
+          onDoubleTap: even,
           onHorizontalDragStart: horizontal ? start : null,
           onHorizontalDragUpdate: horizontal ? update : null,
           onHorizontalDragEnd: horizontal ? end : null,

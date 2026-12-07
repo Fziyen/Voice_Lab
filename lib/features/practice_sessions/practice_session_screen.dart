@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/adaptive_control_dock.dart';
 import '../../app/analysis_widgets.dart' show destructiveButtonStyle;
@@ -361,9 +363,15 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     );
   }
 
+  /// Whether the reading passage is on screen.
+  bool get _passage =>
+      mode == SessionDisplay.reading ||
+      (mode == SessionDisplay.split &&
+          widget.practicePreferences.splitShows(SplitPane.reading));
+
   /// The passage on screen, as the session's setup records it.
   void _noteReading() {
-    if (!mode.showsPassage) return;
+    if (!_passage) return;
     final text = widget.practicePreferences.text;
     widget.controller.noteReading(
       SessionSetup.passageOf(
@@ -373,14 +381,32 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     );
   }
 
-  void changeMode(SessionDisplay value) {
+  /// Switches the view; [split] also picks the split view's panes.
+  void changeMode(SessionDisplay value, {SplitPair? split}) {
     setState(() {
       mode = value;
       widget.practicePreferences.liveDisplay = value;
+      if (split != null) widget.practicePreferences.splitPanes = split;
     });
     _noteReading();
     unawaited(persist());
-    if (value.showsPassage) {
+    _restoreReading();
+  }
+
+  /// Each split pane takes the other's place, keeping its size.
+  void _swapPanes() {
+    final p = widget.practicePreferences;
+    setState(() {
+      p.splitPanes = (p.splitPanes.$2, p.splitPanes.$1);
+      p.splitRatio = 1 - p.splitRatio;
+    });
+    unawaited(persist());
+    _restoreReading();
+  }
+
+  /// A passage put back on screen opens where it was left.
+  void _restoreReading() {
+    if (_passage) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && readingScroll.hasClients) {
           readingScroll.jumpTo(
@@ -405,8 +431,53 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     }
   }
 
+  /// Set once the rotate button has chosen an orientation.
+  bool _orientationHeld = false;
+
+  /// Phones only: turns the screen to landscape and back. The choice holds
+  /// while this screen is open; leaving it gives rotation back to the phone.
+  Widget? _rotateButton(BuildContext context) {
+    final phone =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS) &&
+        MediaQuery.sizeOf(context).shortestSide < 600;
+    final c = widget.controller;
+    if (!phone ||
+        c.state == PracticeState.finalizing ||
+        (c.state == PracticeState.results && replay != null)) {
+      return null;
+    }
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    return IconButton(
+      tooltip: landscape ? 'Turn to portrait' : 'Turn to landscape',
+      icon: Icon(
+        landscape
+            ? Icons.stay_current_portrait_rounded
+            : Icons.stay_current_landscape_rounded,
+      ),
+      onPressed: () {
+        _orientationHeld = true;
+        unawaited(
+          SystemChrome.setPreferredOrientations(
+            landscape
+                ? const [DeviceOrientation.portraitUp]
+                : const [
+                    DeviceOrientation.landscapeLeft,
+                    DeviceOrientation.landscapeRight,
+                  ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   void dispose() {
+    if (_orientationHeld) {
+      unawaited(SystemChrome.setPreferredOrientations(const []));
+    }
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(changed);
     ScreenAwake.release(this);
@@ -415,30 +486,35 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     super.dispose();
   }
 
-  /// Reading + pitch on a phone on its side: the view menu, reading options
-  /// and recording controls move into the top bar, so the passage and the
-  /// graph get the whole height below it. Every other view, portrait, and
-  /// tablets and desktop windows (tall enough) keep the toolbar and the
-  /// bottom dock.
-  bool _controlsOnTop(BuildContext context) {
+  /// The split view puts its menu (and text size) in the top bar, so the
+  /// panes start right under it.
+  bool _toolsOnTop() {
     final c = widget.controller;
     return mode == SessionDisplay.split &&
-        !(c.state == PracticeState.results && replay != null) &&
-        MediaQuery.orientationOf(context) == Orientation.landscape &&
-        MediaQuery.sizeOf(context).height < 500;
+        c.state != PracticeState.finalizing &&
+        !(c.state == PracticeState.results && replay != null);
   }
 
-  /// The top bar's contents when the controls sit there. Text grows to at
-  /// most 1.3× in it, so everything stays on one 56 px row.
+  /// On a phone on its side the recording controls join them, so the panes
+  /// also reach the bottom. Portrait phones, tablets and desktop windows
+  /// (tall enough) keep the bottom bar.
+  bool _controlsOnTop(BuildContext context) =>
+      _toolsOnTop() &&
+      MediaQuery.orientationOf(context) == Orientation.landscape &&
+      MediaQuery.sizeOf(context).height < 500;
+
+  /// The top bar of the split view. Text grows to at most 1.3× in it, so
+  /// everything stays on one 56 px row.
   PreferredSizeWidget _topBar(
     PracticeSessionController c,
     PracticePreferences p,
-    Widget leading,
-  ) {
-    final finalizing = c.state == PracticeState.finalizing;
+    Widget leading, {
+    required bool controls,
+  }) {
+    final rotate = _rotateButton(context);
     // The controls are laid out first; the menu keeps at least 120 px (and
-    // the text size button its 48) whatever the text size, and the Start or
-    // Stop label shortens if the rest can't fit.
+    // each button its 48) whatever the text size, and the Start or Stop
+    // label shortens if the rest can't fit.
     final media = MediaQuery.of(context);
     final controlsRoom =
         media.size.width -
@@ -446,40 +522,36 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
         48 - // back
         4 - // title spacing
         120 - // the menu at its narrowest
-        (mode.showsPassage ? 48 : 0) -
+        (_passage ? 48 : 0) -
+        (rotate == null ? 0 : 48) -
         12 - // end
         8;
     return AppBar(
       leading: leading,
       leadingWidth: 48,
       titleSpacing: 4,
-      title: finalizing
-          ? const Text('Practice session')
-          : MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3,
-              child: Row(
-                children: [
-                  Flexible(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 220),
-                      child: DisplaySelector(
-                        mode: mode,
-                        onChanged: changeMode,
-                        width: null,
-                      ),
-                    ),
-                  ),
-                  if (mode.showsPassage)
-                    IconButton(
-                      tooltip: 'Reading text options',
-                      icon: const Icon(Icons.text_fields_rounded),
-                      onPressed: _readingOptions,
-                    ),
-                ],
+      title: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: Row(
+          children: [
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 280),
+                child: _displayMenu(p, width: null),
               ),
             ),
+            if (_passage)
+              IconButton(
+                tooltip: 'Reading text options',
+                icon: const Icon(Icons.text_fields_rounded),
+                onPressed: _readingOptions,
+              ),
+            ?rotate,
+          ],
+        ),
+      ),
       actions: [
-        if (!finalizing) ...[
+        if (controls) ...[
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: math.max(0, controlsRoom)),
             child: MediaQuery.withClampedTextScaling(
@@ -493,26 +565,39 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
             ),
           ),
           const SizedBox(width: 12),
-        ],
+        ] else
+          const SizedBox(width: 8),
       ],
       // The input level runs along the bar's lower edge.
-      bottom: finalizing
-          ? null
-          : PreferredSize(
+      bottom: controls
+          ? PreferredSize(
               preferredSize: const Size.fromHeight(2),
               child: PracticeLevelMeter(
                 controller: c,
                 categories: p.categories,
                 height: 2,
               ),
-            ),
+            )
+          : null,
     );
   }
+
+  /// The view menu; it offers every pair for the split view.
+  Widget _displayMenu(PracticePreferences p, {double? width = 220}) =>
+      DisplaySelector(
+        mode: mode,
+        onChanged: changeMode,
+        width: width,
+        split: p.splitPanes,
+        onSplitChanged: (pair) => changeMode(SessionDisplay.split, split: pair),
+      );
 
   @override
   Widget build(BuildContext context) {
     final c = widget.controller, p = widget.practicePreferences;
+    final toolsOnTop = _toolsOnTop();
     final onTop = _controlsOnTop(context);
+    final rotate = _rotateButton(context);
     final back = IconButton(
       tooltip: 'Leave practice session',
       onPressed: c.busy && c.state != PracticeState.starting ? null : leave,
@@ -524,8 +609,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
         if (!didPop) unawaited(leave());
       },
       child: Scaffold(
-        appBar: onTop
-            ? _topBar(c, p, back)
+        appBar: toolsOnTop
+            ? _topBar(c, p, back, controls: onTop)
             : AppBar(
                 leading: back,
                 title: Text(
@@ -536,6 +621,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                 actions: [
                   if (c.state == PracticeState.results && replay != null)
                     _saveAction(context, c),
+                  ?rotate,
                 ],
               ),
         body: SafeArea(
@@ -555,7 +641,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (c.state != PracticeState.finalizing && !onTop)
+                    if (c.state != PracticeState.finalizing && !toolsOnTop)
                       _viewToolbar(),
                     Expanded(
                       child: c.state == PracticeState.finalizing
@@ -745,30 +831,52 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     ];
   }
 
-  /// Reading + pitch: the passage and the live pitch graph share the screen,
-  /// stacked in portrait and side by side in wide windows. The handle
-  /// between them resizes; the passage scrolls on its own.
-  Widget _split(PracticeSessionController c, PracticePreferences p) =>
-      SplitPanes(
-        key: const ValueKey('practice-split'),
-        ratio: p.splitRatio,
-        semanticLabel: 'Resize the passage and the pitch graph',
-        onRatioChanged: (value) {
-          p.splitRatio = value;
-          unawaited(persist());
-        },
-        first: _reader(compact: true),
-        second: Padding(
-          // The divider already spaces the readout from the passage.
-          padding: const EdgeInsets.only(top: 2),
-          child: PitchFullView(
-            source: c.live,
-            categories: c.session?.categories ?? p.categories,
-            preferences: preferences,
-            compact: true,
-          ),
-        ),
-      );
+  /// Split screen: two views share the screen, stacked in portrait and side
+  /// by side in wide windows. The handle between them resizes, and its menu
+  /// swaps them; the passage scrolls on its own.
+  Widget _split(PracticeSessionController c, PracticePreferences p) {
+    final (first, second) = p.splitPanes;
+    return SplitPanes(
+      key: const ValueKey('practice-split'),
+      ratio: p.splitRatio,
+      semanticLabel:
+          'Resize ${first.label.toLowerCase()} and '
+          '${second.label.toLowerCase()}',
+      onRatioChanged: (value) {
+        p.splitRatio = value;
+        unawaited(persist());
+      },
+      onSwap: _swapPanes,
+      first: _pane(first, c, p),
+      second: _pane(second, c, p),
+    );
+  }
+
+  Widget _pane(
+    SplitPane pane,
+    PracticeSessionController c,
+    PracticePreferences p,
+  ) => switch (pane) {
+    SplitPane.reading => _reader(compact: true),
+    // The divider already spaces a graph's readout from the other pane.
+    SplitPane.pitch => Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: PitchFullView(
+        source: c.live,
+        categories: c.session?.categories ?? p.categories,
+        preferences: preferences,
+        compact: true,
+      ),
+    ),
+    SplitPane.resonance => Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: ResonanceFullView(source: c.live, preferences: preferences),
+    ),
+    SplitPane.spectrogram => Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: SpectrogramFullView(source: c.live, preferences: preferences),
+    ),
+  };
 
   Widget _viewToolbar() {
     final scheme = Theme.of(context).colorScheme;
@@ -783,10 +891,10 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: DisplaySelector(mode: mode, onChanged: changeMode),
+                child: _displayMenu(widget.practicePreferences),
               ),
             ),
-            if (mode.showsPassage) ...[
+            if (_passage) ...[
               IconButton(
                 tooltip: 'Reading text options',
                 icon: const Icon(Icons.text_fields_rounded),

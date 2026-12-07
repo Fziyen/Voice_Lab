@@ -162,11 +162,11 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       final prefs = await PracticePreferences.load().catchError(
         (Object _) => PracticePreferences(),
       );
-      // Reading practice keeps the Reading + pitch view if that's how you
-      // read.
+      // A split view that already shows what was asked for stays.
       if (display != null &&
-          !(display == SessionDisplay.reading &&
-              prefs.liveDisplay == SessionDisplay.split)) {
+          !(prefs.liveDisplay == SessionDisplay.split &&
+              display.pane != null &&
+              prefs.splitShows(display.pane!))) {
         prefs.liveDisplay = display;
       }
       final text = await PracticePreferences.defaultText();
