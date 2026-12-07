@@ -6,6 +6,7 @@ import '../../app/adaptive_control_dock.dart';
 import '../../app/analysis_widgets.dart' show destructiveButtonStyle;
 import '../../app/confirm_dialog.dart';
 import '../../app/lab_select.dart';
+import '../../app/split_panes.dart';
 import '../../core/audio/screen_awake.dart';
 import '../../core/models/voice_preferences.dart';
 import '../live_analysis/resonance_notice.dart';
@@ -361,7 +362,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
 
   /// The passage on screen, as the session's setup records it.
   void _noteReading() {
-    if (mode != SessionDisplay.reading) return;
+    if (!mode.showsPassage) return;
     final text = widget.practicePreferences.text;
     widget.controller.noteReading(
       SessionSetup.passageOf(
@@ -378,7 +379,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     });
     _noteReading();
     unawaited(persist());
-    if (value == SessionDisplay.reading) {
+    if (value.showsPassage) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && readingScroll.hasClients) {
           readingScroll.jumpTo(
@@ -480,9 +481,11 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                                 ],
                               ),
                             )
-                          : mode == SessionDisplay.reading
-                          ? _reader()
-                          : _graphsView(c, p),
+                          : switch (mode) {
+                              SessionDisplay.reading => _reader(),
+                              SessionDisplay.split => _split(c, p),
+                              _ => _graphsView(c, p),
+                            },
                     ),
                     if (preferenceError != null) Text(preferenceError!),
                     if (c.state != PracticeState.finalizing)
@@ -522,33 +525,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
         const SizedBox(height: 8),
       ],
     ];
-    final failure = <Widget>[
-      if (c.state == PracticeState.error) ...[
-        const SizedBox(height: 8),
-        Text(
-          'Recording or analysis unavailable. Your existing draft is kept. Check microphone permission and available storage, then retry or discard.',
-          style: TextStyle(color: theme.colorScheme.error),
-        ),
-        if (c.error case final detail? when detail.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: SelectableText(
-              'Details: $detail',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        if (c.session?.frames != null && c.session!.frames > 0)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-              onPressed: c.busy ? null : c.retryAnalysis,
-              child: const Text('Retry recorded-audio analysis'),
-            ),
-          ),
-      ],
-    ];
+    final failure = _failure(c);
     final categories = c.session?.categories ?? p.categories;
     if (mask & 1 == 0) {
       return SingleChildScrollView(
@@ -638,6 +615,63 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     );
   }
 
+  /// What went wrong and how to retry, under the graphs or above the passage.
+  List<Widget> _failure(PracticeSessionController c) {
+    final theme = Theme.of(context);
+    return <Widget>[
+      if (c.state == PracticeState.error) ...[
+        const SizedBox(height: 8),
+        Text(
+          'Recording or analysis unavailable. Your existing draft is kept. Check microphone permission and available storage, then retry or discard.',
+          style: TextStyle(color: theme.colorScheme.error),
+        ),
+        if (c.error case final detail? when detail.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: SelectableText(
+              'Details: $detail',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        if (c.session?.frames != null && c.session!.frames > 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              onPressed: c.busy ? null : c.retryAnalysis,
+              child: const Text('Retry recorded-audio analysis'),
+            ),
+          ),
+      ],
+    ];
+  }
+
+  /// Reading + pitch: the passage and the live pitch graph share the screen,
+  /// stacked in portrait and side by side in wide windows. The handle
+  /// between them resizes; the passage scrolls on its own.
+  Widget _split(PracticeSessionController c, PracticePreferences p) =>
+      SplitPanes(
+        key: const ValueKey('practice-split'),
+        ratio: p.splitRatio,
+        semanticLabel: 'Resize the passage and the pitch graph',
+        onRatioChanged: (value) {
+          p.splitRatio = value;
+          unawaited(persist());
+        },
+        first: _reader(compact: true),
+        second: Padding(
+          // The divider already spaces the readout from the passage.
+          padding: const EdgeInsets.only(top: 2),
+          child: PitchFullView(
+            source: c.live,
+            categories: c.session?.categories ?? p.categories,
+            preferences: preferences,
+            compact: true,
+          ),
+        ),
+      );
+
   Widget _viewToolbar() {
     final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
@@ -654,7 +688,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                 child: DisplaySelector(mode: mode, onChanged: changeMode),
               ),
             ),
-            if (mode == SessionDisplay.reading) ...[
+            if (mode.showsPassage) ...[
               IconButton(
                 tooltip: 'Reading text options',
                 icon: const Icon(Icons.text_fields_rounded),
@@ -755,8 +789,11 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     );
   }
 
-  Widget _reader() {
+  /// The passage. [compact] trims the margins for the split view, where
+  /// every line counts.
+  Widget _reader({bool compact = false}) {
     final p = widget.practicePreferences;
+    final failure = _failure(widget.controller);
     return Column(
       children: [
         Expanded(
@@ -765,7 +802,9 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
             child: SingleChildScrollView(
               key: const PageStorageKey('practice-reader'),
               controller: readingScroll,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+              padding: compact
+                  ? const EdgeInsets.fromLTRB(16, 12, 16, 16)
+                  : const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
@@ -774,6 +813,10 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                     children: [
                       if (widget.controller.state == PracticeState.ready) ...[
                         _recordingNotice(),
+                        SizedBox(height: compact ? 12 : 16),
+                      ],
+                      if (failure.isNotEmpty) ...[
+                        ...failure,
                         const SizedBox(height: 16),
                       ],
                       Text(

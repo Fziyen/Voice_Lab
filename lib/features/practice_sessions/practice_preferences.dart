@@ -18,6 +18,7 @@ class PracticePreferences {
     this.categories = const PitchCategories(),
     this.goalMinutes = 0,
     this.keepAwake = true,
+    this.splitRatio = .5,
     this.write,
   });
 
@@ -36,6 +37,10 @@ class PracticePreferences {
   PitchCategories categories;
   SessionDisplay liveDisplay, replayDisplay;
   int goalMinutes;
+
+  /// The passage's share of the Reading + pitch view; the graph gets the
+  /// rest.
+  double splitRatio;
 
   /// Legacy setting, kept so older saves load. The screen now always stays
   /// on while the microphone or playback is in use (see ScreenAwake).
@@ -60,7 +65,7 @@ class PracticePreferences {
       final value = SessionDisplay.values
           .where((d) => d.name == j[key])
           .firstOrNull;
-      if (value == null || (replay && value == SessionDisplay.reading)) {
+      if (value == null || (replay && value.showsPassage)) {
         return SessionDisplay.all;
       }
       return value;
@@ -80,6 +85,10 @@ class PracticePreferences {
       ),
       goalMinutes: j['goalMinutes'] is int ? j['goalMinutes'] as int : 0,
       keepAwake: j['keepAwake'] is bool ? j['keepAwake'] as bool : true,
+      splitRatio: switch (j['split']) {
+        final num v when v >= .2 && v <= .8 => v.toDouble(),
+        _ => .5,
+      },
     );
     if (!goalChoices.contains(p.goalMinutes)) p.goalMinutes = 0;
     if (![18.0, 22.0, 28.0, 34.0].contains(p.fontSize) ||
@@ -109,6 +118,7 @@ class PracticePreferences {
       'categories': categories.toJson(),
       'goalMinutes': goalMinutes,
       'keepAwake': keepAwake,
+      'split': splitRatio,
     });
     final pending = _pending
         .catchError((Object _) {})

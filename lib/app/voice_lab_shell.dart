@@ -162,7 +162,13 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       final prefs = await PracticePreferences.load().catchError(
         (Object _) => PracticePreferences(),
       );
-      if (display != null) prefs.liveDisplay = display;
+      // Reading practice keeps the Reading + pitch view if that's how you
+      // read.
+      if (display != null &&
+          !(display == SessionDisplay.reading &&
+              prefs.liveDisplay == SessionDisplay.split)) {
+        prefs.liveDisplay = display;
+      }
       final text = await PracticePreferences.defaultText();
       practice = PracticeSessionController(RecordAudioCaptureService(), repo);
       if (entry != null) {

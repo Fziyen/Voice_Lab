@@ -5,7 +5,20 @@ import '../../core/models/resonance.dart';
 import '../live_analysis/intonation.dart';
 import 'session_setup.dart';
 
-enum SessionDisplay { pitch, resonance, spectrogram, all, reading, custom }
+/// What the practice screen shows. [split] puts the reading passage and the
+/// pitch graph on screen together; it and [reading] are for recording only.
+enum SessionDisplay {
+  pitch,
+  resonance,
+  spectrogram,
+  all,
+  reading,
+  split,
+  custom;
+
+  /// Shows the reading passage.
+  bool get showsPassage => this == reading || this == split;
+}
 
 /// User-editable UI conventions, not population standards or a gender model.
 class PitchCategories {

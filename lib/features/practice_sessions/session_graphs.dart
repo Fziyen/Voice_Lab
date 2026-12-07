@@ -356,6 +356,7 @@ int graphMask(SessionDisplay mode, int custom) => switch (mode) {
   SessionDisplay.spectrogram => 4,
   SessionDisplay.all => 7,
   SessionDisplay.reading => 0,
+  SessionDisplay.split => 1,
   SessionDisplay.custom => custom,
 };
 String sessionTime(int us) {
@@ -396,8 +397,7 @@ class DisplaySelector extends StatelessWidget {
       value: mode,
       options: [
         for (final value in SessionDisplay.values)
-          if (reading || value != SessionDisplay.reading)
-            (value, _displayLabel(value)),
+          if (reading || !value.showsPassage) (value, _displayLabel(value)),
       ],
       onChanged: onChanged,
     ),
@@ -406,6 +406,7 @@ class DisplaySelector extends StatelessWidget {
 
 String _displayLabel(SessionDisplay value) => switch (value) {
   SessionDisplay.all => 'All graphs',
+  SessionDisplay.split => 'Reading + pitch',
   SessionDisplay.custom => 'Custom',
   _ => value.name[0].toUpperCase() + value.name.substring(1),
 };
@@ -441,10 +442,15 @@ class PitchFullView extends StatelessWidget {
     required this.source,
     this.preferences = const VoicePreferences(),
     this.categories,
+    this.compact = false,
   });
   final AnalysisViewSource source;
   final VoicePreferences preferences;
   final PitchCategories? categories;
+
+  /// One-line readout that never wraps, for the split view, where the
+  /// chart needs every pixel of its half.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -461,72 +467,99 @@ class PitchFullView extends StatelessWidget {
             f != null &&
             !f.clipped &&
             (source.active || source.timelineUs != null);
+        final pitch = Semantics(
+          label: 'Current pitch',
+          child: PacedReadout<double>(
+            value: f?.silent == true || f?.clipped == true ? null : f?.f0,
+            retainMissing: retainMissing,
+            expireMissing: f?.silent == true || f?.f0 == null,
+            resetKey: source,
+            builder: (context, value) => StableAnalysisText(
+              value == null ? '— Hz' : '${value.toStringAsFixed(1)} Hz',
+              sizingTexts: const ['600.0 Hz'],
+              reserveWidth: true,
+              style:
+                  (compact
+                          ? theme.textTheme.headlineSmall
+                          : theme.textTheme.headlineMedium)!
+                      .copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+            ),
+          ),
+        );
+        final signal =
+            f?.signalLabel ??
+            (source.active
+                ? 'Listening • waiting for voiced sound'
+                : 'Unavailable • microphone off');
+        final expand = ExpandGraphButton(
+          tooltip: 'Expand pitch graph',
+          onPressed: () =>
+              openFullScreenPitch(context, source, preferences, categories),
+        );
         return Column(
           key: const ValueKey('practice-full-pitch'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 12, right: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.end,
-                      spacing: 12,
-                      runSpacing: 2,
-                      children: [
-                        Semantics(
-                          label: 'Current pitch',
-                          child: PacedReadout<double>(
-                            value: f?.silent == true || f?.clipped == true
-                                ? null
-                                : f?.f0,
-                            retainMissing: retainMissing,
-                            expireMissing: f?.silent == true || f?.f0 == null,
-                            resetKey: source,
-                            builder: (context, value) => StableAnalysisText(
-                              value == null
-                                  ? '— Hz'
-                                  : '${value.toStringAsFixed(1)} Hz',
-                              sizingTexts: const ['600.0 Hz'],
-                              reserveWidth: true,
-                              style: theme.textTheme.headlineMedium!.copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
+              child: compact
+                  ? LayoutBuilder(
+                      builder: (context, box) => Row(
+                        children: [
+                          // Shrinks only when even the number alone can't
+                          // fit (narrow phones at very large text).
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: box.maxWidth * .6,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: pitch,
                             ),
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: StableAnalysisText(
-                            f?.signalLabel ??
-                                (source.active
-                                    ? 'Listening • waiting for voiced sound'
-                                    : 'Unavailable • microphone off'),
-                            sizingTexts: pitchSignalStates,
-                            reserveWidth: true,
-                            style: theme.textTheme.bodySmall,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              signal,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                          expand,
+                        ],
+                      ),
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.end,
+                            spacing: 12,
+                            runSpacing: 2,
+                            children: [
+                              pitch,
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: StableAnalysisText(
+                                  signal,
+                                  sizingTexts: pitchSignalStates,
+                                  reserveWidth: true,
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                        expand,
                       ],
                     ),
-                  ),
-                  ExpandGraphButton(
-                    tooltip: 'Expand pitch graph',
-                    onPressed: () => openFullScreenPitch(
-                      context,
-                      source,
-                      preferences,
-                      categories,
-                    ),
-                  ),
-                ],
-              ),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: compact ? 2 : 6),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) => AnalysisChart(
