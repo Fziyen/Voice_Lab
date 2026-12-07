@@ -381,13 +381,18 @@ class DisplaySelector extends StatelessWidget {
     required this.mode,
     required this.onChanged,
     this.reading = true,
+    this.width = 220,
   });
   final SessionDisplay mode;
   final ValueChanged<SessionDisplay> onChanged;
   final bool reading;
+
+  /// Null fills the width it's given (the label then shortens with an
+  /// ellipsis).
+  final double? width;
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 220,
+    width: width,
     child: LabSelect<SessionDisplay>(
       dense: true,
       icon: Icons.tune_rounded,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -414,33 +415,129 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     super.dispose();
   }
 
+  /// Reading + pitch on a phone on its side: the view menu, reading options
+  /// and recording controls move into the top bar, so the passage and the
+  /// graph get the whole height below it. Every other view, portrait, and
+  /// tablets and desktop windows (tall enough) keep the toolbar and the
+  /// bottom dock.
+  bool _controlsOnTop(BuildContext context) {
+    final c = widget.controller;
+    return mode == SessionDisplay.split &&
+        !(c.state == PracticeState.results && replay != null) &&
+        MediaQuery.orientationOf(context) == Orientation.landscape &&
+        MediaQuery.sizeOf(context).height < 500;
+  }
+
+  /// The top bar's contents when the controls sit there. Text grows to at
+  /// most 1.3× in it, so everything stays on one 56 px row.
+  PreferredSizeWidget _topBar(
+    PracticeSessionController c,
+    PracticePreferences p,
+    Widget leading,
+  ) {
+    final finalizing = c.state == PracticeState.finalizing;
+    // The controls are laid out first; the menu keeps at least 120 px (and
+    // the text size button its 48) whatever the text size, and the Start or
+    // Stop label shortens if the rest can't fit.
+    final media = MediaQuery.of(context);
+    final controlsRoom =
+        media.size.width -
+        media.padding.horizontal -
+        48 - // back
+        4 - // title spacing
+        120 - // the menu at its narrowest
+        (mode.showsPassage ? 48 : 0) -
+        12 - // end
+        8;
+    return AppBar(
+      leading: leading,
+      leadingWidth: 48,
+      titleSpacing: 4,
+      title: finalizing
+          ? const Text('Practice session')
+          : MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Row(
+                children: [
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 220),
+                      child: DisplaySelector(
+                        mode: mode,
+                        onChanged: changeMode,
+                        width: null,
+                      ),
+                    ),
+                  ),
+                  if (mode.showsPassage)
+                    IconButton(
+                      tooltip: 'Reading text options',
+                      icon: const Icon(Icons.text_fields_rounded),
+                      onPressed: _readingOptions,
+                    ),
+                ],
+              ),
+            ),
+      actions: [
+        if (!finalizing) ...[
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: math.max(0, controlsRoom)),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: PracticeRecordingControls(
+                controller: c,
+                categories: p.categories,
+                goalUs: p.goalMinutes * 60000000,
+                compact: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+        ],
+      ],
+      // The input level runs along the bar's lower edge.
+      bottom: finalizing
+          ? null
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(2),
+              child: PracticeLevelMeter(
+                controller: c,
+                categories: p.categories,
+                height: 2,
+              ),
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = widget.controller, p = widget.practicePreferences;
+    final onTop = _controlsOnTop(context);
+    final back = IconButton(
+      tooltip: 'Leave practice session',
+      onPressed: c.busy && c.state != PracticeState.starting ? null : leave,
+      icon: const Icon(Icons.arrow_back),
+    );
     return PopScope(
       canPop: exiting,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(leave());
       },
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Leave practice session',
-            onPressed: c.busy && c.state != PracticeState.starting
-                ? null
-                : leave,
-            icon: const Icon(Icons.arrow_back),
-          ),
-          title: Text(
-            c.state == PracticeState.results
-                ? 'Recording review'
-                : 'Practice session',
-          ),
-          actions: [
-            if (c.state == PracticeState.results && replay != null)
-              _saveAction(context, c),
-          ],
-        ),
+        appBar: onTop
+            ? _topBar(c, p, back)
+            : AppBar(
+                leading: back,
+                title: Text(
+                  c.state == PracticeState.results
+                      ? 'Recording review'
+                      : 'Practice session',
+                ),
+                actions: [
+                  if (c.state == PracticeState.results && replay != null)
+                    _saveAction(context, c),
+                ],
+              ),
         body: SafeArea(
           child: c.state == PracticeState.results && replay != null
               ? SessionResultsView(
@@ -458,7 +555,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (c.state != PracticeState.finalizing) _viewToolbar(),
+                    if (c.state != PracticeState.finalizing && !onTop)
+                      _viewToolbar(),
                     Expanded(
                       child: c.state == PracticeState.finalizing
                           ? Center(
@@ -488,7 +586,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                             },
                     ),
                     if (preferenceError != null) Text(preferenceError!),
-                    if (c.state != PracticeState.finalizing)
+                    if (c.state != PracticeState.finalizing && !onTop)
                       AdaptiveControlDock(
                         child: PracticeRecordingControls(
                           controller: c,
