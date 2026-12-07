@@ -16,12 +16,17 @@ class PitchResultCard extends StatelessWidget {
     required this.session,
     this.onReview,
     this.goal,
+    this.direction,
   });
   final PracticeSession session;
   final VoidCallback? onReview;
 
   /// The personal target range from Settings, if one is set.
   final RangeValues? goal;
+
+  /// The voice direction from Settings, which decides where "too high" or
+  /// "too low" begins.
+  final VoiceGoal? direction;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +78,7 @@ class PitchResultCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          TargetRangeShare(session: session, goal: goal),
+          TargetRangeShare(session: session, goal: goal, direction: direction),
           const SizedBox(height: 20),
           Text(
             'Pitch range distribution',
@@ -576,19 +581,36 @@ List<int>? _percentages(Object? value) {
 }
 
 /// How much voiced time sat below, inside and above the personal target
-/// range, with "too high" called out. Describes frequency only.
+/// range. When feminizing, "too high" starts above the feminine band
+/// (280 Hz) and the time between the range and it gets its own tile; when
+/// masculinizing, the same holds for "too low" below the masculine band
+/// (85 Hz). Describes frequency only.
 class TargetRangeShare extends StatelessWidget {
-  const TargetRangeShare({super.key, required this.session, this.goal});
+  const TargetRangeShare({
+    super.key,
+    required this.session,
+    this.goal,
+    this.direction,
+  });
   final PracticeSession session;
   final RangeValues? goal;
+  final VoiceGoal? direction;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context), colors = theme.colorScheme;
     final g = goal;
+    final feminine = direction == VoiceGoal.feminize,
+        masculine = direction == VoiceGoal.masculinize;
     final shares = g == null
         ? null
-        : targetRangeShares(session.summary, g.start, g.end);
+        : rangeBandShares(
+            session.summary,
+            g.start,
+            g.end,
+            lowCut: masculine ? PitchBand.masculine.lower : null,
+            highCut: feminine ? PitchBand.feminine.upper : null,
+          );
     final heading = Text(
       g == null
           ? 'Time in your range'
@@ -611,13 +633,38 @@ class TargetRangeShare extends StatelessWidget {
         ],
       );
     }
-    final tones = [colors.onSurfaceVariant, colors.primary, colors.error];
-    const names = ['Too low', 'In range', 'Too high'];
+    // Low to high, matching [rangeBandShares].
+    const names = [
+      'Too low',
+      'Below range',
+      'In range',
+      'Above range',
+      'Too high',
+    ];
+    // In range is the target's green, as on the pitch graphs, so it never
+    // looks like the masculine blue or feminine pink beside it.
+    final tones = [
+      colors.onSurfaceVariant,
+      PitchBand.masculine.tone(colors),
+      PitchBands.target(colors),
+      PitchBand.feminine.tone(colors),
+      colors.error,
+    ];
+    ResultMetric tile(int i) => ResultMetric(
+      key: ValueKey('target-share-$i'),
+      label: names[i],
+      value: '${shares[i]}',
+      unit: '%',
+      accent: i == 0 ? null : tones[i],
+    );
+    // In range (with the band beside it) on top; too low and too high below.
+    final top = [if (masculine) 1, 2, if (feminine) 3];
+    final shown = [...top, 0, 4];
     return Semantics(
       container: true,
       label: 'Time compared with your pitch range',
       value: [
-        for (var i = 0; i < 3; i++) '${names[i]}: ${shares[i]} percent',
+        for (final i in shown) '${names[i]}: ${shares[i]} percent',
       ].join(', '),
       child: ExcludeSemantics(
         child: Column(
@@ -625,19 +672,12 @@ class TargetRangeShare extends StatelessWidget {
           children: [
             heading,
             const SizedBox(height: 10),
-            ResultMetricGrid(
-              maxColumns: 3,
-              children: [
-                for (var i = 0; i < 3; i++)
-                  ResultMetric(
-                    key: ValueKey('target-share-$i'),
-                    label: names[i],
-                    value: '${shares[i]}',
-                    unit: '%',
-                    accent: i == 0 ? null : tones[i],
-                  ),
-              ],
-            ),
+            if (top.length == 1)
+              tile(top.single)
+            else
+              ResultMetricGrid(children: [for (final i in top) tile(i)]),
+            const SizedBox(height: 10),
+            ResultMetricGrid(children: [tile(0), tile(4)]),
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(LabRadius.control),
@@ -646,7 +686,7 @@ class TargetRangeShare extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (var i = 0; i < 3; i++)
+                    for (var i = 0; i < 5; i++)
                       if (shares[i] > 0)
                         Expanded(
                           flex: shares[i],
@@ -660,7 +700,14 @@ class TargetRangeShare extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Share of voiced time, to the nearest hertz. Silence and uncertain pitch are excluded.',
+              [
+                'Share of voiced time, to the nearest hertz.',
+                if (feminine)
+                  'Too high starts above the feminine band, at ${PitchBand.feminine.upper.toStringAsFixed(0)} Hz.',
+                if (masculine)
+                  'Too low starts below the masculine band, at ${PitchBand.masculine.lower.toStringAsFixed(0)} Hz.',
+                'Silence and uncertain pitch are excluded.',
+              ].join(' '),
               style: theme.textTheme.bodySmall,
             ),
           ],

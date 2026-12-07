@@ -351,6 +351,23 @@ List<int>? targetRangeShares(
   double lower,
   double upper,
 ) {
+  final shares = rangeBandShares(summary, lower, upper);
+  return shares == null ? null : [shares[0], shares[2], shares[4]];
+}
+
+/// Share of voiced time in five bands, low to high: too low, below the
+/// range, in the range, above the range and too high, in whole percentages
+/// that add up to 100. "Too low" starts under [lowCut] and "too high" over
+/// [highCut]; the time between a cut and the range is "below" or "above".
+/// Without a cut that band stays 0, so "too low" or "too high" begins right
+/// at the range. Null as for [targetRangeShares].
+List<int>? rangeBandShares(
+  Map<String, dynamic>? summary,
+  double lower,
+  double upper, {
+  double? lowCut,
+  double? highCut,
+}) {
   final raw = summary?['hz_histogram_1'];
   if (raw is! List ||
       raw.length != 536 ||
@@ -358,21 +375,29 @@ List<int>? targetRangeShares(
       !(lower < upper)) {
     return null;
   }
-  final bins = raw.cast<int>(), sums = [0, 0, 0];
+  final low = math.min(lowCut ?? lower, lower);
+  final high = math.max(highCut ?? upper, upper);
+  final bins = raw.cast<int>(), sums = List.filled(5, 0);
   for (var b = 0; b < bins.length; b++) {
     final hz = 65 + b + .5;
     sums[hz < lower
-            ? 0
+            ? (hz < low ? 0 : 1)
             : hz > upper
-            ? 2
-            : 1] +=
+            ? (hz > high ? 4 : 3)
+            : 2] +=
         bins[b];
   }
   final total = sums.fold(0, (a, b) => a + b);
   if (total < 200000) return null;
+  return _wholePercentages(sums, total);
+}
+
+/// [sums] as whole percentages of [total] that add up to 100, giving the
+/// leftover points to the largest remainders. Empty bands stay 0.
+List<int> _wholePercentages(List<int> sums, int total) {
   final exact = [for (final v in sums) v * 100 / total];
   final rounded = [for (final v in exact) v.floor()];
-  final order = [0, 1, 2]
+  final order = [for (var i = 0; i < sums.length; i++) i]
     ..sort((a, b) => (exact[b] - rounded[b]).compareTo(exact[a] - rounded[a]));
   final remaining = 100 - rounded.fold(0, (a, b) => a + b);
   for (var i = 0; i < remaining; i++) {

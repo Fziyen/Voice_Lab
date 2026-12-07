@@ -235,6 +235,7 @@ class SessionResultsViewState extends State<SessionResultsView> {
                                     widget.preferences.upper!,
                                   )
                                 : null,
+                            direction: widget.preferences.goal,
                             onReview: () => review(SessionDisplay.pitch),
                           );
                           final resonance = ResonanceResultCard(

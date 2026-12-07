@@ -46,7 +46,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 
 ### Practice sessions
 - **One tap to record.** While you record, the pitch graph fills the whole screen. You can switch to resonance, spectrogram, all graphs, a custom mix or **Reading** mode with a built-in passage, and recording carries on uninterrupted.
-- **Results right away**: average, median, lowest and highest pitch, plus **how much of the time you were too low, in your range or too high**, your resonance reading, and your **intonation**: pitch range, movement, and how many phrases ended rising, level or falling.
+- **Results right away**: average, median, lowest and highest pitch, plus **how much of the time you were too low, in your range or too high**, your resonance reading, and your **intonation**: pitch range, movement, and how many phrases ended rising, level or falling. When feminizing, *too high* means above the feminine band (280 Hz), and the time between your range and that gets its own *Above range* tile; when masculinizing, *too low* means below the masculine band (85 Hz), with a *Below range* tile.
 - **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows.
 - **Every graph goes full screen**, while recording or listening back: tap the expand icon on pitch, resonance or the spectrogram. Recording and playback carry on.
 - **Save or discard.** Keep the sessions you want, or discard a recording and its audio.
