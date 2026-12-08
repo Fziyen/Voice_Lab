@@ -176,6 +176,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
   void changed() {
     final c = widget.controller;
     _syncWakelock();
+    _syncResultsOrientation();
     _checkGoal();
     _noteReading();
     if (c.state == PracticeState.results &&
@@ -457,16 +458,45 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
   SplitPair _shownSplit(PracticePreferences p) =>
       _passageBelow(p) ? (p.splitPanes.$2, p.splitPanes.$1) : p.splitPanes;
 
+  /// Set while finished results hold a phone upright.
+  bool _resultsUpright = false;
+
+  static bool _isPhone(BuildContext context) =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS) &&
+      (MediaQuery.maybeSizeOf(context)?.shortestSide ?? 600) < 600;
+
+  /// The results are laid out for a phone held upright, so when a session
+  /// ends on a phone that was turned sideways (by hand or with the rotate
+  /// button) the screen turns back to portrait and stays there until a new
+  /// recording starts or the screen is left.
+  void _syncResultsOrientation() {
+    bool ended() => switch (widget.controller.state) {
+      PracticeState.finalizing || PracticeState.results => true,
+      _ => false,
+    };
+    if (ended() == _resultsUpright) return;
+    // After the frame: the screen size can't be read while the screen is
+    // still being set up (a session can open on its results).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final now = ended();
+      if (!mounted || now == _resultsUpright || !_isPhone(context)) return;
+      _resultsUpright = now;
+      _orientationHeld = now;
+      unawaited(
+        SystemChrome.setPreferredOrientations(
+          now ? const [DeviceOrientation.portraitUp] : const [],
+        ),
+      );
+    });
+  }
+
   /// Phones only: turns the screen to landscape and back. The choice holds
   /// while this screen is open; leaving it gives rotation back to the phone.
   Widget? _rotateButton(BuildContext context) {
-    final phone =
-        !kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS) &&
-        MediaQuery.sizeOf(context).shortestSide < 600;
     final c = widget.controller;
-    if (!phone ||
+    if (!_isPhone(context) ||
         c.state == PracticeState.finalizing ||
         (c.state == PracticeState.results && replay != null)) {
       return null;
