@@ -439,6 +439,24 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
   /// Set once the rotate button has chosen an orientation.
   bool _orientationHeld = false;
 
+  /// Whether the split view's panes are stacked (portrait) rather than side
+  /// by side; the passage sits at the bottom of a stacked split.
+  bool _splitStacked = true;
+
+  /// Whether the split view shows its saved panes bottom first: stacked, a
+  /// passage goes under the other view unless the panes were flipped. Side
+  /// by side, the saved order holds (the passage on the left).
+  bool _passageBelow(PracticePreferences p) =>
+      (mode == SessionDisplay.split
+          ? _splitStacked
+          // Not shown yet: judged from the window, as the split will be.
+          : !SplitPanes.sideBySide(MediaQuery.sizeOf(context))) &&
+      p.splitShows(SplitPane.reading);
+
+  /// The split view's panes as they appear, top (or left) first.
+  SplitPair _shownSplit(PracticePreferences p) =>
+      _passageBelow(p) ? (p.splitPanes.$2, p.splitPanes.$1) : p.splitPanes;
+
   /// Phones only: turns the screen to landscape and back. The choice holds
   /// while this screen is open; leaving it gives rotation back to the phone.
   Widget? _rotateButton(BuildContext context) {
@@ -593,7 +611,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
         mode: mode,
         onChanged: changeMode,
         width: width,
-        split: p.splitPanes,
+        split: _shownSplit(p),
         onSplitChanged: (pair) => changeMode(SessionDisplay.split, split: pair),
       );
 
@@ -837,25 +855,41 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
   }
 
   /// Split screen: two views share the screen, stacked in portrait and side
-  /// by side in wide windows. The handle between them resizes, and its menu
-  /// swaps them; the passage scrolls on its own.
-  Widget _split(PracticeSessionController c, PracticePreferences p) {
-    final (first, second) = p.splitPanes;
-    return SplitPanes(
-      key: const ValueKey('practice-split'),
-      ratio: p.splitRatio,
-      semanticLabel:
-          'Resize ${first.label.toLowerCase()} and '
-          '${second.label.toLowerCase()}',
-      onRatioChanged: (value) {
-        p.splitRatio = value;
-        unawaited(persist());
-      },
-      onSwap: _swapPanes,
-      first: _pane(first, c, p),
-      second: _pane(second, c, p),
-    );
-  }
+  /// by side in wide windows. The handle between them resizes, and opens to
+  /// flip them; the passage scrolls on its own. Stacked, a passage starts at
+  /// the bottom.
+  Widget _split(PracticeSessionController c, PracticePreferences p) =>
+      LayoutBuilder(
+        builder: (context, box) {
+          final stacked = !SplitPanes.sideBySide(box.biggest);
+          if (stacked != _splitStacked) {
+            // The view menu names the panes in their on-screen order.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || stacked == _splitStacked) return;
+              setState(() => _splitStacked = stacked);
+              _restoreReading();
+            });
+          }
+          final below = stacked && p.splitShows(SplitPane.reading);
+          final (first, second) = below
+              ? (p.splitPanes.$2, p.splitPanes.$1)
+              : p.splitPanes;
+          return SplitPanes(
+            key: const ValueKey('practice-split'),
+            ratio: below ? 1 - p.splitRatio : p.splitRatio,
+            semanticLabel:
+                'Resize ${first.label.toLowerCase()} and '
+                '${second.label.toLowerCase()}',
+            onRatioChanged: (value) {
+              p.splitRatio = below ? 1 - value : value;
+              unawaited(persist());
+            },
+            onSwap: _swapPanes,
+            first: _pane(first, c, p),
+            second: _pane(second, c, p),
+          );
+        },
+      );
 
   Widget _pane(
     SplitPane pane,

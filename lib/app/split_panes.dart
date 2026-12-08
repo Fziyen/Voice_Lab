@@ -4,8 +4,8 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 /// Two panes sharing the space, like a phone's split screen: stacked in
 /// portrait windows, side by side in wide ones. Drag the handle between them
-/// to give one more room; tap it for options (swap the panes, share evenly);
-/// double-tap it to share evenly at once.
+/// to give one more room; tap it and it opens into a small bar of options
+/// (flip the panes, share evenly); double-tap it to share evenly at once.
 class SplitPanes extends StatefulWidget {
   const SplitPanes({
     super.key,
@@ -29,7 +29,7 @@ class SplitPanes extends StatefulWidget {
   /// Called when a resize ends, to keep the choice.
   final ValueChanged<double>? onRatioChanged;
 
-  /// Puts each pane in the other's place; offered in the handle's menu.
+  /// Puts each pane in the other's place; offered as Flip on the handle.
   final VoidCallback? onSwap;
 
   /// Each pane keeps at least this height. When the window can't fit two,
@@ -52,9 +52,49 @@ class SplitPanes extends StatefulWidget {
   State<SplitPanes> createState() => _SplitPanesState();
 }
 
-class _SplitPanesState extends State<SplitPanes> {
+class _SplitPanesState extends State<SplitPanes>
+    with SingleTickerProviderStateMixin {
   late double ratio = widget.ratio;
   bool dragging = false;
+
+  /// The handle's options open in place over it, above both panes.
+  final _anchor = LayerLink();
+  final _options = OverlayPortalController();
+  bool optionsOpen = false;
+  late final AnimationController _reveal;
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 160),
+          reverseDuration: const Duration(milliseconds: 100),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.dismissed && _options.isShowing) {
+            _options.hide();
+          }
+        });
+  }
+
+  void _showOptions() {
+    setState(() => optionsOpen = true);
+    _options.show();
+    _reveal.forward();
+  }
+
+  void _hideOptions() {
+    if (!optionsOpen) return;
+    setState(() => optionsOpen = false);
+    _reveal.reverse();
+  }
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant SplitPanes oldWidget) {
@@ -137,7 +177,7 @@ class _SplitPanesState extends State<SplitPanes> {
       width: horizontal ? 4 : 36,
       height: horizontal ? 36 : 4,
       decoration: BoxDecoration(
-        color: dragging ? scheme.primary : scheme.outline,
+        color: dragging || optionsOpen ? scheme.primary : scheme.outline,
         borderRadius: BorderRadius.circular(2),
       ),
     );
@@ -154,12 +194,19 @@ class _SplitPanesState extends State<SplitPanes> {
               child: line,
             ),
           ),
-          if (resizable) Center(child: handle),
+          if (resizable)
+            Center(
+              child: CompositedTransformTarget(link: _anchor, child: handle),
+            ),
         ],
       ),
     );
     if (!resizable) return body;
-    void start(DragStartDetails _) => setState(() => dragging = true);
+    void start(DragStartDetails _) {
+      _hideOptions();
+      setState(() => dragging = true);
+    }
+
     void update(DragUpdateDetails d) => setState(
       () => ratio = clamped(
         (room * clamped(ratio) + (horizontal ? d.delta.dx : d.delta.dy)) / room,
@@ -175,52 +222,118 @@ class _SplitPanesState extends State<SplitPanes> {
       _commit();
     }
 
-    Future<void> options(TapUpDetails details) async {
-      final overlay =
-          Overlay.of(context).context.findRenderObject()! as RenderBox;
-      PopupMenuItem<VoidCallback> item(
-        IconData icon,
-        String label,
-        VoidCallback action,
-      ) => PopupMenuItem(
-        value: action,
-        child: Row(
-          children: [
-            Icon(icon, size: 20),
-            const SizedBox(width: 12),
-            Flexible(child: Text(label)),
-          ],
-        ),
-      );
-      final action = await showMenu<VoidCallback>(
-        context: context,
-        position: RelativeRect.fromRect(
-          details.globalPosition & const Size(1, 1),
-          Offset.zero & overlay.size,
-        ),
-        items: [
-          if (widget.onSwap != null)
-            item(
-              horizontal ? Icons.swap_horiz_rounded : Icons.swap_vert_rounded,
-              'Swap panes',
-              widget.onSwap!,
-            ),
-          item(
-            Icons.align_horizontal_center_rounded,
-            'Share space evenly',
-            even,
-          ),
-        ],
-      );
-      action?.call();
-    }
+    void flip() => widget.onSwap?.call();
 
+    return OverlayPortal(
+      controller: _options,
+      overlayChildBuilder: (context) =>
+          _optionsBar(context, horizontal: horizontal, flip: flip, even: even),
+      child: _gestures(
+        horizontal: horizontal,
+        percent: percent,
+        step: step,
+        even: even,
+        flip: flip,
+        start: start,
+        update: update,
+        end: end,
+        child: body,
+      ),
+    );
+  }
+
+  /// The handle opened up: Flip (when the panes can swap) and Even, centred
+  /// on the handle. Choosing one, or tapping anywhere else, closes it.
+  Widget _optionsBar(
+    BuildContext context, {
+    required bool horizontal,
+    required VoidCallback flip,
+    required VoidCallback even,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final shown = CurvedAnimation(parent: _reveal, curve: Curves.easeOutCubic);
+    Widget option(IconData icon, String label, VoidCallback action) =>
+        TextButton.icon(
+          onPressed: () {
+            _hideOptions();
+            action();
+          },
+          icon: Icon(icon, size: 20),
+          label: Text(label),
+          style: TextButton.styleFrom(
+            foregroundColor: scheme.onSurface,
+            shape: const StadiumBorder(),
+            minimumSize: const Size(48, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+          ),
+        );
+    return Positioned(
+      left: 0,
+      top: 0,
+      child: CompositedTransformFollower(
+        link: _anchor,
+        targetAnchor: Alignment.center,
+        followerAnchor: Alignment.center,
+        child: TapRegion(
+          groupId: _anchor,
+          onTapOutside: (_) => _hideOptions(),
+          child: FadeTransition(
+            opacity: shown,
+            child: ScaleTransition(
+              scale: Tween(begin: .6, end: 1.0).animate(shown),
+              child: Material(
+                color: scheme.surface,
+                elevation: 3,
+                shadowColor: scheme.shadow,
+                shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.onSwap != null)
+                        option(
+                          horizontal
+                              ? Icons.swap_horiz_rounded
+                              : Icons.swap_vert_rounded,
+                          'Flip',
+                          flip,
+                        ),
+                      option(
+                        horizontal
+                            ? Icons.align_horizontal_center_rounded
+                            : Icons.align_vertical_center_rounded,
+                        'Even',
+                        even,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _gestures({
+    required bool horizontal,
+    required String Function(double) percent,
+    required void Function(double) step,
+    required VoidCallback even,
+    required VoidCallback flip,
+    required GestureDragStartCallback start,
+    required GestureDragUpdateCallback update,
+    required void Function([DragEndDetails?]) end,
+    required Widget child,
+  }) {
     return Semantics(
       label: widget.semanticLabel,
       hint: 'Drag to resize. Tap the handle for options.',
       customSemanticsActions: {
         if (widget.onSwap != null)
-          const CustomSemanticsAction(label: 'Swap panes'): widget.onSwap!,
+          const CustomSemanticsAction(label: 'Flip panes'): flip,
         const CustomSemanticsAction(label: 'Share space evenly'): even,
       },
       slider: true,
@@ -233,21 +346,29 @@ class _SplitPanesState extends State<SplitPanes> {
         cursor: horizontal
             ? SystemMouseCursors.resizeColumn
             : SystemMouseCursors.resizeRow,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          // The handle stays under the finger from the first pixel.
-          dragStartBehavior: DragStartBehavior.down,
-          onTapUp: options,
-          onDoubleTap: even,
-          onHorizontalDragStart: horizontal ? start : null,
-          onHorizontalDragUpdate: horizontal ? update : null,
-          onHorizontalDragEnd: horizontal ? end : null,
-          onHorizontalDragCancel: horizontal ? end : null,
-          onVerticalDragStart: horizontal ? null : start,
-          onVerticalDragUpdate: horizontal ? null : update,
-          onVerticalDragEnd: horizontal ? null : end,
-          onVerticalDragCancel: horizontal ? null : end,
-          child: body,
+        child: TapRegion(
+          // Inside the options' group: tapping the handle again closes them
+          // rather than closing and reopening.
+          groupId: _anchor,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // The handle stays under the finger from the first pixel.
+            dragStartBehavior: DragStartBehavior.down,
+            onTap: () => optionsOpen ? _hideOptions() : _showOptions(),
+            onDoubleTap: () {
+              _hideOptions();
+              even();
+            },
+            onHorizontalDragStart: horizontal ? start : null,
+            onHorizontalDragUpdate: horizontal ? update : null,
+            onHorizontalDragEnd: horizontal ? end : null,
+            onHorizontalDragCancel: horizontal ? end : null,
+            onVerticalDragStart: horizontal ? null : start,
+            onVerticalDragUpdate: horizontal ? null : update,
+            onVerticalDragEnd: horizontal ? null : end,
+            onVerticalDragCancel: horizontal ? null : end,
+            child: child,
+          ),
         ),
       ),
     );
