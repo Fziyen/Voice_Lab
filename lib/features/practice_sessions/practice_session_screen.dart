@@ -131,11 +131,16 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     }
   }
 
-  Widget _recordingNotice() => Text(
-    widget.preferences.hasAudioConsent
-        ? 'Recorded on this device. Keep it with Save Session, or choose Discard when you finish.'
-        : 'Complete the one-time audio setup before recording.',
-  );
+  /// Grey, so it isn't read as part of the passage; the setup prompt keeps
+  /// the normal colour because it asks for an action.
+  Widget _recordingNotice() => widget.preferences.hasAudioConsent
+      ? Text(
+          'Recorded on this device. Keep it with Save Session, or choose Discard when you finish.',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        )
+      : const Text('Complete the one-time audio setup before recording.');
 
   /// Keeps the display on while a recording is open, including while it's
   /// paused (the microphone itself also holds it while capturing).
