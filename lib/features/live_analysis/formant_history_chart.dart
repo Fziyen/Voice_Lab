@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/models/analysis_frame.dart';
 import 'analysis_view_source.dart';
 import 'chart_labels.dart';
 import 'live_scroll_clock.dart';
@@ -146,6 +147,29 @@ class _FormantPainter extends CustomPainter {
           ..color = colors.onSurface.withValues(alpha: ChartStyle.gridAlpha),
       );
     }
+    bool usable(AnalysisFrame frame) {
+      final formants = frame.formants;
+      return formants != null &&
+          !frame.silent &&
+          !frame.clipped &&
+          formants.length == 3 &&
+          !formants.any((f) => !f.isFinite || f <= 0 || f > 5000);
+    }
+
+    // Laid out first, so the axis labels give way to it.
+    final message = frames.any(usable)
+        ? null
+        : (TextPainter(
+            text: TextSpan(
+              text: 'Formants unavailable',
+              style: labelStyle.copyWith(fontSize: 12),
+            ),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+          )..layout(maxWidth: math.max(0, area.width - 12)));
+    final messageAt = message == null
+        ? null
+        : area.center - Offset(message.width / 2, message.height / 2);
     paintInsideLabels(
       canvas,
       area,
@@ -156,11 +180,11 @@ class _FormantPainter extends CustomPainter {
         color: colors.onSurface.withValues(alpha: ChartStyle.faintLabelAlpha),
       ),
       scaler: scaler,
+      reserved: [if (message != null) (messageAt! & message.size).inflate(4)],
       unlabelled: const {5000},
     );
     canvas.save();
     canvas.clipRect(area);
-    var available = false;
     for (var track = 0; track < 3; track++) {
       Offset? previous;
       int? previousTime;
@@ -168,17 +192,12 @@ class _FormantPainter extends CustomPainter {
         ..color = [colors.secondary, colors.tertiary, colors.primary][track]
         ..strokeWidth = 2;
       for (final frame in frames) {
-        final formants = frame.formants;
-        if (formants == null ||
-            frame.silent ||
-            frame.clipped ||
-            formants.length != 3 ||
-            formants.any((f) => !f.isFinite || f <= 0 || f > 5000)) {
+        if (!usable(frame)) {
           previous = null;
           previousTime = null;
           continue;
         }
-        available = true;
+        final formants = frame.formants!;
         final point = Offset(x(frame.timestampUs), y(formants[track]));
         if (previous != null &&
             frame.timestampUs - previousTime! > 0 &&
@@ -209,20 +228,7 @@ class _FormantPainter extends CustomPainter {
         previousTime = frame.timestampUs;
       }
     }
-    if (!available) {
-      final message = TextPainter(
-        text: TextSpan(
-          text: 'Formants unavailable',
-          style: labelStyle.copyWith(fontSize: 12),
-        ),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-      )..layout(maxWidth: math.max(0, area.width - 12));
-      message.paint(
-        canvas,
-        area.center - Offset(message.width / 2, message.height / 2),
-      );
-    }
+    message?.paint(canvas, messageAt!);
     if (controller.timelineUs != null) {
       canvas.drawLine(
         Offset(area.right - 1, area.top),

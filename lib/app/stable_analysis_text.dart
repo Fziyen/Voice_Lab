@@ -111,6 +111,11 @@ class StableBox extends StatelessWidget {
   );
 }
 
+/// In a recording being reviewed there is no microphone: where nothing was
+/// measured, the status says so instead.
+const replayNoPitch = 'No voiced sound at this point';
+const replayNoFormants = 'No formants at this point';
+
 const pitchSignalStates = [
   'Voiced',
   'Clipping — reduce input level',
@@ -118,6 +123,7 @@ const pitchSignalStates = [
   'Unvoiced / acquiring signal',
   'Listening • waiting for voiced sound',
   'Unavailable • microphone off',
+  replayNoPitch,
 ];
 
 const formantSignalStates = [
@@ -125,6 +131,7 @@ const formantSignalStates = [
   'Unavailable • microphone off',
   'Measured • from the last voiced moment',
   'Too noisy for resonance • try a quieter spot',
+  replayNoFormants,
 ];
 
 /// Lays out its child for size only: never painted, and treated as

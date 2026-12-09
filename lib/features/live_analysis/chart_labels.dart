@@ -62,20 +62,16 @@ void paintInsideLabels(
   }
 }
 
-/// The three time markers for a graph showing [spanUs] up to [now]
-/// (live: −8 s, −4 s, now; replay: recording times).
-List<(String, double)> timeMarkers(int now, double spanUs, bool replay) => [
-  (
-    replay
-        ? '${((now - spanUs.round()) / 1000000).clamp(0, double.infinity).toStringAsFixed(1)} s'
-        : '−8 s',
-    0.0,
-  ),
-  (
-    replay
-        ? '${((now - spanUs / 2).clamp(0, now) / 1000000).toStringAsFixed(1)} s'
-        : '−4 s',
-    .5,
-  ),
-  (replay ? '${(now / 1000000).toStringAsFixed(1)} s' : 'now', 1.0),
-];
+/// The time markers for a graph showing [spanUs] up to [now] (live: −8 s,
+/// −4 s, now; replay: recording times). Near the start of a replay the
+/// window reaches back before the recording: those markers are left out
+/// rather than all reading "0.0 s" in the wrong places.
+List<(String, double)> timeMarkers(int now, double spanUs, bool replay) {
+  if (!replay) return const [('−8 s', 0.0), ('−4 s', .5), ('now', 1.0)];
+  String seconds(double us) => '${(us / 1000000).toStringAsFixed(1)} s';
+  return [
+    for (final at in const [0.0, .5])
+      if (now - spanUs * (1 - at) >= 0) (seconds(now - spanUs * (1 - at)), at),
+    (seconds(now.toDouble()), 1.0),
+  ];
+}

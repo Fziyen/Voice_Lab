@@ -152,6 +152,9 @@ class _ChartPainter extends CustomPainter {
             : colors.onSurface.withValues(alpha: ChartStyle.plotAlpha),
     );
     final frames = controller.history;
+    // The empty-state caption is laid out first and its space kept, so axis
+    // and band labels give way to it instead of printing over it.
+    final empty = frames.isEmpty ? _placeholder(area) : null;
     final (now, spanUs) = controller.viewWindow(viewNow.value);
     double x(int time) => area.right - (now - time) / spanUs * area.width;
     double y(double hz) =>
@@ -213,7 +216,7 @@ class _ChartPainter extends CustomPainter {
         }
       }
     } else {
-      final reserved = <Rect>[];
+      final reserved = [if (empty != null) empty.$3];
       if (showPitchBands) {
         for (final band in PitchBand.values) {
           // The outer bands stop: very low isn't "more masculine" and very high
@@ -255,8 +258,11 @@ class _ChartPainter extends CustomPainter {
               area.right - caption.width - 8,
               (y(high) + y(low) - caption.height) / 2,
             );
-            caption.paint(canvas, at);
-            reserved.add((at & caption.size).inflate(3));
+            final box = (at & caption.size).inflate(3);
+            if (!reserved.any(box.overlaps)) {
+              caption.paint(canvas, at);
+              reserved.add(box);
+            }
           }
         }
       }
@@ -281,8 +287,11 @@ class _ChartPainter extends CustomPainter {
         if (target.height > text('Your target').height + 6) {
           final caption = text('Your target');
           final at = Offset(area.right - caption.width - 8, target.top + 4);
-          caption.paint(canvas, at);
-          reserved.add((at & caption.size).inflate(3));
+          final box = (at & caption.size).inflate(3);
+          if (!reserved.any(box.overlaps)) {
+            caption.paint(canvas, at);
+            reserved.add(box);
+          }
         }
       }
       final grid = Paint()
@@ -344,7 +353,7 @@ class _ChartPainter extends CustomPainter {
     }
     if (!spectrogram) {
       canvas.restore();
-      _emptyCaptions(canvas, area, frames.isEmpty);
+      _emptyCaptions(canvas, area, empty);
       return;
     }
     final gap = text('5000 Hz').height + 10;
@@ -385,9 +394,10 @@ class _ChartPainter extends CustomPainter {
         ),
       ),
       scaler: scaler,
+      reserved: [if (empty != null) empty.$3],
       unlabelled: const {5000},
     );
-    _emptyCaptions(canvas, area, frames.isEmpty);
+    _emptyCaptions(canvas, area, empty);
   }
 
   List<int> get _pitchTicks {
@@ -439,22 +449,7 @@ class _ChartPainter extends CustomPainter {
       if (taken.any((r) => r.overlaps(box))) continue;
       tag(caption, at);
     }
-    final replay = controller.timelineUs != null;
-    final times = [
-      (
-        replay
-            ? '${((now - spanUs.round()) / 1000000).clamp(0, double.infinity).toStringAsFixed(1)} s'
-            : '−8 s',
-        0.0,
-      ),
-      (
-        replay
-            ? '${((now - spanUs / 2).clamp(0, now) / 1000000).toStringAsFixed(1)} s'
-            : '−4 s',
-        .5,
-      ),
-      (replay ? '${(now / 1000000).toStringAsFixed(1)} s' : 'now', 1.0),
-    ];
+    final times = timeMarkers(now, spanUs, controller.timelineUs != null);
     for (final (value, at) in times) {
       final caption = text(value);
       final left = (area.left + area.width * at - caption.width * at).clamp(
@@ -473,16 +468,28 @@ class _ChartPainter extends CustomPainter {
     }
   }
 
-  void _emptyCaptions(Canvas canvas, Rect area, bool empty) {
-    if (empty) {
-      final placeholder = text(
-        controller.active ? 'Waiting for sound' : 'Start to see your voice',
-        width: area.width - 12,
-      );
-      placeholder.paint(
-        canvas,
-        area.center - Offset(placeholder.width / 2, placeholder.height / 2),
-      );
+  /// The caption of an empty graph, where it goes and the space it keeps.
+  (TextPainter, Offset, Rect) _placeholder(Rect area) {
+    final caption = text(
+      controller.active
+          ? 'Waiting for sound'
+          // A recording under review, before Play: there's nothing to start.
+          : controller.timelineUs != null
+          ? 'Play to see the recording'
+          : 'Start to see your voice',
+      width: math.max(0, area.width - 12),
+    );
+    final at = area.center - Offset(caption.width / 2, caption.height / 2);
+    return (caption, at, (at & caption.size).inflate(4));
+  }
+
+  void _emptyCaptions(
+    Canvas canvas,
+    Rect area,
+    (TextPainter, Offset, Rect)? empty,
+  ) {
+    if (empty != null) {
+      empty.$1.paint(canvas, empty.$2);
     } else if (!spectrogram &&
         controller.current?.f0 != null &&
         controller.current!.f0! > maxPitch) {

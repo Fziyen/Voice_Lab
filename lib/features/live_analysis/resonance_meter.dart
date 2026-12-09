@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/stable_analysis_text.dart';
@@ -163,8 +165,13 @@ class ResonanceMeter extends StatelessWidget {
               double x(double shift) =>
                   Resonance.score(shift) / 100 * box.maxWidth;
               final markerSize = compact ? 14.0 : 18.0;
+              // Room for the labels under the bar at any text size.
+              final small = theme.textTheme.labelSmall!;
+              final line =
+                  MediaQuery.textScalerOf(context).scale(small.fontSize ?? 11) *
+                  (small.height ?? 1.45);
               return SizedBox(
-                height: markerSize + 22,
+                height: markerSize + 6 + math.max(16, line),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [

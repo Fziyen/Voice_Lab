@@ -133,16 +133,17 @@ class _ProgressOverviewState extends State<ProgressOverview> {
   Widget _switcher() => Align(
     alignment: Alignment.centerLeft,
     child: SegmentedButton<_Metric>(
+      // Large text shrinks a label rather than breaking it mid-word.
       segments: [
-        const ButtonSegment(value: _Metric.pitch, label: Text('Pitch')),
+        const ButtonSegment(value: _Metric.pitch, label: _OneLine('Pitch')),
         const ButtonSegment(
           value: _Metric.intonation,
-          label: Text('Intonation'),
+          label: _OneLine('Intonation'),
         ),
         if (widget.showResonance)
           const ButtonSegment(
             value: _Metric.resonance,
-            label: Text('Resonance'),
+            label: _OneLine('Resonance'),
           ),
       ],
       selected: {metric},
@@ -788,4 +789,15 @@ class _ValueTrendPainter extends CustomPainter {
       old.selected != selected ||
       old.line != line ||
       old.fixedTop != fixedTop;
+}
+
+/// A segment label kept on one line: it shrinks to fit instead of wrapping.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, softWrap: false),
+  );
 }

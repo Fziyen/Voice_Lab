@@ -10,7 +10,6 @@ import '../history/compare_screen.dart';
 import '../history/listen_back.dart';
 import '../history/self_comparison.dart' show comparableSessions;
 import '../practice_sessions/practice_log.dart';
-import '../practice_sessions/session_graphs.dart' show sessionTime;
 import '../practice_sessions/session_repository.dart';
 import '../routine/daily_routine.dart';
 import 'home_tool_tile.dart';
@@ -89,6 +88,13 @@ String _relativeDay(DateTime when, DateTime now) {
   if (days < 7) return '$days days ago';
   if (days < 14) return 'last week';
   return '${days ~/ 7} weeks ago';
+}
+
+/// How long a session lasted, in words ("40 s", "8 min"): next to a day,
+/// "07:40" would read as a time of day.
+String _length(int us) {
+  final seconds = (us / 1000000).round();
+  return seconds < 60 ? '$seconds s' : '${(seconds / 60).round()} min';
 }
 
 class _HomeScreenState extends State<HomeScreen> {
@@ -431,7 +437,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     if (loading || failed || recent == null) return null;
     final s = recent!.session!;
-    final mean = s.summary!['mean_hz'];
+    // The median, like History; sessions analysed before it had a median
+    // show their average.
+    final median = s.summary!['median_hz'], mean = s.summary!['mean_hz'];
+    final pitch = median is num
+        ? 'Median pitch: ${median.round()} Hz'
+        : mean is num
+        ? 'Average pitch: ${mean.round()} Hz'
+        : null;
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -457,15 +470,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 Text(
-                  '${_relativeDay(s.created.toLocal(), now)} · ${sessionTime(s.durationUs)}',
+                  '${_relativeDay(s.created.toLocal(), now)} · ${_length(s.durationUs)}',
                   style: theme.textTheme.bodySmall,
                 ),
-                if (mean is num) ...[
+                if (pitch != null) ...[
                   const SizedBox(height: LabSpace.xs),
-                  Text(
-                    'Mean voiced pitch: ${mean.toStringAsFixed(1)} Hz',
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                  Text(pitch, style: theme.textTheme.bodyMedium),
                 ],
               ],
             ),

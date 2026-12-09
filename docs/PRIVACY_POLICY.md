@@ -20,12 +20,12 @@ Depending on what you use, the app stores the following in its private storage o
 
 Recordings, their measurements, and their names and notes are stored encrypted (XChaCha20-Poly1305). The key is created on your device, kept in its secure key store (Android Keystore, Apple Keychain or Windows Credential Manager), and never leaves the device or goes into device backups. A recording is decrypted only while the app uses it; when you listen back, the app keeps a temporary decrypted copy in its private cache and deletes it when you leave. If you export a recording, the exported file is not encrypted, because you chose to take a copy out of the app.
 
-This data never leaves your device through the app, except in a backup or export you choose to make (below). It is removed when you delete it in the app (History, or Settings → Recordings & privacy → Delete all local practice data) or when you uninstall the app.
+This data never leaves your device through the app, except in a backup or export you choose to make (below). It is removed when you delete it in the app (History, or Settings → Recordings & privacy → Manage practice recordings → Delete all local practice data) or when you uninstall the app.
 
 On Android, the app opts out of Google cloud backup and device-to-device transfer. On iOS, your device's own backups (iCloud or computer), if you have turned them on, may include app data as part of your personal backup; recordings in it stay encrypted and cannot be opened without the key, which is not backed up. Voice Lab itself never sends it anywhere.
 
 ### Notifications (practice reminders)
-If you turn on practice reminders, the app asks for permission to show notifications and schedules them with your device's own notification system, at the times and on the days you choose. Reminders are created and delivered on your device; no server is involved and nothing is sent anywhere. Reminders are off until you turn them on, and you can change or turn them off at any time in Settings → Practice reminders, or in your device's settings.
+If you turn on practice reminders, the app asks for permission to show notifications and schedules them with your device's own notification system, at the times and on the days you choose. Reminders are created and delivered on your device; no server is involved and nothing is sent anywhere. Reminders are off until you turn them on, and you can change or turn them off at any time in Settings → Practice → Practice reminders, or in your device's settings.
 
 ### Exporting
 If you choose Export on a saved session, the app creates a zip file (audio and measurements) and opens your system's save dialog. You decide where it goes. Nothing is exported unless you ask.

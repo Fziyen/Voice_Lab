@@ -396,9 +396,12 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final width = constraints.maxWidth, height = constraints.maxHeight;
+      // The side rail on wide windows, and on a phone held sideways, where
+      // a bottom bar under the microphone bar would leave the page a strip.
       final desktop =
-          constraints.maxWidth >= 840 &&
-          constraints.maxHeight >= 420 &&
+          (width >= 840 && height >= 420 ||
+              width >= 560 && width > height && height < 500) &&
           !expanded;
       final reduced = MediaQuery.disableAnimationsOf(context);
       // Live and Settings share the analysis workspace.

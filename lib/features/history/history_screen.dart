@@ -214,7 +214,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             return EmptyState(
               title: 'No saved sessions',
               description:
-                  'Save a practice recording to track your progress and replay it here. Ordinary Live Analysis is never saved.',
+                  'Save a practice recording to track your progress and replay it here. Live analysis is never saved.',
               action: Wrap(
                 alignment: WrapAlignment.center,
                 spacing: LabSpace.md,

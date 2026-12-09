@@ -78,6 +78,8 @@ class SessionGraphs extends StatelessWidget {
               f?.signalLabel ??
                   (source.active
                       ? 'Listening • waiting for voiced sound'
+                      : source.timelineUs != null
+                      ? replayNoPitch
                       : 'Unavailable • microphone off'),
               sizingTexts: pitchSignalStates,
               style: Theme.of(context).textTheme.bodySmall,
@@ -146,6 +148,8 @@ class SessionGraphs extends StatelessWidget {
                         ? 'Too noisy for resonance • try a quieter spot'
                         : source.active
                         ? 'Unavailable • insufficient supported signal'
+                        : source.timelineUs != null
+                        ? replayNoFormants
                         : 'Unavailable • microphone off'
                   : 'Measured • from the last voiced moment',
               sizingTexts: formantSignalStates,
@@ -544,6 +548,8 @@ class ResonanceFullView extends StatelessWidget {
                 ? 'Too noisy • try a quieter spot'
                 : source.active
                 ? 'Insufficient signal'
+                : source.timelineUs != null
+                ? replayNoFormants
                 : 'Unavailable • microphone off'
           : 'Hz • last voiced moment';
       return Column(
@@ -573,8 +579,14 @@ class ResonanceFullView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Large text makes the meter taller, so it needs a
+                    // taller pane to leave the chart room.
                     if (preferences.showResonanceMeter &&
-                        box.maxHeight >= 260) ...[
+                        box.maxHeight >=
+                            260 *
+                                MediaQuery.textScalerOf(
+                                  context,
+                                ).scale(1).clamp(1, 2)) ...[
                       LiveResonanceMeter(
                         source: source,
                         goal: preferences.goal,
@@ -734,6 +746,8 @@ class PitchFullView extends StatelessWidget {
             f?.signalLabel ??
             (source.active
                 ? 'Listening • waiting for voiced sound'
+                : source.timelineUs != null
+                ? replayNoPitch
                 : 'Unavailable • microphone off');
         final expand = ExpandGraphButton(
           tooltip: 'Expand pitch graph',

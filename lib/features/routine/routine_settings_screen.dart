@@ -48,17 +48,22 @@ class RoutineOptions extends StatelessWidget {
             for (final l in RoutineLength.values)
               ButtonSegment(
                 value: l,
-                label: Text.rich(
-                  TextSpan(
-                    text: l.label,
-                    children: [
-                      TextSpan(
-                        text: '\n${l.minutes} min',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
+                // Large text shrinks the label rather than breaking a word.
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text.rich(
+                    TextSpan(
+                      text: l.label,
+                      children: [
+                        TextSpan(
+                          text: '\n${l.minutes} min',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                    textAlign: TextAlign.center,
+                    softWrap: false,
                   ),
-                  textAlign: TextAlign.center,
                 ),
               ),
           ],

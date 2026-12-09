@@ -703,107 +703,113 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     pitchGridStep: gridStep,
   );
 
+  // As wide as Home and History, so switches stay near their labels.
   Widget settingsPage() => page([
-    VoiceSettingsScreen(
-      preferences: currentPreferences,
-      lower: lower,
-      upper: upper,
-      rangeError: goalError,
-      saveError: preferencesError,
-      onIntroduction: () async {
-        await controller.stop();
-        if (!mounted) return;
-        await Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => IntroductionScreen(
-              initial: currentPreferences,
-              reopened: true,
-              onComplete: (value) async {
-                await widget.onPreferencesChanged?.call(value);
-              },
-            ),
-          ),
-        );
-      },
-      onPersonalGoals: () => Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder: (_) => PersonalGoalsScreen(
-            initial: currentPreferences.practiceGoals,
-            onSave: (goals) async {
-              await widget.onPreferencesChanged?.call(
-                currentPreferences.withGoals(goals),
-              );
-            },
-          ),
-        ),
-      ),
-      onStorage: () async {
-        await controller.stop();
-        if (mounted) {
-          await Navigator.push(
+    Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 880),
+        child: VoiceSettingsScreen(
+          preferences: currentPreferences,
+          lower: lower,
+          upper: upper,
+          rangeError: goalError,
+          saveError: preferencesError,
+          onIntroduction: () async {
+            await controller.stop();
+            if (!mounted) return;
+            await Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => IntroductionScreen(
+                  initial: currentPreferences,
+                  reopened: true,
+                  onComplete: (value) async {
+                    await widget.onPreferencesChanged?.call(value);
+                  },
+                ),
+              ),
+            );
+          },
+          onPersonalGoals: () => Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (_) => const RecordingStorageScreen(),
+              builder: (_) => PersonalGoalsScreen(
+                initial: currentPreferences.practiceGoals,
+                onSave: (goals) async {
+                  await widget.onPreferencesChanged?.call(
+                    currentPreferences.withGoals(goals),
+                  );
+                },
+              ),
             ),
-          );
-        }
-      },
-      onBackup: () async {
-        await controller.stop();
-        if (mounted) {
-          await Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => const BackupScreen()),
-          );
-        }
-      },
-      onGoalChanged: chooseGoal,
-      onApply: applyGoal,
-      onClear: () {
-        setState(() {
-          goal = null;
-          goalError = null;
-          lower.clear();
-          upper.clear();
-        });
-        unawaited(persistPreferences());
-      },
-      onAppearanceChanged: (value) {
-        setState(() => appearance = value);
-        unawaited(persistPreferences());
-      },
-      onFormantsChanged: (value) {
-        setState(() => showFormants = value);
-        unawaited(persistPreferences());
-      },
-      onBandsChanged: (value) {
-        setState(() => showPitchBands = value);
-        unawaited(persistPreferences());
-      },
-      onSpectrogramChanged: (value) {
-        setState(() => showSpectrogram = value);
-        unawaited(persistPreferences());
-      },
-      onResonanceMeterChanged: (value) {
-        setState(() {
-          showResonanceMeter = value;
-          // Choosing in Settings answers the first-time note too.
-          resonanceNoticeSeen = true;
-        });
-        unawaited(persistPreferences());
-      },
-      onResonanceTrendChanged: (value) {
-        setState(() => showResonanceTrend = value);
-        unawaited(persistPreferences());
-      },
-      onGridStepChanged: (value) {
-        setState(() => gridStep = value);
-        unawaited(persistPreferences());
-      },
-      onReferences: () => collectReference('a'),
-      onRetry: persistPreferences,
+          ),
+          onStorage: () async {
+            await controller.stop();
+            if (mounted) {
+              await Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const RecordingStorageScreen(),
+                ),
+              );
+            }
+          },
+          onBackup: () async {
+            await controller.stop();
+            if (mounted) {
+              await Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const BackupScreen()),
+              );
+            }
+          },
+          onGoalChanged: chooseGoal,
+          onApply: applyGoal,
+          onClear: () {
+            setState(() {
+              goal = null;
+              goalError = null;
+              lower.clear();
+              upper.clear();
+            });
+            unawaited(persistPreferences());
+          },
+          onAppearanceChanged: (value) {
+            setState(() => appearance = value);
+            unawaited(persistPreferences());
+          },
+          onFormantsChanged: (value) {
+            setState(() => showFormants = value);
+            unawaited(persistPreferences());
+          },
+          onBandsChanged: (value) {
+            setState(() => showPitchBands = value);
+            unawaited(persistPreferences());
+          },
+          onSpectrogramChanged: (value) {
+            setState(() => showSpectrogram = value);
+            unawaited(persistPreferences());
+          },
+          onResonanceMeterChanged: (value) {
+            setState(() {
+              showResonanceMeter = value;
+              // Choosing in Settings answers the first-time note too.
+              resonanceNoticeSeen = true;
+            });
+            unawaited(persistPreferences());
+          },
+          onResonanceTrendChanged: (value) {
+            setState(() => showResonanceTrend = value);
+            unawaited(persistPreferences());
+          },
+          onGridStepChanged: (value) {
+            setState(() => gridStep = value);
+            unawaited(persistPreferences());
+          },
+          onReferences: () => collectReference('a'),
+          onRetry: persistPreferences,
+        ),
+      ),
     ),
   ], 'settings');
 

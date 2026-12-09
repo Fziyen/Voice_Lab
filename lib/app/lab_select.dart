@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'design_tokens.dart';
 
-/// Select field with an optional label. The menu opens below the field at its
-/// width (the stock dropdown covers nearby text) and checks the chosen option.
+/// Select field with an optional label. The menu opens below the field, at
+/// least as wide (the stock dropdown covers nearby text), and checks the
+/// chosen option.
 class LabSelect<T> extends StatefulWidget {
   const LabSelect({
     super.key,
@@ -63,13 +64,10 @@ class _LabSelectState<T> extends State<LabSelect<T>> {
           minimumSize: WidgetStatePropertyAll(
             Size(constraints.maxWidth.isFinite ? constraints.maxWidth : 180, 0),
           ),
+          // At the field's width, but wider when a label needs it (large
+          // text), so options are never cut off; the window still bounds it.
           maximumSize: WidgetStatePropertyAll(
-            Size(
-              constraints.maxWidth.isFinite
-                  ? constraints.maxWidth
-                  : double.infinity,
-              widget.menuHeight,
-            ),
+            Size(double.infinity, widget.menuHeight),
           ),
           padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(vertical: 4),
@@ -115,12 +113,16 @@ class _LabSelectState<T> extends State<LabSelect<T>> {
                       widget.leadingBuilder!(value),
                       const SizedBox(width: 10),
                     ],
-                    Text(
-                      label,
-                      style: theme.textTheme.bodyMedium!.copyWith(
-                        fontWeight: value == widget.value
-                            ? FontWeight.w600
-                            : FontWeight.w400,
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium!.copyWith(
+                          fontWeight: value == widget.value
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
                       ),
                     ),
                   ],
