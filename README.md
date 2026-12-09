@@ -45,7 +45,9 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Expand any graph** (pitch, resonance or spectrogram) to full screen while the microphone keeps running.
 
 ### Practice sessions
-- **One tap to record.** While you record, the pitch graph fills the whole screen. You can switch to resonance, spectrogram, all graphs, a custom mix or **Reading** mode with a built-in passage, and recording carries on uninterrupted.
+- **One tap to record.** While you record, the pitch graph fills the whole screen. You can switch to resonance, spectrogram, all graphs, a custom mix, **Reading** mode with a built-in passage or a split screen, and recording carries on uninterrupted.
+- **Split screen**: any two of Reading, Pitch, Resonance and Spectrogram, stacked on a phone held upright and side by side on a wider screen. Drag the handle between them to resize, or tap it for **Flip** (swap the two sides) and **Even** (half each). When the passage is one of the two, it starts at the bottom on an upright phone and on the left side by side.
+- **Landscape on phones**: the rotate button in the top bar turns the session sideways and back. When the session ends, the phone turns upright again so the results have room.
 - **Results right away**: average, median, lowest and highest pitch, plus **how much of the time you were too low, in your range or too high**, your resonance reading, and your **intonation**: pitch range, movement, and how many phrases ended rising, level or falling. When feminizing, *too high* means above the feminine band (280 Hz), and the time between your range and that gets its own *Above range* tile; when masculinizing, *too low* means below the masculine band (85 Hz), with a *Below range* tile.
 - **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows.
 - **Every graph goes full screen**, while recording or listening back: tap the expand icon on pitch, resonance or the spectrogram. Recording and playback carry on.
@@ -80,7 +82,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Your own words**: write a message for any reminder, or use the gentle built-in ones.
 - **Skip days you've already practised** (optional), switch single times on and off, and send a test notification.
 - **Two buttons on every reminder**: *Remind me later* snoozes it (15 minutes by default, 5 minutes to 1 hour in Settings) without opening the app, and *Begin practice* opens the daily routine or a practice session, as you choose.
-- Tapping a reminder opens Practice. Everything is scheduled on your device and keeps working after a restart.
+- Tapping a reminder opens Home. Everything is scheduled on your device and keeps working after a restart.
 
 ### Comfortable to use
 - Light, a deep **Dark** theme and **AMOLED black** (pure #000000, so OLED pixels switch off). It follows your system by default, with high-contrast support.
@@ -112,11 +114,15 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 
 | Recording: full-screen pitch | Choosing a view | Reading mode |
 | :---: | :---: | :---: |
-| ![Full-screen pitch graph while recording](docs/screenshots/practice-recording-dark.png) | ![Display menu opening below its field](docs/screenshots/display-menu.png) | ![Reading passage while recording](docs/screenshots/reading.png) |
+| ![Full-screen pitch graph while recording](docs/screenshots/practice-recording-dark.png) | ![Display menu with the graph views, Reading and the split-screen pairs](docs/screenshots/display-menu.png) | ![Reading passage while recording](docs/screenshots/reading.png) |
 
-| Results | Pitch match | Settings |
+| Split screen | Results | Pitch match |
 | :---: | :---: | :---: |
-| ![Results with too low, in range and too high percentages](docs/screenshots/results.png) | ![Pitch match exercise](docs/screenshots/pitch-match.png) | ![Settings with pitch range and practice options](docs/screenshots/settings.png) |
+| ![Live pitch graph above the reading passage, with the handle between them](docs/screenshots/split.png) | ![Results with too low, in range and too high percentages](docs/screenshots/results.png) | ![Pitch match exercise](docs/screenshots/pitch-match.png) |
+
+### Settings
+
+<img src="docs/screenshots/settings.png" alt="Settings with pitch range and practice options" width="290">
 
 ### Progress and history
 
@@ -187,13 +193,17 @@ lib/
 ├── app/                    # Shell, theme, design tokens, shared widgets (LabSelect, cards…)
 ├── core/
 │   ├── audio/              # Microphone capture adapter, PCM buffering, playback
+│   ├── backup/             # Passphrase-encrypted backup file
 │   ├── dsp/                # Background isolate that runs the native analysis
 │   ├── models/             # Preferences, analysis frames, quality gates
+│   ├── platform/           # App icon switching
+│   ├── security/           # Recording encryption and its key
 │   └── storage/            # Preferences store
 └── features/
     ├── home/               # Greeting, weekly minutes + streak, tools
     ├── live_analysis/      # Live screen, pitch / formant / spectrogram charts
-    ├── practice_sessions/  # Recording, analysis, results, replay, practice log
+    ├── practice_sessions/  # Recording, split screen, analysis, results, replay, practice log
+    ├── routine/            # Daily routine and its settings
     ├── reminders/          # Practice reminder settings, scheduling and screen
     ├── pitch_match/        # Reference tone + matching
     ├── guided_vowels/      # Vowel resonance exploration
@@ -202,6 +212,7 @@ lib/
     ├── onboarding/         # Introduction, goals, local-audio agreement
     └── settings/           # Range, appearance, storage
 packages/voice_dsp/         # Shared C DSP engine (C ABI v1) + Dart FFI bindings
+packages/voice_vault/       # Encrypted storage (Monocypher) for recordings
 tool/icon/                  # App icon generator
 docs/                       # Specification, research, validation reports, screenshots
 ```
@@ -249,7 +260,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 
 Voice Lab is under active development.
 
-- ✅ 488 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
+- ✅ 528 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Windows is ready: live analysis, recording and encrypted sessions work there as on the other platforms.
 - ✅ Formants and the resonance meter are validated against synthetic voices with exactly known formants (median error F1 3%, F2 and F3 under 1%) and on 1,668 human recordings of men, women and children; pitch is within 5% for 97% of readings ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.042 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.
