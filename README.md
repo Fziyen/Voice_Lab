@@ -260,7 +260,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 
 Voice Lab is under active development.
 
-- ✅ 528 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
+- ✅ 537 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Windows is ready: live analysis, recording and encrypted sessions work there as on the other platforms.
 - ✅ Formants and the resonance meter are validated against synthetic voices with exactly known formants (median error F1 3%, F2 and F3 under 1%) and on 1,668 human recordings of men, women and children; pitch is within 5% for 97% of readings ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.042 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.
