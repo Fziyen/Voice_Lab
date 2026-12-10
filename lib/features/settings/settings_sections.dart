@@ -223,7 +223,7 @@ class VoiceSettingsScreen extends StatelessWidget {
             context,
             icon: Icons.menu_book_outlined,
             title: 'Practice sessions',
-            subtitle: 'Session goal, reading passage and pitch bands',
+            subtitle: 'Session goal, passages and pitch bands',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const PracticeSettingsScreen(),

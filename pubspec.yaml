@@ -39,7 +39,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/practice/rainbow_passage.txt
+    - assets/practice/
     - assets/legal/privacy_policy.md
     - assets/legal/MONOCYPHER_LICENCE.md
     - assets/fonts/OFL-DMSerifDisplay.txt

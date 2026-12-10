@@ -62,9 +62,10 @@ arbitrary relative/absolute audio paths. There is no recording duration limit.
   two sessions were recorded differently. `platform` is the operating system;
   `input` is `"default"` (the system's microphone) or a fingerprint of the
   chosen microphone's name; `inputs` is a fingerprint of the names of every
-  microphone connected at the start; `passage` is `"default"` (the built-in
-  passage), a fingerprint of your own text, or absent if no passage was on
-  screen while recording. A fingerprint is the first 12 hex digits of the
+  microphone connected at the start; `passage` is `"default"` (the Rainbow
+  Passage), `"builtin:<id>"` for another built-in passage (from 1.4.0, for
+  example `"builtin:cafe"`), a fingerprint of your own text, or absent if no
+  passage was on screen while recording. A fingerprint is the first 12 hex digits of the
   SHA-256 of the trimmed text, so session files (and backups, which include
   them) hold no device names or passage text; exports leave `setup` out.
   `input` and `inputs` are absent where the system doesn't list microphones

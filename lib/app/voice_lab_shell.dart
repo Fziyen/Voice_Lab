@@ -8,6 +8,7 @@ import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/live_analysis/live_analysis_controller.dart';
 import '../features/live_analysis/live_analysis_screen.dart';
+import '../features/practice_sessions/passages.dart';
 import '../features/practice_sessions/practice_log.dart';
 import '../features/practice_sessions/practice_preferences.dart';
 import '../features/practice_sessions/practice_session_controller.dart';
@@ -169,7 +170,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               prefs.splitShows(display.pane!))) {
         prefs.liveDisplay = display;
       }
-      final text = await PracticePreferences.defaultText();
+      final passages = await PassageLibrary.load();
       practice = PracticeSessionController(RecordAudioCaptureService(), repo);
       if (entry != null) {
         if (entry.session == null) {
@@ -187,7 +188,8 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
           builder: (_) => PracticeSessionScreen(
             controller: practice!,
             practicePreferences: prefs,
-            defaultText: text,
+            defaultText: passages.rainbow,
+            passages: passages,
             preferences: widget.preferences,
             onPreferencesChanged: widget.onPreferencesChanged,
             replayFactory: widget.replayFactory,

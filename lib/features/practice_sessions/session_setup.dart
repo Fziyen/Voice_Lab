@@ -42,8 +42,9 @@ class SessionSetup {
   /// system doesn't list them (iPhone and iPad).
   final String? inputs;
 
-  /// The text on screen while recording: [defaultPassage] for the built-in
-  /// passage or a fingerprint of your own; null if no passage was shown.
+  /// The text on screen while recording: [defaultPassage] for the Rainbow
+  /// Passage, `builtin:<id>` for another built-in one or a fingerprint of
+  /// your own; null if no passage was shown.
   final String? passage;
 
   static const defaultInput = 'default', defaultPassage = 'default';
@@ -51,9 +52,15 @@ class SessionSetup {
   static String fingerprint(String value) =>
       sha256.convert(utf8.encode(value.trim())).toString().substring(0, 12);
 
-  /// The passage shown, as stored: the built-in one or a fingerprint.
-  static String passageOf(String text, String builtIn) =>
-      text.trim() == builtIn.trim() ? defaultPassage : fingerprint(text);
+  /// The passage shown, as stored. [id] is the passage's (`rainbow`, a
+  /// built-in id or `own:…`); your own are kept only as a fingerprint of
+  /// [text]. The Rainbow Passage keeps the name it had before 1.4.0, so
+  /// older sessions still match it.
+  static String passageOf(String id, String text) => switch (id) {
+    'rainbow' => defaultPassage,
+    _ when id.startsWith('own:') => fingerprint(text),
+    _ => 'builtin:$id',
+  };
 
   SessionSetup withPassage(String passage) => SessionSetup(
     platform: platform,

@@ -13,6 +13,7 @@ import '../../app/split_panes.dart';
 import '../../core/audio/screen_awake.dart';
 import '../../core/models/voice_preferences.dart';
 import '../live_analysis/resonance_notice.dart';
+import 'passages.dart';
 import 'practice_preferences.dart';
 import 'practice_recording_controls.dart';
 import 'practice_session_controller.dart';
@@ -40,13 +41,20 @@ class PracticeSessionScreen extends StatefulWidget {
     required this.controller,
     required this.practicePreferences,
     required this.defaultText,
+    this.passages,
     this.preferences = const VoicePreferences(),
     this.onPreferencesChanged,
     this.replayFactory,
   });
   final PracticeSessionController controller;
   final PracticePreferences practicePreferences;
+
+  /// The Rainbow Passage's text.
   final String defaultText;
+
+  /// The built-in passages; without them only the Rainbow Passage
+  /// ([defaultText]) is offered.
+  final PassageLibrary? passages;
   final VoicePreferences preferences;
 
   /// Saves preference changes made here (the resonance meter note).
@@ -70,6 +78,21 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
   /// Preferences as changed here, so an answer to the resonance note
   /// applies at once.
   late VoicePreferences preferences = widget.preferences;
+
+  late final PassageLibrary library =
+      widget.passages ?? PassageLibrary.only(widget.defaultText);
+
+  /// The passage on screen. Chosen once when the screen opens (so a daily
+  /// passage doesn't change at midnight) and again only when you pick
+  /// another one before recording.
+  late ChosenPassage passage = _resolve();
+
+  ChosenPassage _resolve() => resolvePassage(
+    widget.practicePreferences.passage,
+    widget.practicePreferences.own,
+    library,
+    DateTime.now(),
+  );
 
   /// Answers the first-time resonance note, when this screen can save it.
   ValueChanged<bool>? get resonanceChoice =>
@@ -378,12 +401,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
   /// The passage on screen, as the session's setup records it.
   void _noteReading() {
     if (!_passage) return;
-    final text = widget.practicePreferences.text;
     widget.controller.noteReading(
-      SessionSetup.passageOf(
-        text?.trim().isNotEmpty == true ? text! : widget.defaultText,
-        widget.defaultText,
-      ),
+      SessionSetup.passageOf(passage.id, passage.text),
     );
   }
 
@@ -995,6 +1014,41 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 16),
+                // One text per recording: the passage is fixed once it starts.
+                LabSelect<String>(
+                  label: 'Passage',
+                  value:
+                      passageChoices(
+                        p.own,
+                        library,
+                      ).any((o) => o.$1 == p.passage)
+                      ? p.passage
+                      : passage.id,
+                  options: passageChoices(p.own, library),
+                  onChanged: widget.controller.state != PracticeState.ready
+                      ? null
+                      : (v) {
+                          setState(() {
+                            p.passage = v;
+                            passage = _resolve();
+                          });
+                          updateSheet(() {});
+                          unawaited(persist());
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted && readingScroll.hasClients) {
+                              readingScroll.jumpTo(0);
+                            }
+                          });
+                        },
+                ),
+                if (widget.controller.state != PracticeState.ready) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Change the passage before you start recording.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+                const SizedBox(height: 16),
                 LabSelect<double>(
                   label: 'Text size',
                   value: p.fontSize,
@@ -1095,9 +1149,7 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
                         const SizedBox(height: 16),
                       ],
                       Text(
-                        p.text?.trim().isNotEmpty == true
-                            ? p.text!
-                            : widget.defaultText,
+                        passage.text,
                         style: TextStyle(
                           fontSize: p.fontSize,
                           height: p.lineHeight,

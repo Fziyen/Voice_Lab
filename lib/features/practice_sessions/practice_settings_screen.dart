@@ -4,24 +4,35 @@ import '../../app/analysis_widgets.dart';
 import '../../app/confirm_dialog.dart';
 import '../../app/design_tokens.dart';
 import '../../app/lab_select.dart';
+import 'passage_editor.dart';
+import 'passages.dart';
 import 'practice_preferences.dart';
 import 'session_graphs.dart';
 import 'session_models.dart';
 
 class PracticeSettingsScreen extends StatefulWidget {
-  const PracticeSettingsScreen({super.key, this.loadPreferences});
+  const PracticeSettingsScreen({
+    super.key,
+    this.loadPreferences,
+    this.loadPassages,
+  });
 
   /// For tests; defaults to the saved practice preferences.
   final Future<PracticePreferences> Function()? loadPreferences;
+
+  /// For tests; defaults to the built-in passages.
+  final Future<PassageLibrary> Function()? loadPassages;
   @override
   State<PracticeSettingsScreen> createState() => _PracticeSettingsScreenState();
 }
 
 class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
-  final text = TextEditingController(),
-      lower = TextEditingController(),
-      upper = TextEditingController();
+  final lower = TextEditingController(), upper = TextEditingController();
   PracticePreferences? prefs;
+  PassageLibrary? library;
+
+  /// Whether the whole of the chosen built-in passage is shown.
+  bool wholePassage = false;
   String? error;
   bool saving = false;
   @override
@@ -33,9 +44,9 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
   Future<void> load() async {
     try {
       final p = await (widget.loadPreferences ?? PracticePreferences.load)(),
-          defaultText = await PracticePreferences.defaultText();
+          passages = await (widget.loadPassages ?? PassageLibrary.load)();
       if (!mounted) return;
-      text.text = p.text ?? defaultText;
+      library = passages;
       lower.text = '${p.categories.lower}';
       upper.text = '${p.categories.upper}';
       setState(() {
@@ -57,7 +68,7 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
       context,
       title: 'Restore practice preferences?',
       message:
-          'This resets your custom passage, reading appearance, graph choices and future pitch category boundaries. Recordings and their original boundaries are kept.',
+          'Your practice settings can’t be read, so this resets them: your own passages, the reading appearance, graph choices and future pitch category boundaries. Recordings and their original boundaries are kept.',
       confirm: 'Restore',
     );
     if (!yes) return;
@@ -84,7 +95,6 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
     }
     setState(() => saving = true);
     try {
-      prefs!.text = text.text.trim().isEmpty ? null : text.text;
       prefs!.categories = config;
       await prefs!.save();
       if (mounted) Navigator.pop(context);
@@ -99,9 +109,71 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
     }
   }
 
+  /// Adds, changes or deletes ([passage] null) one of your own passages.
+  /// Saved straight away, like the editor's Save says, without saving the
+  /// rest of this form.
+  Future<void> _storeOwn(String id, OwnPassage? passage) async {
+    List<OwnPassage> updated(List<OwnPassage> own) => [
+      for (final p in own)
+        if (p.id != id) p else ?passage,
+      if (passage != null && !own.any((p) => p.id == id)) passage,
+    ];
+    final p = prefs!;
+    setState(() {
+      p.own = updated(p.own);
+      if (passage == null && p.passage == '$ownPrefix$id') {
+        p.passage = rainbowKey;
+      }
+    });
+    try {
+      final stored =
+          await (widget.loadPreferences ?? PracticePreferences.load)();
+      if (!identical(stored, p)) {
+        stored.own = updated(stored.own);
+        if (passage == null && stored.passage == '$ownPrefix$id') {
+          stored.passage = rainbowKey;
+        }
+      }
+      await stored.save();
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () =>
+              error = 'Could not save your passage. Use Save changes to retry.',
+        );
+      }
+    }
+  }
+
+  Future<void> _edit([OwnPassage? passage]) async {
+    final result = await Navigator.of(context).push<OwnPassage>(
+      MaterialPageRoute(
+        builder: (_) =>
+            PassageEditor(passage: passage, id: OwnPassage.newId(prefs!.own)),
+      ),
+    );
+    if (result == null || !mounted) return;
+    await _storeOwn(result.id, result);
+    // A new passage is usually written to be read next.
+    if (passage == null && mounted) {
+      setState(() => prefs!.passage = result.key);
+    }
+  }
+
+  Future<void> _delete(OwnPassage passage) async {
+    final yes = await confirmAction(
+      context,
+      title: 'Delete “${passage.title}”?',
+      message:
+          'It’s removed from your passages. Recordings made while reading it are kept.',
+      confirm: 'Delete',
+      destructive: true,
+    );
+    if (yes) await _storeOwn(passage.id, null);
+  }
+
   @override
   void dispose() {
-    text.dispose();
     lower.dispose();
     upper.dispose();
     super.dispose();
@@ -139,6 +211,92 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
             ),
           ),
   );
+
+  /// The passage to read, a look at it, and your own passages.
+  List<Widget> _passages(BuildContext context) {
+    final theme = Theme.of(context), p = prefs!, lib = library!;
+    final choices = passageChoices(p.own, lib);
+    final chosen = resolvePassage(p.passage, p.own, lib, DateTime.now());
+    final builtIn = builtInPassages.where((b) => b.id == p.passage).firstOrNull;
+    final small = theme.textTheme.bodySmall;
+    final muted = small!.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return [
+      LabSelect<String>(
+        label: 'Passage',
+        value: choices.any((c) => c.$1 == p.passage) ? p.passage : chosen.id,
+        options: choices,
+        onChanged: (v) => setState(() {
+          p.passage = v;
+          wholePassage = false;
+        }),
+      ),
+      const SizedBox(height: LabSpace.xs),
+      Text(
+        p.passage == dailyKey
+            ? 'A different built-in passage each day, the same one all day. Today: ${chosen.title}.'
+            : builtIn != null
+            ? '${builtIn.blurb} · ${readingTime(chosen.text)}'
+            : 'Your passage · ${readingTime(chosen.text)}',
+        style: small,
+      ),
+      if (p.passage != dailyKey) ...[
+        const SizedBox(height: LabSpace.sm),
+        Text(
+          chosen.text,
+          maxLines: wholePassage ? null : 6,
+          overflow: wholePassage ? null : TextOverflow.fade,
+          style: muted,
+        ),
+        InlineAction(
+          onPressed: () => setState(() => wholePassage = !wholePassage),
+          icon: wholePassage
+              ? Icons.unfold_less_rounded
+              : Icons.unfold_more_rounded,
+          label: wholePassage ? 'Show less' : 'Show the whole passage',
+        ),
+      ],
+      const SizedBox(height: LabSpace.lg),
+      Semantics(
+        header: true,
+        child: Text('Your passages', style: theme.textTheme.titleSmall),
+      ),
+      const SizedBox(height: LabSpace.xs),
+      if (p.own.isEmpty)
+        Text(
+          'Add texts of your own, such as lines you want to get comfortable saying. They stay on this device.',
+          style: small,
+        ),
+      for (final own in p.own)
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(own.title, style: theme.textTheme.bodyMedium),
+                  Text(readingTime(own.text), style: muted),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Edit ${own.title}',
+              onPressed: () => _edit(own),
+              icon: const Icon(Icons.edit_outlined, size: 20),
+            ),
+            IconButton(
+              tooltip: 'Delete ${own.title}',
+              onPressed: () => _delete(own),
+              icon: const Icon(Icons.delete_outline, size: 20),
+            ),
+          ],
+        ),
+      InlineAction(
+        onPressed: p.own.length >= OwnPassage.maxCount ? null : _edit,
+        icon: Icons.add_rounded,
+        label: 'Add a passage',
+      ),
+    ];
+  }
 
   /// One card per topic, in the app's card style, instead of loose headings.
   Widget _form(BuildContext context) {
@@ -212,32 +370,8 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
           ),
         ]),
         gap,
-        card('Practice text', Icons.menu_book_outlined, [
-          TextField(
-            controller: text,
-            minLines: 6,
-            // Scrolls inside the box instead of making the page very long.
-            maxLines: 12,
-            decoration: const InputDecoration(
-              labelText: 'Reading passage',
-              alignLabelWithHint: true,
-            ),
-          ),
-          const SizedBox(height: LabSpace.xs),
-          InlineAction(
-            onPressed: saving
-                ? null
-                : () async {
-                    final original = await PracticePreferences.defaultText();
-                    if (mounted) setState(() => text.text = original);
-                  },
-            icon: Icons.restore_rounded,
-            label: 'Restore default Rainbow Passage',
-          ),
-          Text(
-            'Empty text uses the bundled Rainbow Passage. The original asset is preserved.',
-            style: theme.textTheme.bodySmall,
-          ),
+        card('Passages', Icons.menu_book_outlined, [
+          ..._passages(context),
           const SizedBox(height: LabSpace.lg),
           LabSelect<double>(
             label: 'Reading text size',

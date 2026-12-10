@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'passages.dart';
 import 'session_models.dart';
 
 class PracticePreferences {
   PracticePreferences({
-    this.text,
+    this.passage = rainbowKey,
+    List<OwnPassage>? own,
     this.fontSize = 22,
     this.lineHeight = 1.6,
     this.liveMask = graphBits,
@@ -21,7 +24,7 @@ class PracticePreferences {
     this.splitRatio = .5,
     this.splitPanes = defaultSplit,
     this.write,
-  });
+  }) : own = own ?? [];
 
   /// Allowed session goal lengths; 0 means no goal. Reaching a goal never
   /// stops a recording.
@@ -32,7 +35,21 @@ class PracticePreferences {
   static const graphBits = 7;
   final Future<void> Function(String)? write;
   static Future<void> _pending = Future.value();
-  String? text;
+
+  /// Saves still running. With none, the next save starts at once instead
+  /// of waiting on a finished one.
+  static int _saving = 0;
+
+  /// Completes once every save started so far has finished (or failed).
+  static Future<void> get idle =>
+      _saving == 0 ? Future.value() : _pending.catchError((Object _) {});
+
+  /// The passage to read: `rainbow`, a built-in id, `daily` (a different
+  /// built-in passage each day) or `own:…`.
+  String passage;
+
+  /// Your own passages, in the order they were added.
+  List<OwnPassage> own;
   double fontSize, lineHeight;
   int liveMask, replayMask;
   PitchCategories categories;
@@ -53,7 +70,15 @@ class PracticePreferences {
   /// on while the microphone or playback is in use (see ScreenAwake).
   bool keepAwake;
   static Future<String> defaultText() =>
-      rootBundle.loadString('assets/practice/rainbow_passage.txt');
+      rootBundle.loadString(builtInPassages.first.asset);
+
+  /// Whether [text] is the Rainbow Passage, ignoring spacing and line
+  /// breaks (compared by fingerprint, so no asset needs loading).
+  static bool _isRainbow(String text) =>
+      sha256
+          .convert(utf8.encode(text.replaceAll(RegExp(r'\s+'), '')))
+          .toString() ==
+      '9c417df8d644c7d2b0c964997e49b6afa6893f636b200b1ca60c976db7502c76';
   static Future<PracticePreferences> load({
     Future<String?> Function()? read,
     Future<void> Function(String)? write,
@@ -78,9 +103,34 @@ class PracticePreferences {
       return value;
     }
 
+    final own = <OwnPassage>[
+      if (j['own'] case final List list)
+        for (final item in list) ?OwnPassage.fromJson(item),
+    ];
+    // Before 1.4.0 there was one text of your own. It becomes "My passage",
+    // unless it was the Rainbow Passage itself.
+    if (j['text'] case final String text
+        when j['own'] == null && text.trim().isNotEmpty && !_isRainbow(text)) {
+      own.add(OwnPassage(id: 'mine', title: 'My passage', text: text));
+    }
+    final ids = <String>{};
+    own.retainWhere((p) => ids.add(p.id));
+    if (own.length > OwnPassage.maxCount) {
+      own.removeRange(OwnPassage.maxCount, own.length);
+    }
+    final key = switch (j['passage']) {
+      final String k
+          when k == dailyKey ||
+              builtInPassages.any((p) => p.id == k) ||
+              own.any((p) => p.key == k) =>
+        k,
+      _ when j['passage'] == null && own.isNotEmpty => own.first.key,
+      _ => rainbowKey,
+    };
     final p = PracticePreferences(
       write: write,
-      text: j['text'],
+      passage: key,
+      own: own,
       fontSize: (j['font'] as num).toDouble(),
       lineHeight: (j['line'] as num).toDouble(),
       liveMask: (j['live'] as int) & graphBits,
@@ -125,7 +175,8 @@ class PracticePreferences {
   Future<void> save() {
     final encoded = jsonEncode({
       'version': 2,
-      'text': text,
+      'passage': passage,
+      'own': [for (final p in own) p.toJson()],
       'font': fontSize,
       'line': lineHeight,
       'live': liveMask,
@@ -138,17 +189,14 @@ class PracticePreferences {
       'split': splitRatio,
       'panes': [splitPanes.$1.name, splitPanes.$2.name],
     });
-    final pending = _pending
-        .catchError((Object _) {})
-        .then(
-          (_) => write == null
-              ? SharedPreferencesAsync().setString(
-                  'voice_lab.practice.v1',
-                  encoded,
-                )
-              : write!(encoded),
-        );
+    final pending = idle.then(
+      (_) => write == null
+          ? SharedPreferencesAsync().setString('voice_lab.practice.v1', encoded)
+          : write!(encoded),
+    );
+    _saving++;
     _pending = pending;
+    unawaited(pending.then((_) => _saving--, onError: (Object _) => _saving--));
     return pending;
   }
 }
