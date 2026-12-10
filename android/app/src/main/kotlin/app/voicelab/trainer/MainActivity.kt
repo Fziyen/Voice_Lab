@@ -1,6 +1,7 @@
 package app.voicelab.trainer
 
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -18,8 +19,13 @@ open class MainActivity : FlutterActivity() {
         "light" to "app.voicelab.trainer.LightIconActivity",
     )
 
+    private var incoming: MethodChannel? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Files shared from other apps (ShareActivity).
+        incoming = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "voice_lab/incoming")
+            .also { IncomingFiles.attach(it) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "voice_lab/app_icon")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -36,6 +42,18 @@ open class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        incoming?.let { IncomingFiles.detach(it) }
+        incoming = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    /** ShareActivity brings the running app forward with a new intent. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        IncomingFiles.nudge()
     }
 
     private fun enabled(className: String, enabledByDefault: Boolean): Boolean =

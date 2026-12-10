@@ -41,6 +41,15 @@ The source file is never modified; on failure or Cancel the partial draft is
 deleted. A file damaged partway keeps the audio decoded before the damage. On
 phones the picker's cache copy is cleared after the import.
 
+**Shared files** (Share → Voice Lab, Open in) arrive as copies the app owns:
+iOS puts them in `Documents/Inbox`; Android's `ShareActivity` copies the
+content URI to `<cache>/incoming/<time>-<n>/<name>` (content URIs only, never
+file paths). The native side keeps a list until Dart collects it on the
+`voice_lab/incoming` channel (`take`; `incoming` says more arrived), and the
+shell imports one file at a time once no session, routine or reference
+screen is open. Each copy is deleted after its import, whatever the outcome;
+at launch, copies older than an hour that nothing is waiting for are deleted.
+
 ## Encryption at rest
 
 Every file below is stored **sealed** (encrypted) with the format in

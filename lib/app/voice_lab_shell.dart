@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/audio/record_audio_capture_service.dart';
 import '../core/models/voice_preferences.dart';
+import '../core/platform/incoming_files.dart';
 import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/live_analysis/live_analysis_controller.dart';
@@ -38,8 +39,13 @@ class VoiceLabShell extends StatefulWidget {
     required this.onPreferencesChanged,
     this.pickAudio,
     this.replayFactory,
+    this.incoming,
   });
   final LiveAnalysisController? controller;
+
+  /// Files shared to Voice Lab from other apps (the platform's by default on
+  /// iPhone and Android).
+  final IncomingFiles? incoming;
 
   /// Chooses an audio file to import (the system picker by default).
   final AudioPicker? pickAudio;
@@ -54,9 +60,17 @@ class VoiceLabShell extends StatefulWidget {
   State<VoiceLabShell> createState() => _VoiceLabShellState();
 }
 
-class _VoiceLabShellState extends State<VoiceLabShell> {
+class _VoiceLabShellState extends State<VoiceLabShell>
+    with WidgetsBindingObserver {
   late final controller =
       widget.controller ?? LiveAnalysisController(RecordAudioCaptureService());
+  late final IncomingFiles? incoming =
+      widget.incoming ?? (IncomingFiles.supported ? IncomingFiles() : null);
+  StreamSubscription<void>? _arrivals;
+
+  /// Shared files waiting their turn: each imports once nothing else is open.
+  final waiting = <PickedAudio>[];
+  Timer? _retryImport;
   int destination = 0, workspace = 0, liveMode = 0;
   bool openingReferences = false;
   bool openingSession = false;
@@ -73,6 +87,65 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     } finally {
       unawaited(releasePickedFiles());
     }
+  }
+
+  /// Collects files shared to Voice Lab and imports them in turn. A file
+  /// shared during a recording or review waits until that screen closes.
+  Future<void> _collectShared({bool sweep = false}) async {
+    final inc = incoming;
+    if (inc == null) return;
+    final files = await inc.take();
+    if (sweep) {
+      unawaited(inc.sweep(keep: [...waiting, ...files].map((f) => f.path)));
+    }
+    if (files.isEmpty) return;
+    if (!mounted) {
+      for (final f in files) {
+        unawaited(inc.release(f));
+      }
+      return;
+    }
+    waiting.addAll(files);
+    if (_busy) {
+      final label = files.length == 1
+          ? '“${files.single.sessionName}”'
+          : '${files.length} recordings';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$label will import when you leave this screen'),
+        ),
+      );
+    }
+    _importShared();
+  }
+
+  bool get _busy => openingSession || openingRoutine || openingReferences;
+
+  /// Imports the next waiting file when nothing else is open; tried again
+  /// whenever a session, the routine or the references close.
+  void _importShared() {
+    _retryImport?.cancel();
+    if (waiting.isEmpty || !mounted || _busy) return;
+    // Something else is on top (a dialog or a sheet): look again shortly.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      _retryImport = Timer(const Duration(seconds: 2), _importShared);
+      return;
+    }
+    final next = waiting.removeAt(0);
+    unawaited(
+      openSession(null, null, next).whenComplete(() => incoming?.release(next)),
+    );
+  }
+
+  void _afterScreen() {
+    if (waiting.isNotEmpty) Future.microtask(_importShared);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the app that shared a file: collect it even if the
+    // platform's nudge was missed.
+    if (state == AppLifecycleState.resumed) unawaited(_collectShared());
   }
 
   /// Converts and analyses [picked] with a progress dialog. True when the
@@ -223,6 +296,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       }
       practice?.dispose();
       openingSession = false;
+      _afterScreen();
       // Practice today may silence the rest of today's reminders.
       unawaited(Reminders.instance.refresh());
       if (mounted) setState(() => historyRevision++);
@@ -262,6 +336,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       }
     } finally {
       openingRoutine = false;
+      _afterScreen();
       // A routine today may silence the rest of today's reminders.
       unawaited(Reminders.instance.refresh());
     }
@@ -330,6 +405,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
       );
     } finally {
       openingReferences = false;
+      _afterScreen();
     }
   }
 
@@ -347,6 +423,16 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     Reminders.instance.taps.addListener(_openFromReminder);
     Reminders.instance.starts.addListener(_startFromReminder);
     PracticeLog.recorded.addListener(_practised);
+    WidgetsBinding.instance.addObserver(this);
+    final inc = incoming;
+    if (inc != null) {
+      inc.listen();
+      _arrivals = inc.arrived.listen((_) => unawaited(_collectShared()));
+      // Files shared before the app was ready (or while onboarding).
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_collectShared(sweep: true)),
+      );
+    }
     final launch = Reminders.instance.consumeLaunchAction();
     if (launch != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -387,6 +473,10 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
     Reminders.instance.taps.removeListener(_openFromReminder);
     Reminders.instance.starts.removeListener(_startFromReminder);
     PracticeLog.recorded.removeListener(_practised);
+    WidgetsBinding.instance.removeObserver(this);
+    _retryImport?.cancel();
+    unawaited(_arrivals?.cancel());
+    if (widget.incoming == null) incoming?.close();
     if (widget.controller == null) {
       controller.dispose();
     } else {

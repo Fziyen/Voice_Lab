@@ -14,7 +14,7 @@ Depending on what you use, the app stores the following in its private storage o
 
 - Practice recordings you make, their measurements (pitch, formant estimates, waveform), and how each was recorded: the kind of device, and short fingerprints of the microphone and of the text you read, never their names or the text itself
 - Reference vowel recordings you choose to keep
-- Recordings you import (History → Import recording): an encrypted copy of the audio, analysed like a practice recording, with the file's name, its format and quality, and the date stored in the file, if it has one. The file you picked is never changed or sent anywhere. On phones, the copy the file picker gives the app is deleted once the import finishes.
+- Recordings you import (History → Import recording) or share to Voice Lab from another app: an encrypted copy of the audio, analysed like a practice recording, with the file's name, its format and quality, and the date stored in the file, if it has one. The original file is never changed or sent anywhere. On phones, the temporary copy the file picker or the other app gives Voice Lab is deleted once the import finishes.
 - Your settings (theme, pitch range, practice goals, display options, and the length and steps of your daily routine)
 - Your practice reminder times, days and any reminder messages you write
 - A practice log of when you practised and for how long (recordings and the daily routine) and of the days you spoke into the microphone, used for your streak, the day you last finished the daily routine, and the week you last answered the listen-back suggestion (no audio)
