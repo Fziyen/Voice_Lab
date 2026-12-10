@@ -28,16 +28,28 @@ class IncomingFiles {
   final Future<List<Directory>> Function() _folders;
   final _arrived = StreamController<void>.broadcast();
 
+  /// The phone or tablet the app runs on, not the platform the UI imitates.
   static bool get supported =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   static Future<List<Directory>> _platformFolders() async => [
     Directory('${(await getTemporaryDirectory()).path}/incoming'),
     if (Platform.isIOS)
       Directory('${(await getApplicationDocumentsDirectory()).path}/Inbox'),
   ];
+
+  /// The copy folders; none when they can't be found, so nothing is touched.
+  Future<List<Directory>> _copyFolders() async {
+    try {
+      return await _folders();
+    } on MissingPluginException {
+      return const [];
+    } on PlatformException {
+      return const [];
+    } on FileSystemException {
+      return const [];
+    }
+  }
 
   /// Fires when the platform has new files for [take].
   Stream<void> get arrived => _arrived.stream;
@@ -76,8 +88,8 @@ class IncomingFiles {
   /// it when that's now empty. Only touches the copy folders.
   Future<void> release(PickedAudio file) async {
     if (!file.temporary) return;
+    final folders = await _copyFolders();
     try {
-      final folders = await _folders();
       final copy = File(file.path);
       final parent = copy.parent;
       if (!folders.any((f) => _inside(parent.path, f.path))) return;
@@ -98,8 +110,9 @@ class IncomingFiles {
   Future<void> sweep({Iterable<String> keep = const []}) async {
     final kept = keep.toSet();
     final cutoff = DateTime.now().subtract(const Duration(hours: 1));
+    final folders = await _copyFolders();
     try {
-      for (final folder in await _folders()) {
+      for (final folder in folders) {
         if (!await folder.exists()) continue;
         await for (final e in folder.list(
           recursive: true,
