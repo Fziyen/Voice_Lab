@@ -8,11 +8,13 @@ import '../../app/confirm_dialog.dart';
 import '../../app/design_tokens.dart';
 import '../../app/page_widgets.dart';
 import '../../core/models/resonance.dart';
+import '../practice_sessions/practice_log.dart';
 import '../practice_sessions/session_analysis.dart' show summaryFromAcoustics;
 import '../practice_sessions/session_export.dart';
 import '../practice_sessions/session_graphs.dart';
 import '../practice_sessions/session_repository.dart';
 import 'compare_screen.dart';
+import 'monthly_summary.dart';
 import 'progress_chart.dart';
 import 'self_comparison.dart';
 
@@ -28,7 +30,11 @@ class HistoryScreen extends StatefulWidget {
     this.onImport,
     this.showResonance = true,
     this.comparePlayer,
+    this.loadPracticeLog,
   });
+
+  /// Practice log for the monthly summary; defaults to [PracticeLog].
+  final Future<List<PracticeRecord>> Function()? loadPracticeLog;
 
   /// Builds the players in Compare sessions (tests inject fakes).
   final ComparePlayerFactory? comparePlayer;
@@ -52,6 +58,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   SessionRepository? repo;
   Future<List<SessionEntry>>? entries;
   String? exporting;
+
+  /// Practice days and minutes, for the monthly summary.
+  List<PracticeRecord> practice = const [];
 
   /// Finding sessions: the search text, the chosen filter and how many
   /// matches are shown so far.
@@ -115,6 +124,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Future<List<SessionEntry>> load() async {
     repo = widget.repository ?? await SessionRepository.local();
     final list = await repo!.list();
+    practice = await (widget.loadPracticeLog ?? PracticeLog().load)();
     unawaited(_backfill(repo!, list));
     return list;
   }
@@ -459,6 +469,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   goal: widget.goal,
                   showResonance: widget.showResonance,
                   onListen: () => compare(list, start),
+                ),
+              ],
+              if (MonthSummary.build(list, practice) case final months
+                  when months.length >= 2) ...[
+                const SizedBox(height: LabSpace.lg),
+                MonthlySummaryCard(
+                  months: months,
+                  goal: widget.goal,
+                  showResonance: widget.showResonance,
                 ),
               ],
               const SizedBox(height: LabSpace.xl),
