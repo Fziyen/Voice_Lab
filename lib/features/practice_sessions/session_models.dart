@@ -128,8 +128,12 @@ class PracticeSession {
     this.interruption,
     this.imported = false,
     this.setup,
+    this.starred = false,
   });
   final String id, name, notes, engine;
+
+  /// Starred in History, to find it again easily.
+  final bool starred;
 
   /// How it was recorded; null for imports and sessions from before 1.2.5.
   final SessionSetup? setup;
@@ -153,6 +157,7 @@ class PracticeSession {
     String? engine,
     String? interruption,
     SessionSetup? setup,
+    bool? starred,
   }) => PracticeSession(
     id: id,
     created: created,
@@ -167,6 +172,7 @@ class PracticeSession {
     interruption: interruption ?? this.interruption,
     imported: imported,
     setup: setup ?? this.setup,
+    starred: starred ?? this.starred,
   );
   Map<String, Object?> toJson() => {
     'schema': 1,
@@ -182,6 +188,7 @@ class PracticeSession {
     'interruption': interruption,
     'source': imported ? 'import' : 'recording',
     'setup': ?setup?.toJson(),
+    if (starred) 'starred': true,
     'summary': summary,
     'analysis': {
       'ceiling_hz': 5000,
@@ -223,6 +230,7 @@ class PracticeSession {
       interruption: j['interruption'],
       imported: j['source'] == 'import',
       setup: SessionSetup.fromJson(j['setup']),
+      starred: j['starred'] == true,
     );
   }
 }

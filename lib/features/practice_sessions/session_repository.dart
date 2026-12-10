@@ -212,6 +212,17 @@ class SessionRepository {
     return repaired;
   }
 
+  /// Stars or unstars a session; the star is kept in its own file.
+  Future<PracticeSession> setStarred(
+    PracticeSession session, {
+    required bool saved,
+    required bool value,
+  }) async {
+    final next = session.copy(starred: value);
+    await write(next, saved: saved);
+    return next;
+  }
+
   Future<void> rename(
     PracticeSession session, {
     required bool saved,

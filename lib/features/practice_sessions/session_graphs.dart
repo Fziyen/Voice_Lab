@@ -379,6 +379,16 @@ String sessionDate(DateTime date) {
       '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
 }
 
+/// The month [date] falls in, e.g. "November 2026".
+String monthLabel(DateTime date) {
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June', //
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+  final local = date.toLocal();
+  return '${months[local.month - 1]} ${local.year}';
+}
+
 class DisplaySelector extends StatelessWidget {
   const DisplaySelector({
     super.key,

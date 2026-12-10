@@ -52,6 +52,8 @@ arbitrary relative/absolute audio paths. There is no recording duration limit.
   counts and continuity-reset markers, frozen pitch boundaries/version, engine
   identity/settings, interruption text and completed summary. The summary's
   `resonance_meter` says which meter made `resonance_shift` (currently 3).
+  `starred: true` marks a session starred in History (from 1.4.0; absent
+  otherwise).
   Saved sessions analysed by an earlier version are brought up to date once,
   in the background, from their own `acoustics.bin`, through the same rules
   as a fresh analysis and without re-analysing the audio: `intonation` is
