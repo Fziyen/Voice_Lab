@@ -10,6 +10,8 @@ simulated recording conditions. Summary figures:
 The earlier formant development figures remain in
 [`validation/hillenbrand-2026-11-28.json`](validation/hillenbrand-2026-11-28.json)
 and [`validation/hillenbrand-conditions-2026-11-28.json`](validation/hillenbrand-conditions-2026-11-28.json).
+How compressed recordings (imported voice memos) affect the readings was measured
+on 2026-12-10: [Compressed recordings](#compressed-recordings).
 
 ## Why the earlier validation wasn't enough
 
@@ -211,6 +213,64 @@ speech, which this corpus does not have, so readings are compared with the
 speaker's own earlier sessions. What is said changes the melody, so sessions
 reading the same text compare best.
 
+## Compressed recordings
+
+Measured on 2026-12-10 for importing voice memos and other recordings (M4A/AAC,
+MP3), with the same engine and meter. Figures:
+[`validation/compressed-2026-12-10.json`](validation/compressed-2026-12-10.json).
+
+**Method.** Each of the 139 corpus speakers' 12 words were joined into one take, as
+in the conditions test, upsampled to 48 kHz like a phone recording and encoded in
+mono: AAC and HE-AAC with Apple's encoder, MP3 with LAME. Each file was decoded with
+Apple's decoder, the one the app uses on iPhone, iPad and Mac, then aligned with the
+original and analysed. Every version is compared with the same take uncompressed,
+both in a quiet room and in the noisy room (a small room and pink noise 20 dB below
+the voice, added before encoding). "Phone quality" is the take at 8 kHz sampling with
+no codec, the best a phone call or an AMR file can do.
+
+| File | Resonance vs uncompressed: median shift / 90% of speakers within / worst | Pitch median: 90% of speakers within / worst | Voiced frames kept |
+|---|---|---|---|
+| AAC 128 kbps | 0.000 / ±0.002 / 0.024 | 0.1 / 0.4 Hz | 99.9% |
+| AAC 96 kbps | 0.000 / ±0.002 / 0.012 | 0.1 / 1.2 Hz | 99.9% |
+| AAC 64 kbps | 0.000 / ±0.004 / 0.012 | 0.2 / 1.4 Hz | 99.6% |
+| AAC 48 kbps | 0.000 / ±0.004 / 0.007 | 0.3 / 1.6 Hz | 99.4% |
+| AAC 32 kbps | −0.001 / ±0.006 / 0.009 | 0.6 / 2.7 Hz | 97.9% |
+| HE-AAC 32 kbps | 0.000 / ±0.007 / 0.016 | 0.7 / 7.8 Hz | 97.1% |
+| HE-AAC 24 kbps | −0.002 / ±0.008 / 0.034 | 0.7 / 3.1 Hz | 96.4% |
+| MP3 128 kbps | 0.000 / ±0.002 / 0.007 | 0.0 / 1.1 Hz | 99.9% |
+| MP3 96 kbps | 0.000 / ±0.002 / 0.010 | 0.1 / 1.3 Hz | 99.9% |
+| MP3 64 kbps | 0.000 / ±0.004 / 0.016 | 0.2 / 2.2 Hz | 99.6% |
+| MP3 48 kbps | 0.000 / ±0.005 / 0.011 | 0.3 / 2.0 Hz | 99.2% |
+| MP3 32 kbps | 0.000 / ±0.006 / 0.031 | 0.5 / 2.6 Hz | 98.1% |
+| Phone quality (8 kHz, no codec) | −0.005 / ±0.016 / 0.087 | 0.5 / 2.5 Hz | 99.7% |
+
+In the noisy room, 90% of speakers stay within ±0.005 to ±0.008 at 64 kbps and up
+(AAC and MP3), and within ±0.011 to ±0.012 at 24–48 kbps. Median shifts stay within
+±0.002. For scale, room echo alone moves readings ±0.013 and the noisy room itself
+±0.030 (90% of speakers, above). Speaker separation (AUC 0.997 / 0.995 quiet,
+0.973 / 0.974 noisy) changes by at most 0.003 at any bit rate, and formant accuracy
+(F1/F2/F3 within 10%) by at most 2.4 points in the quiet room and 3.2 in the noisy
+one.
+
+- **Pitch** is unaffected in practice: speakers' median pitch moves under 1 Hz for 90%
+  of them at every bit rate.
+- **At 64 kbps and up**, resonance moves less than a third as much as room echo does.
+- **At 24–48 kbps** most readings barely move. The two largest single shifts in the
+  quiet room (0.034 and 0.031) are children's voices, both towards darker. In the
+  noisy room the largest (0.084 and 0.089) are two women; one of them reads brighter
+  at some bit rates and darker at others, which points to noise rather than a
+  consistent lean.
+- **Phone quality reads darker**, more so for higher voices: group medians move by
+  −0.003 (men), −0.001 (women), −0.010 (boys) and −0.019 (girls), and one girl's
+  reading by −0.087, probably because children's upper formants sit near the 4 kHz
+  edge of 8 kHz audio.
+
+The app shows a note on an imported session when its file is phone quality (8 kHz
+or less) or under 24 kbps, which is below what was measured: resonance may read a
+little darker or less steadily, and pitch isn't affected. Android phones decode with
+their own AAC and MP3 decoders, which implement the same standards but weren't part
+of this measurement.
+
 ## Limits
 
 - **F1 at higher pitch remains the weakest measurement**; single frames can be off by
@@ -222,6 +282,9 @@ reading the same text compare best.
 - The app says this the first time the meter appears: the reading is an estimate
   and a guide, best for comparing your own practice recorded the same way, and it can
   be hidden there or in Settings › Graphs.
+- **Imported recordings** were measured down to 24 kbps (AAC, HE-AAC, MP3) and at
+  8 kHz without a codec; lower bit rates and real AMR files weren't. Imports of those
+  carry a note that resonance may read darker.
 - Real speakers are American English adults and children recorded in 1995; phone,
   room and noise conditions are simulated. Other languages' vowels (for example
   front rounded vowels) are not among the templates and may fit less well. Compare

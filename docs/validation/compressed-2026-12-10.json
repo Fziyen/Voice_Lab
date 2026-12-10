@@ -1,0 +1,743 @@
+{
+ "date": "2026-12-10",
+ "engine": "voice_dsp 0.1.2 / C ABI v1",
+ "meter": "resonance meter v3 (as shipped)",
+ "design": "139 Hillenbrand speakers (45 men, 48 women, 27 boys, 19 girls), each speaker's 12 words joined into one take, upsampled to 48 kHz, encoded (afconvert AAC/HE-AAC, LAME MP3, mono), decoded with AudioToolbox, aligned with the original, brought back to 16 kHz and analysed by the engine in 10 ms chunks",
+ "conditions": {
+  "quiet": "compared with the same take uncompressed (wav)",
+  "noisy_room": "n_*: small room and pink noise 20 dB below the voice, added before encoding; compared with n_wav",
+  "nb8k": "the take at 8 kHz sampling with no codec (phone-call bandwidth)"
+ },
+ "fields": {
+  "bias": "median per-speaker change in the whole-take resonance reading",
+  "p90": "90th percentile of the absolute change",
+  "worst": "largest absolute change",
+  "with_reading": "share of speakers with a reading",
+  "median": "group median readings",
+  "auc_speaker": "men vs women separation, per speaker",
+  "auc_live": "men vs women separation, 3 s windows",
+  "vowel_range_women": "range of per-vowel median readings, women",
+  "within10": "F1/F2/F3 within 10% of the corpus steady state",
+  "gross": "F1/F2/F3 off by more than 20%",
+  "coverage": "share of words with a formant reading at the steady state",
+  "median_hz_p90": "90th percentile of the per-speaker change in median pitch (Hz)",
+  "median_hz_max": "largest such change (Hz)",
+  "voiced_kept": "share of the uncompressed take's voiced frames that still have a pitch"
+ },
+ "app_note": "Imports show a note when the file is 8 kHz or less, or under 24 kbps",
+ "rows": {
+  "wav": {
+   "median": {
+    "boys": 0.1181,
+    "girls": 0.1687,
+    "men": -0.0852,
+    "women": 0.0573
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.995,
+   "live_sd": 0.0114,
+   "vowel_range_women": 0.0523,
+   "vowel_range_men": 0.06,
+   "coverage": 0.8429,
+   "within10": [
+    0.958,
+    0.9499,
+    0.932
+   ],
+   "gross": [
+    0.0071,
+    0.0272,
+    0.0482
+   ],
+   "median_hz_p90": 0.0,
+   "median_hz_max": 0.0,
+   "voiced_kept": 1.0,
+   "bias": 0.0,
+   "p90": 0.0,
+   "worst": 0.0,
+   "with_reading": 1.0
+  },
+  "aac128": {
+   "median": {
+    "boys": 0.1173,
+    "girls": 0.1681,
+    "men": -0.0849,
+    "women": 0.0614
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.995,
+   "live_sd": 0.0115,
+   "vowel_range_women": 0.0535,
+   "vowel_range_men": 0.0602,
+   "coverage": 0.8405,
+   "within10": [
+    0.9586,
+    0.9504,
+    0.9318
+   ],
+   "gross": [
+    0.0071,
+    0.0266,
+    0.0477
+   ],
+   "median_hz_p90": 0.0821,
+   "median_hz_max": 0.3658,
+   "voiced_kept": 0.999,
+   "bias": -0.0001,
+   "p90": 0.0021,
+   "worst": 0.0244,
+   "with_reading": 1.0
+  },
+  "aac96": {
+   "median": {
+    "boys": 0.1169,
+    "girls": 0.1683,
+    "men": -0.0832,
+    "women": 0.0584
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.9951,
+   "live_sd": 0.0112,
+   "vowel_range_women": 0.0524,
+   "vowel_range_men": 0.0589,
+   "coverage": 0.8429,
+   "within10": [
+    0.958,
+    0.9499,
+    0.9335
+   ],
+   "gross": [
+    0.0064,
+    0.0265,
+    0.0475
+   ],
+   "median_hz_p90": 0.0718,
+   "median_hz_max": 1.2429,
+   "voiced_kept": 0.9986,
+   "bias": -0.0002,
+   "p90": 0.0024,
+   "worst": 0.012,
+   "with_reading": 1.0
+  },
+  "aac64": {
+   "median": {
+    "boys": 0.1169,
+    "girls": 0.1684,
+    "men": -0.0826,
+    "women": 0.0579
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.9949,
+   "live_sd": 0.0116,
+   "vowel_range_women": 0.0549,
+   "vowel_range_men": 0.0594,
+   "coverage": 0.8417,
+   "within10": [
+    0.9551,
+    0.9498,
+    0.9305
+   ],
+   "gross": [
+    0.0071,
+    0.0273,
+    0.0512
+   ],
+   "median_hz_p90": 0.2265,
+   "median_hz_max": 1.4401,
+   "voiced_kept": 0.9963,
+   "bias": -0.0004,
+   "p90": 0.0037,
+   "worst": 0.0115,
+   "with_reading": 1.0
+  },
+  "aac48": {
+   "median": {
+    "boys": 0.118,
+    "girls": 0.1677,
+    "men": -0.0864,
+    "women": 0.0571
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.995,
+   "live_sd": 0.0108,
+   "vowel_range_women": 0.0553,
+   "vowel_range_men": 0.0604,
+   "coverage": 0.8429,
+   "within10": [
+    0.9516,
+    0.947,
+    0.9269
+   ],
+   "gross": [
+    0.0085,
+    0.0315,
+    0.0519
+   ],
+   "median_hz_p90": 0.2772,
+   "median_hz_max": 1.587,
+   "voiced_kept": 0.9939,
+   "bias": -0.0005,
+   "p90": 0.0038,
+   "worst": 0.0069,
+   "with_reading": 1.0
+  },
+  "aac32": {
+   "median": {
+    "boys": 0.1145,
+    "girls": 0.167,
+    "men": -0.0835,
+    "women": 0.0568
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.9953,
+   "live_sd": 0.0103,
+   "vowel_range_women": 0.0504,
+   "vowel_range_men": 0.0643,
+   "coverage": 0.8381,
+   "within10": [
+    0.9564,
+    0.9416,
+    0.9235
+   ],
+   "gross": [
+    0.01,
+    0.0288,
+    0.0574
+   ],
+   "median_hz_p90": 0.561,
+   "median_hz_max": 2.6902,
+   "voiced_kept": 0.9795,
+   "bias": -0.0008,
+   "p90": 0.0055,
+   "worst": 0.009,
+   "with_reading": 1.0
+  },
+  "heaac32": {
+   "median": {
+    "boys": 0.1135,
+    "girls": 0.1674,
+    "men": -0.084,
+    "women": 0.056
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.9945,
+   "live_sd": 0.0112,
+   "vowel_range_women": 0.0549,
+   "vowel_range_men": 0.0631,
+   "coverage": 0.8369,
+   "within10": [
+    0.952,
+    0.9423,
+    0.9197
+   ],
+   "gross": [
+    0.0079,
+    0.0303,
+    0.056
+   ],
+   "median_hz_p90": 0.6985,
+   "median_hz_max": 7.758,
+   "voiced_kept": 0.9712,
+   "bias": -0.0004,
+   "p90": 0.0073,
+   "worst": 0.0161,
+   "with_reading": 1.0
+  },
+  "heaac24": {
+   "median": {
+    "boys": 0.1145,
+    "girls": 0.1636,
+    "men": -0.0835,
+    "women": 0.0591
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.9951,
+   "live_sd": 0.0109,
+   "vowel_range_women": 0.044,
+   "vowel_range_men": 0.0714,
+   "coverage": 0.8339,
+   "within10": [
+    0.9432,
+    0.9421,
+    0.9194
+   ],
+   "gross": [
+    0.0115,
+    0.0304,
+    0.0576
+   ],
+   "median_hz_p90": 0.6856,
+   "median_hz_max": 3.0768,
+   "voiced_kept": 0.9636,
+   "bias": -0.0018,
+   "p90": 0.0085,
+   "worst": 0.0344,
+   "with_reading": 1.0
+  },
+  "mp3_128": {
+   "median": {
+    "boys": 0.1177,
+    "girls": 0.1688,
+    "men": -0.0821,
+    "women": 0.057
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.9951,
+   "live_sd": 0.0114,
+   "vowel_range_women": 0.0519,
+   "vowel_range_men": 0.0605,
+   "coverage": 0.8447,
+   "within10": [
+    0.9581,
+    0.95,
+    0.9307
+   ],
+   "gross": [
+    0.0071,
+    0.0264,
+    0.0489
+   ],
+   "median_hz_p90": 0.0358,
+   "median_hz_max": 1.088,
+   "voiced_kept": 0.9995,
+   "bias": -0.0,
+   "p90": 0.0018,
+   "worst": 0.0072,
+   "with_reading": 1.0
+  },
+  "mp3_96": {
+   "median": {
+    "boys": 0.1176,
+    "girls": 0.1687,
+    "men": -0.0827,
+    "women": 0.0589
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.9951,
+   "live_sd": 0.011,
+   "vowel_range_women": 0.0532,
+   "vowel_range_men": 0.0597,
+   "coverage": 0.8441,
+   "within10": [
+    0.9574,
+    0.9485,
+    0.9314
+   ],
+   "gross": [
+    0.0078,
+    0.0272,
+    0.0489
+   ],
+   "median_hz_p90": 0.0667,
+   "median_hz_max": 1.3122,
+   "voiced_kept": 0.9994,
+   "bias": -0.0001,
+   "p90": 0.0021,
+   "worst": 0.0096,
+   "with_reading": 1.0
+  },
+  "mp3_64": {
+   "median": {
+    "boys": 0.1186,
+    "girls": 0.1678,
+    "men": -0.0811,
+    "women": 0.0575
+   },
+   "auc_speaker": 0.9972,
+   "auc_live": 0.995,
+   "live_sd": 0.0116,
+   "vowel_range_women": 0.0543,
+   "vowel_range_men": 0.0567,
+   "coverage": 0.8417,
+   "within10": [
+    0.9573,
+    0.9505,
+    0.929
+   ],
+   "gross": [
+    0.0064,
+    0.028,
+    0.0512
+   ],
+   "median_hz_p90": 0.2182,
+   "median_hz_max": 2.1562,
+   "voiced_kept": 0.9961,
+   "bias": 0.0001,
+   "p90": 0.0041,
+   "worst": 0.0164,
+   "with_reading": 1.0
+  },
+  "mp3_48": {
+   "median": {
+    "boys": 0.1164,
+    "girls": 0.1664,
+    "men": -0.0833,
+    "women": 0.0584
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.9944,
+   "live_sd": 0.011,
+   "vowel_range_women": 0.0547,
+   "vowel_range_men": 0.0611,
+   "coverage": 0.8429,
+   "within10": [
+    0.9566,
+    0.9499,
+    0.9247
+   ],
+   "gross": [
+    0.0071,
+    0.0279,
+    0.0541
+   ],
+   "median_hz_p90": 0.2843,
+   "median_hz_max": 1.9552,
+   "voiced_kept": 0.9924,
+   "bias": -0.0,
+   "p90": 0.0047,
+   "worst": 0.0107,
+   "with_reading": 1.0
+  },
+  "mp3_32": {
+   "median": {
+    "boys": 0.117,
+    "girls": 0.1631,
+    "men": -0.0839,
+    "women": 0.0589
+   },
+   "auc_speaker": 0.9977,
+   "auc_live": 0.9948,
+   "live_sd": 0.0103,
+   "vowel_range_women": 0.0638,
+   "vowel_range_men": 0.0668,
+   "coverage": 0.8387,
+   "within10": [
+    0.9571,
+    0.9431,
+    0.9206
+   ],
+   "gross": [
+    0.0071,
+    0.0274,
+    0.0551
+   ],
+   "median_hz_p90": 0.4509,
+   "median_hz_max": 2.5711,
+   "voiced_kept": 0.9809,
+   "bias": -0.0005,
+   "p90": 0.0065,
+   "worst": 0.031,
+   "with_reading": 1.0
+  },
+  "nb8k": {
+   "median": {
+    "boys": 0.1084,
+    "girls": 0.1498,
+    "men": -0.0885,
+    "women": 0.0567
+   },
+   "auc_speaker": 0.9968,
+   "auc_live": 0.9945,
+   "live_sd": 0.0117,
+   "vowel_range_women": 0.0533,
+   "vowel_range_men": 0.0633,
+   "coverage": 0.8339,
+   "within10": [
+    0.9547,
+    0.9262,
+    0.924
+   ],
+   "gross": [
+    0.0137,
+    0.0398,
+    0.0553
+   ],
+   "median_hz_p90": 0.4861,
+   "median_hz_max": 2.5261,
+   "voiced_kept": 0.9972,
+   "bias": -0.0048,
+   "p90": 0.0155,
+   "worst": 0.0873,
+   "with_reading": 1.0
+  },
+  "n_wav": {
+   "median": {
+    "boys": 0.1372,
+    "girls": 0.1803,
+    "men": -0.0762,
+    "women": 0.0818
+   },
+   "auc_speaker": 0.9731,
+   "auc_live": 0.9736,
+   "live_sd": 0.0136,
+   "vowel_range_women": 0.1935,
+   "vowel_range_men": 0.0741,
+   "coverage": 0.717,
+   "within10": [
+    0.9532,
+    0.9082,
+    0.7438
+   ],
+   "gross": [
+    0.005,
+    0.0446,
+    0.1943
+   ],
+   "median_hz_p90": 0.0,
+   "median_hz_max": 0.0,
+   "voiced_kept": 1.0,
+   "bias": 0.0,
+   "p90": 0.0,
+   "worst": 0.0,
+   "with_reading": 1.0
+  },
+  "n_aac128": {
+   "median": {
+    "boys": 0.1362,
+    "girls": 0.1815,
+    "men": -0.0766,
+    "women": 0.079
+   },
+   "auc_speaker": 0.9727,
+   "auc_live": 0.9761,
+   "live_sd": 0.0134,
+   "vowel_range_women": 0.1478,
+   "vowel_range_men": 0.0728,
+   "coverage": 0.7188,
+   "within10": [
+    0.9525,
+    0.9125,
+    0.7401
+   ],
+   "gross": [
+    0.0042,
+    0.0437,
+    0.1973
+   ],
+   "median_hz_p90": 0.1675,
+   "median_hz_max": 0.7324,
+   "voiced_kept": 0.9977,
+   "bias": -0.0005,
+   "p90": 0.005,
+   "worst": 0.0224,
+   "with_reading": 1.0
+  },
+  "n_aac64": {
+   "median": {
+    "boys": 0.1365,
+    "girls": 0.1801,
+    "men": -0.0753,
+    "women": 0.0791
+   },
+   "auc_speaker": 0.9727,
+   "auc_live": 0.9753,
+   "live_sd": 0.0142,
+   "vowel_range_women": 0.19,
+   "vowel_range_men": 0.0654,
+   "coverage": 0.7182,
+   "within10": [
+    0.9524,
+    0.9108,
+    0.7433
+   ],
+   "gross": [
+    0.0067,
+    0.0446,
+    0.1906
+   ],
+   "median_hz_p90": 0.3712,
+   "median_hz_max": 1.4438,
+   "voiced_kept": 0.9927,
+   "bias": -0.0001,
+   "p90": 0.007,
+   "worst": 0.0243,
+   "with_reading": 1.0
+  },
+  "n_aac48": {
+   "median": {
+    "boys": 0.1392,
+    "girls": 0.1838,
+    "men": -0.0766,
+    "women": 0.0816
+   },
+   "auc_speaker": 0.9727,
+   "auc_live": 0.9765,
+   "live_sd": 0.0135,
+   "vowel_range_women": 0.1952,
+   "vowel_range_men": 0.0698,
+   "coverage": 0.7182,
+   "within10": [
+    0.9508,
+    0.9133,
+    0.7288
+   ],
+   "gross": [
+    0.0058,
+    0.0429,
+    0.1983
+   ],
+   "median_hz_p90": 0.4271,
+   "median_hz_max": 1.7024,
+   "voiced_kept": 0.9858,
+   "bias": -0.0004,
+   "p90": 0.0116,
+   "worst": 0.0844,
+   "with_reading": 1.0
+  },
+  "n_aac32": {
+   "median": {
+    "boys": 0.1379,
+    "girls": 0.1809,
+    "men": -0.0774,
+    "women": 0.0811
+   },
+   "auc_speaker": 0.9727,
+   "auc_live": 0.9755,
+   "live_sd": 0.0134,
+   "vowel_range_women": 0.1937,
+   "vowel_range_men": 0.0992,
+   "coverage": 0.7068,
+   "within10": [
+    0.9593,
+    0.9103,
+    0.7118
+   ],
+   "gross": [
+    0.0042,
+    0.0436,
+    0.2079
+   ],
+   "median_hz_p90": 0.7474,
+   "median_hz_max": 2.4667,
+   "voiced_kept": 0.972,
+   "bias": -0.0004,
+   "p90": 0.0119,
+   "worst": 0.0886,
+   "with_reading": 1.0
+  },
+  "n_heaac24": {
+   "median": {
+    "boys": 0.1419,
+    "girls": 0.1768,
+    "men": -0.0768,
+    "women": 0.0799
+   },
+   "auc_speaker": 0.9741,
+   "auc_live": 0.975,
+   "live_sd": 0.0134,
+   "vowel_range_women": 0.2254,
+   "vowel_range_men": 0.1403,
+   "coverage": 0.7098,
+   "within10": [
+    0.9527,
+    0.9013,
+    0.7165
+   ],
+   "gross": [
+    0.0068,
+    0.0485,
+    0.1983
+   ],
+   "median_hz_p90": 0.6013,
+   "median_hz_max": 1.9962,
+   "voiced_kept": 0.9718,
+   "bias": -0.0003,
+   "p90": 0.0121,
+   "worst": 0.0723,
+   "with_reading": 1.0
+  },
+  "n_mp3_128": {
+   "median": {
+    "boys": 0.1376,
+    "girls": 0.1849,
+    "men": -0.0764,
+    "women": 0.081
+   },
+   "auc_speaker": 0.9731,
+   "auc_live": 0.975,
+   "live_sd": 0.0134,
+   "vowel_range_women": 0.1998,
+   "vowel_range_men": 0.0709,
+   "coverage": 0.7164,
+   "within10": [
+    0.9531,
+    0.9123,
+    0.7392
+   ],
+   "gross": [
+    0.0059,
+    0.0447,
+    0.1988
+   ],
+   "median_hz_p90": 0.2037,
+   "median_hz_max": 1.4641,
+   "voiced_kept": 0.9981,
+   "bias": 0.0001,
+   "p90": 0.0057,
+   "worst": 0.01,
+   "with_reading": 1.0
+  },
+  "n_mp3_64": {
+   "median": {
+    "boys": 0.1382,
+    "girls": 0.1816,
+    "men": -0.0746,
+    "women": 0.0782
+   },
+   "auc_speaker": 0.9722,
+   "auc_live": 0.9756,
+   "live_sd": 0.0145,
+   "vowel_range_women": 0.2147,
+   "vowel_range_men": 0.2043,
+   "coverage": 0.7062,
+   "within10": [
+    0.9516,
+    0.912,
+    0.7286
+   ],
+   "gross": [
+    0.0051,
+    0.0427,
+    0.2007
+   ],
+   "median_hz_p90": 0.4636,
+   "median_hz_max": 1.39,
+   "voiced_kept": 0.9834,
+   "bias": 0.0003,
+   "p90": 0.0076,
+   "worst": 0.0493,
+   "with_reading": 1.0
+  },
+  "n_mp3_32": {
+   "median": {
+    "boys": 0.1376,
+    "girls": 0.1815,
+    "men": -0.076,
+    "women": 0.0759
+   },
+   "auc_speaker": 0.9713,
+   "auc_live": 0.9751,
+   "live_sd": 0.0142,
+   "vowel_range_women": 0.1962,
+   "vowel_range_men": 0.1462,
+   "coverage": 0.7008,
+   "within10": [
+    0.9521,
+    0.9001,
+    0.7262
+   ],
+   "gross": [
+    0.006,
+    0.0482,
+    0.2007
+   ],
+   "median_hz_p90": 0.7133,
+   "median_hz_max": 6.7031,
+   "voiced_kept": 0.9706,
+   "bias": 0.0014,
+   "p90": 0.0108,
+   "worst": 0.0426,
+   "with_reading": 1.0
+  }
+ }
+}
