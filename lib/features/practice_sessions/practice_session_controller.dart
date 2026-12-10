@@ -3,13 +3,13 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import '../../core/audio/audio_capture_service.dart';
 import '../live_analysis/live_analysis_controller.dart';
+import 'audio_import.dart';
 import 'practice_log.dart';
 import 'session_analysis.dart';
 import 'session_models.dart';
 import 'session_repository.dart';
 import 'session_setup.dart';
 import 'streaming_session_writer.dart';
-import 'wav_import.dart';
 
 enum PracticeState {
   ready,
@@ -221,10 +221,11 @@ class PracticeSessionController extends ChangeNotifier {
       });
   Future<void> retryAnalysis() => _own(_analyze);
 
-  /// Converts the WAV at [path] into the same encrypted storage a recording
-  /// uses, then analyses it. The source file is never changed; on failure or
-  /// Cancel nothing is kept.
-  Future<void> importWav(String path, {required String name}) => _own(() async {
+  /// Converts the audio file at [path] (WAV, M4A, AAC, MP3…) into the same
+  /// encrypted storage a recording uses, then analyses it. The session is
+  /// dated when the file says it was recorded, if it does. The source file is
+  /// never changed; on failure or Cancel nothing is kept.
+  Future<void> importAudio(String path, String name) => _own(() async {
     if (state != PracticeState.ready || session != null) return;
     state = PracticeState.finalizing;
     progress = 0;
@@ -235,7 +236,7 @@ class PracticeSessionController extends ChangeNotifier {
     _analysisCancellation = AnalysisCancellation();
     try {
       await dir.create(recursive: true);
-      final audio = await importWavFile(
+      final audio = await importAudioFile(
         path,
         dir.path,
         repository.key,
@@ -247,13 +248,18 @@ class PracticeSessionController extends ChangeNotifier {
       );
       session = PracticeSession(
         id: id,
-        created: DateTime.now(),
+        created: audio.recordedAt ?? DateTime.now(),
         rate: audio.rate,
         channels: audio.channels,
         segments: audio.segments,
         categories: categories,
         name: name,
         imported: true,
+        importSource: ImportSource(
+          format: audio.format,
+          rate: audio.sourceRate,
+          kbps: audio.kbps,
+        ),
       );
       await repository.write(session!);
       await _analyze(from: importShare);

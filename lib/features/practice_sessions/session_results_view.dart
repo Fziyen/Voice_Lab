@@ -220,6 +220,13 @@ class SessionResultsViewState extends State<SessionResultsView> {
                               'Recording interrupted. You can review the audio captured so far.',
                         ),
                       ],
+                      if (s.importSource?.limited == true) ...[
+                        const SizedBox(height: 12),
+                        const InfoNote(
+                          text:
+                              'This file is phone quality or heavily compressed, so resonance may read a little darker or less steadily than it would in the app. Pitch isn’t affected.',
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       LayoutBuilder(
                         builder: (context, constraints) {

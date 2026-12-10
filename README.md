@@ -53,7 +53,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows.
 - **Every graph goes full screen**, while recording or listening back: tap the expand icon on pitch, resonance or the spectrogram. Recording and playback carry on.
 - **Save or discard.** Keep the sessions you want, or discard a recording and its audio.
-- **Analyse a WAV file you already have** (History → Import WAV file). It opens like a finished recording, with every graph, playback, Save and export. Uncompressed WAV: 8/16/24/32-bit PCM or 32/64-bit float, mono to 8 channels, 8–192 kHz. Imports are stored encrypted like recordings and don't count toward your streak or progress chart.
+- **Analyse a recording you already have** (History → Import recording): a voice memo or any other recording in M4A (AAC, or Apple Lossless on Apple devices), AAC, MP3 or WAV. It opens like a finished recording, with every graph, playback, Save and export, and an M4A keeps the date it was recorded. Phone-quality or heavily compressed files (8 kHz, or under 24 kbps) get a note that resonance may read a little darker; pitch isn't affected. WAV can be 8/16/24/32-bit PCM or 32/64-bit float, mono to 8 channels, 8–192 kHz. Windows imports WAV only for now. Imports are stored encrypted like recordings and don't count toward your streak or progress chart.
 - Optional session goal (5–30 min).
 - **The screen never dozes off mid-practice**: it stays on whenever the microphone is in use or a recording is playing back, then sleeps normally again.
 

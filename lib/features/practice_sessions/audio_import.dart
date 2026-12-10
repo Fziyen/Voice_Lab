@@ -3,14 +3,21 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
+
+import 'package:voice_decode/voice_decode.dart';
 import 'package:voice_vault/voice_vault.dart';
+
 import 'session_analysis.dart' show AnalysisCancellation, AnalysisCancelled;
 import 'session_models.dart';
 
-/// A WAV file the app can't import, with a message for the user.
-class WavImportException implements Exception {
-  const WavImportException(this.message);
+/// A file the app can't import, with a message for the user.
+class AudioImportException implements Exception {
+  const AudioImportException(this.message, {this.decoderMayRead = false});
   final String message;
+
+  /// A WAV the WAV reader can't handle (compressed inside, RF64) that the
+  /// system decoder may still read.
+  final bool decoderMayRead;
   @override
   String toString() => message;
 }
@@ -43,15 +50,16 @@ WavFormat probeWav(RandomAccessFile file) {
   String tag(List<int> b, int at) =>
       String.fromCharCodes(b.sublist(at, at + 4));
   if (head.length < 12 || tag(head, 8) != 'WAVE') {
-    throw const WavImportException('This isn’t a WAV file.');
+    throw const AudioImportException('This isn’t a WAV file.');
   }
   if (tag(head, 0) == 'RF64') {
-    throw const WavImportException(
+    throw const AudioImportException(
       'Very large (RF64) WAV files aren’t supported yet.',
+      decoderMayRead: true,
     );
   }
   if (tag(head, 0) != 'RIFF') {
-    throw const WavImportException('This isn’t a WAV file.');
+    throw const AudioImportException('This isn’t a WAV file.');
   }
   int? format, channels, rate, bits, dataOffset, dataBytes;
   var at = 12;
@@ -63,7 +71,7 @@ WavFormat probeWav(RandomAccessFile file) {
     final body = at + 8;
     if (id == 'fmt ') {
       if (size < 16) {
-        throw const WavImportException('This WAV file is damaged.');
+        throw const AudioImportException('This WAV file is damaged.');
       }
       file.setPositionSync(body);
       final fmt = ByteData.sublistView(file.readSync(math.min(size, 40)));
@@ -73,7 +81,7 @@ WavFormat probeWav(RandomAccessFile file) {
       bits = fmt.getUint16(14, Endian.little);
       if (format == _formatExtensible) {
         if (fmt.lengthInBytes < 26) {
-          throw const WavImportException('This WAV file is damaged.');
+          throw const AudioImportException('This WAV file is damaged.');
         }
         // The sub-format GUID starts with the actual format code.
         format = fmt.getUint16(24, Endian.little);
@@ -88,25 +96,28 @@ WavFormat probeWav(RandomAccessFile file) {
     if (size == 0xffffffff) break;
   }
   if (format == null || channels == null || rate == null || bits == null) {
-    throw const WavImportException('This WAV file has no audio format.');
+    throw const AudioImportException('This WAV file has no audio format.');
   }
   if (dataOffset == null || dataBytes == null) {
-    throw const WavImportException('This WAV file has no audio.');
+    throw const AudioImportException('This WAV file has no audio.');
   }
   final float = format == _formatFloat;
   if (format != _formatPcm && !float) {
-    throw const WavImportException(
-      'This WAV file is compressed. Only uncompressed WAV can be imported.',
+    throw const AudioImportException(
+      'This WAV file is compressed in a way Voice Lab can’t read.',
+      decoderMayRead: true,
     );
   }
   if (float ? bits != 32 && bits != 64 : ![8, 16, 24, 32].contains(bits)) {
-    throw WavImportException('$bits-bit WAV files aren’t supported.');
+    throw AudioImportException('$bits-bit WAV files aren’t supported.');
   }
   if (channels < 1 || channels > 8) {
-    throw WavImportException('$channels-channel audio isn’t supported (1–8).');
+    throw AudioImportException(
+      '$channels-channel audio isn’t supported (1–8).',
+    );
   }
   if (rate < 8000 || rate > 192000) {
-    throw WavImportException('A $rate Hz sample rate isn’t supported.');
+    throw AudioImportException('A $rate Hz sample rate isn’t supported.');
   }
   final f = WavFormat(
     rate: rate,
@@ -116,7 +127,9 @@ WavFormat probeWav(RandomAccessFile file) {
     dataOffset: dataOffset,
     dataBytes: dataBytes,
   );
-  if (f.frames == 0) throw const WavImportException('This WAV file is empty.');
+  if (f.frames == 0) {
+    throw const AudioImportException('This WAV file is empty.');
+  }
   return f;
 }
 
@@ -176,16 +189,35 @@ class _Upsampler {
   }
 }
 
+/// The imported audio, stored like a recording.
 class ImportedAudio {
-  const ImportedAudio(this.rate, this.channels, this.segments, this.sourceRate);
+  const ImportedAudio(
+    this.rate,
+    this.channels,
+    this.segments,
+    this.sourceRate, {
+    this.format = 'wav',
+    this.kbps,
+    this.recordedAt,
+  });
   final int rate, channels, sourceRate;
   final List<SessionSegment> segments;
+
+  /// What the file held: wav, aac, mp3, alac, flac, pcm or other.
+  final String format;
+
+  /// Average bit rate of a compressed file (size over duration).
+  final int? kbps;
+
+  /// When the file says it was recorded (MP4/M4A only).
+  final DateTime? recordedAt;
 }
 
-/// Decodes the WAV at [source] into sealed PCM16 segments in [directory],
-/// the same storage a recording uses, rolling at [segmentBytes]. Runs on a
+/// Decodes the audio file at [source] (WAV, or M4A/AAC/MP3 and others where
+/// the system has a decoder) into sealed PCM16 segments in [directory], the
+/// same storage a recording uses, rolling at [segmentBytes]. Runs on a
 /// worker isolate; reports progress 0–1 and stops when cancelled.
-Future<ImportedAudio> importWavFile(
+Future<ImportedAudio> importAudioFile(
   String source,
   String directory,
   VaultKey key, {
@@ -208,13 +240,13 @@ Future<ImportedAudio> importWavFile(
         done.completeError(
           message == 'cancelled'
               ? AnalysisCancelled()
-              : WavImportException(message),
+              : AudioImportException(message),
         );
       }
     } else if (message == null || message is List) {
       if (!done.isCompleted) {
         done.completeError(
-          const WavImportException('The import stopped unexpectedly.'),
+          const AudioImportException('The import stopped unexpectedly.'),
         );
       }
     }
@@ -257,15 +289,135 @@ Future<void> _importEntry(List<Object> args) async {
     );
   } on AnalysisCancelled {
     parent.send('cancelled');
-  } on WavImportException catch (e) {
+  } on AudioImportException catch (e) {
     parent.send(e.message);
   } on FileSystemException {
     parent.send('The file couldn’t be read.');
   } catch (e) {
-    parent.send('This WAV file couldn’t be imported.');
+    parent.send('This file couldn’t be imported.');
   } finally {
     await sub.cancel();
     control.close();
+  }
+}
+
+/// PCM16 blocks for the import, from either reader.
+abstract class _Source {
+  int get rate;
+  int get channels;
+
+  /// Expected length in frames, for progress; null when unknown.
+  int? get frames;
+  String get format;
+
+  /// Fills [into] with the next frames; returns how many, 0 at the end.
+  int read(Int16List into);
+  void close();
+}
+
+class _WavSource implements _Source {
+  _WavSource(this.file, this.f);
+  final RandomAccessFile file;
+  final WavFormat f;
+  var _done = 0;
+  @override
+  int get rate => f.rate;
+  @override
+  int get channels => f.channels;
+  @override
+  int? get frames => f.frames;
+  @override
+  String get format => 'wav';
+
+  @override
+  int read(Int16List into) {
+    final n = math.min(into.length ~/ channels, f.frames - _done);
+    if (n <= 0) return 0;
+    file.setPositionSync(f.dataOffset + _done * f.blockAlign);
+    final raw = file.readSync(n * f.blockAlign);
+    // A truncated file keeps the audio read so far.
+    if (raw.length < n * f.blockAlign) return 0;
+    _toPcm16(raw, f, Int16List.sublistView(into, 0, n * channels));
+    _done += n;
+    return n;
+  }
+
+  @override
+  void close() {}
+}
+
+class _DecodedSource implements _Source {
+  _DecodedSource(this.decoder);
+  final AudioDecoder decoder;
+  var _any = false;
+  @override
+  int get rate => decoder.rate;
+  @override
+  int get channels => decoder.channels;
+  @override
+  int? get frames => decoder.framesEstimate;
+  @override
+  String get format => decoder.codec.name;
+
+  @override
+  int read(Int16List into) {
+    try {
+      final n = decoder.read(into);
+      _any |= n > 0;
+      return n;
+    } on DecodeException catch (e) {
+      // Damage after some audio keeps what came before, as with WAV.
+      if (_any && e.error == DecodeError.damaged) return 0;
+      throw _message(e.error);
+    }
+  }
+
+  @override
+  void close() => decoder.close();
+}
+
+AudioImportException _message(DecodeError error) => switch (error) {
+  DecodeError.damaged => const AudioImportException('This file is damaged.'),
+  DecodeError.unreadable => const AudioImportException(
+    'The file couldn’t be read.',
+  ),
+  DecodeError.unsupported => AudioImportException(
+    Platform.isWindows
+        ? 'Only WAV files can be imported on Windows for now.'
+        : 'This kind of audio can’t be decoded on this device.',
+  ),
+  DecodeError.memory => const AudioImportException(
+    'There isn’t enough memory to import this file.',
+  ),
+  DecodeError.notAudio => const AudioImportException(
+    'This file isn’t audio Voice Lab can read.',
+  ),
+};
+
+/// Opens the right reader: WAV by its header, anything else (or a WAV the
+/// WAV reader can't handle) with the system decoder.
+_Source _open(String path, RandomAccessFile file) {
+  file.setPositionSync(0);
+  final head = file.readSync(12);
+  final wav =
+      head.length == 12 &&
+      String.fromCharCodes(head.sublist(8, 12)) == 'WAVE' &&
+      const {'RIFF', 'RF64'}.contains(String.fromCharCodes(head.sublist(0, 4)));
+  AudioImportException? fallback;
+  if (wav) {
+    try {
+      return _WavSource(file, probeWav(file));
+    } on AudioImportException catch (e) {
+      if (!e.decoderMayRead || !AudioDecoder.available) rethrow;
+      fallback = e;
+    }
+  } else if (head.isEmpty) {
+    throw const AudioImportException('This file is empty.');
+  }
+  try {
+    return _DecodedSource(AudioDecoder.open(path));
+  } on DecodeException catch (e) {
+    throw fallback ?? _message(e.error);
   }
 }
 
@@ -279,13 +431,14 @@ Future<ImportedAudio> _import(
 ) async {
   final file = File(source).openSync();
   SealedFileWriter? writer;
+  _Source? input;
   final segments = <SessionSegment>[];
   try {
-    final f = probeWav(file);
-    final channels = f.channels;
-    final upsample = f.rate < 10000;
-    final rate = upsample ? 16000 : f.rate;
-    final resampler = upsample ? _Upsampler(f.rate, rate, channels) : null;
+    final src = input = _open(source, file);
+    final channels = src.channels;
+    final upsample = src.rate < 10000;
+    final rate = upsample ? 16000 : src.rate;
+    final resampler = upsample ? _Upsampler(src.rate, rate, channels) : null;
     final frameBytes = channels * 2;
     final limit = segmentBytes ~/ frameBytes * frameBytes;
     var written = 0; // PCM16 bytes in the current segment.
@@ -325,32 +478,99 @@ Future<ImportedAudio> _import(
 
     const blockFrames = 8192;
     final block = Int16List(blockFrames * channels);
+    final expected = src.frames;
     var done = 0, lastReport = 0;
-    while (done < f.frames) {
-      final frames = math.min(blockFrames, f.frames - done);
-      file.setPositionSync(f.dataOffset + done * f.blockAlign);
-      final raw = file.readSync(frames * f.blockAlign);
-      // A truncated file keeps the audio read so far.
-      if (raw.length < frames * f.blockAlign) break;
+    while (true) {
+      final frames = src.read(block);
+      if (frames == 0) break;
       final pcm = Int16List.sublistView(block, 0, frames * channels);
-      _toPcm16(raw, f, pcm);
       write(resampler == null ? pcm : resampler.process(pcm));
       done += frames;
-      if (done - lastReport >= f.rate) {
+      if (done - lastReport >= src.rate) {
         lastReport = done;
-        progress.send(done / f.frames);
+        if (expected != null) progress.send(math.min(.99, done / expected));
         await Future<void>.delayed(Duration.zero);
         if (cancelled()) throw AnalysisCancelled();
       }
     }
     roll();
     if (segments.every((s) => s.frames == 0)) {
-      throw const WavImportException('This WAV file is empty.');
+      throw const AudioImportException('This file has no audio.');
     }
     progress.send(1.0);
-    return ImportedAudio(rate, channels, segments, f.rate);
+    final compressed = src is _DecodedSource;
+    final seconds = done / src.rate;
+    return ImportedAudio(
+      rate,
+      channels,
+      segments,
+      src.rate,
+      format: src.format,
+      kbps: compressed && seconds > 0
+          ? (file.lengthSync() * 8 / seconds / 1000).round()
+          : null,
+      recordedAt: compressed ? mp4RecordedAt(file) : null,
+    );
   } finally {
     writer?.abandon();
+    input?.close();
     file.closeSync();
+  }
+}
+
+/// The creation time in an MP4/M4A file's movie header (`moov/mvhd`), when
+/// it's a plausible recording date (2001 to tomorrow); otherwise null.
+DateTime? mp4RecordedAt(RandomAccessFile file) {
+  try {
+    final length = file.lengthSync();
+    (int, String, int)? box(int at, int end) {
+      if (at + 8 > end) return null;
+      file.setPositionSync(at);
+      final h = file.readSync(16);
+      if (h.length < 8) return null;
+      final d = ByteData.sublistView(h);
+      var size = d.getUint32(0);
+      var header = 8;
+      if (size == 1) {
+        if (h.length < 16) return null;
+        size = d.getUint64(8);
+        header = 16;
+      } else if (size == 0) {
+        size = end - at;
+      }
+      if (size < header || at + size > end) return null;
+      return (header, String.fromCharCodes(h.sublist(4, 8)), size);
+    }
+
+    /// The body of the first [type] box in at..end, as (start, end).
+    (int, int)? find(String type, int at, int end) {
+      for (var i = 0; i < 4096; i++) {
+        final b = box(at, end);
+        if (b == null) return null;
+        final (header, name, size) = b;
+        if (name == type) return (at + header, at + size);
+        at += size;
+      }
+      return null;
+    }
+
+    final first = box(0, length);
+    if (first == null || first.$2 != 'ftyp') return null;
+    final moov = find('moov', 0, length);
+    if (moov == null) return null;
+    final mvhd = find('mvhd', moov.$1, moov.$2);
+    if (mvhd == null) return null;
+    file.setPositionSync(mvhd.$1);
+    final v = ByteData.sublistView(file.readSync(12));
+    final seconds = v.getUint8(0) == 1 ? v.getUint64(4) : v.getUint32(4);
+    final t = DateTime.utc(1904).add(Duration(seconds: seconds)).toLocal();
+    final now = DateTime.now();
+    if (t.isBefore(DateTime(2001)) ||
+        t.isAfter(now.add(const Duration(days: 1)))) {
+      return null;
+    }
+    return t;
+  } catch (_) {
+    return null;
   }
 }

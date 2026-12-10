@@ -113,6 +113,42 @@ class SessionSegment {
   }
 }
 
+/// What an imported file held, for the note on limited audio.
+class ImportSource {
+  const ImportSource({required this.format, required this.rate, this.kbps});
+
+  /// wav, aac, mp3, alac, flac, pcm or other.
+  final String format;
+
+  /// The file's own sample rate, before any upsampling.
+  final int rate;
+
+  /// Average bit rate of a compressed file.
+  final int? kbps;
+
+  /// Phone quality (8 kHz or less) or heavily compressed (under 24 kbps):
+  /// resonance read from it may be darker or less steady. Measured on
+  /// 2026-12-10 (docs/FORMANT_VALIDATION.md, "Compressed recordings").
+  bool get limited => rate <= 8000 || (kbps != null && kbps! < 24);
+
+  Map<String, Object> toJson() => {
+    'format': format,
+    'rate': rate,
+    'kbps': ?kbps,
+  };
+
+  static ImportSource? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final format = j['format'], rate = j['rate'], kbps = j['kbps'];
+    if (format is! String || rate is! int || rate < 1) return null;
+    return ImportSource(
+      format: format,
+      rate: rate,
+      kbps: kbps is int && kbps > 0 ? kbps : null,
+    );
+  }
+}
+
 class PracticeSession {
   const PracticeSession({
     required this.id,
@@ -129,8 +165,12 @@ class PracticeSession {
     this.imported = false,
     this.setup,
     this.starred = false,
+    this.importSource,
   });
   final String id, name, notes, engine;
+
+  /// What the imported file held; null for recordings and older imports.
+  final ImportSource? importSource;
 
   /// Starred in History, to find it again easily.
   final bool starred;
@@ -173,6 +213,7 @@ class PracticeSession {
     imported: imported,
     setup: setup ?? this.setup,
     starred: starred ?? this.starred,
+    importSource: importSource,
   );
   Map<String, Object?> toJson() => {
     'schema': 1,
@@ -188,6 +229,7 @@ class PracticeSession {
     'interruption': interruption,
     'source': imported ? 'import' : 'recording',
     'setup': ?setup?.toJson(),
+    'import_source': ?importSource?.toJson(),
     if (starred) 'starred': true,
     'summary': summary,
     'analysis': {
@@ -231,6 +273,7 @@ class PracticeSession {
       imported: j['source'] == 'import',
       setup: SessionSetup.fromJson(j['setup']),
       starred: j['starred'] == true,
+      importSource: ImportSource.fromJson(j['import_source']),
     );
   }
 }

@@ -2,18 +2,44 @@
 
 Root: application-support `practice_sessions/{drafts|saved}/{session-id}`.
 
-## Imported WAV files
+## Imported recordings
 
-History → Import WAV file streams an uncompressed
-WAV (PCM 8/16/24/32-bit, IEEE float 32/64-bit, or WAVE_FORMAT_EXTENSIBLE
-carrying either; 1–8 channels; 8–192 kHz) on a worker isolate into the same
-sealed PCM16 segments a recording uses, then runs the normal analysis. Rates
-below 10 kHz are linearly upsampled to 16 kHz for the analysis engine. The
-session is marked `"source": "import"`, gets the file's name, is excluded
+History → Import recording decodes a WAV, M4A (AAC or ALAC), AAC (ADTS) or MP3
+file on a worker isolate into the same sealed PCM16 segments a recording uses,
+then runs the normal analysis. The file's first 12 bytes pick the reader, not
+its name:
+
+- **RIFF/WAVE** files use the app's own reader: PCM 8/16/24/32-bit, IEEE float
+  32/64-bit, or WAVE_FORMAT_EXTENSIBLE carrying either; 1–8 channels;
+  8–192 kHz. A WAV it can't read (compressed inside, RF64) goes to the system
+  decoder where there is one.
+- **Anything else** goes to the system decoder in
+  [`packages/voice_decode`](../packages/voice_decode/README.md): ExtAudioFile
+  on iOS and macOS, MediaExtractor and MediaCodec on Android (no Apple Lossless
+  on most phones). Windows has none yet, so it imports WAV only.
+
+Rates below 10 kHz are linearly upsampled to 16 kHz for the analysis engine.
+The session is marked `"source": "import"`, gets the file's name, is excluded
 from the streak and progress chart, and can be saved, exported or discarded
-like a recording. The source file is never modified; on failure or Cancel the
-partial draft is deleted. On phones the picker's cache copy is cleared after
-the import. Compressed formats (MP3, AAC, MP4) and RF64 are not supported.
+like a recording. Its `created` time is the creation time in an MP4/M4A movie
+header (`moov/mvhd`) when that falls between 2001 and tomorrow; otherwise it's
+the time of the import. Imports also record what the file held:
+
+```json
+"import_source": {"format": "aac", "rate": 44100, "kbps": 64}
+```
+
+`format` is wav, aac, mp3, alac, flac, pcm or other; `rate` is the file's own
+rate before upsampling; `kbps` (compressed files only) is the file size divided
+by the duration. Results show a note when `rate` ≤ 8000 or `kbps` < 24, the
+limits from the measurement in
+[FORMANT_VALIDATION.md](FORMANT_VALIDATION.md#compressed-recordings). Sessions
+without the key are recordings, or imports made before it was added, and get
+no note.
+
+The source file is never modified; on failure or Cancel the partial draft is
+deleted. A file damaged partway keeps the audio decoded before the damage. On
+phones the picker's cache copy is cleared after the import.
 
 ## Encryption at rest
 

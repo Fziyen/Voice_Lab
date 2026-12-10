@@ -299,7 +299,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             TextButton.icon(
               onPressed: importFile,
               icon: const Icon(Icons.audio_file_rounded),
-              label: const Text('Import WAV file'),
+              label: const Text('Import recording'),
             ),
         ],
       ),
@@ -448,7 +448,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     OutlinedButton.icon(
                       onPressed: importFile,
                       icon: const Icon(Icons.audio_file_rounded),
-                      label: const Text('Import WAV file'),
+                      label: const Text('Import recording'),
                     ),
                 ],
               ),

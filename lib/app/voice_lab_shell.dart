@@ -8,6 +8,7 @@ import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/live_analysis/live_analysis_controller.dart';
 import '../features/live_analysis/live_analysis_screen.dart';
+import '../features/practice_sessions/audio_picker.dart';
 import '../features/practice_sessions/passages.dart';
 import '../features/practice_sessions/practice_log.dart';
 import '../features/practice_sessions/practice_preferences.dart';
@@ -16,7 +17,6 @@ import '../features/practice_sessions/practice_session_screen.dart';
 import '../features/practice_sessions/session_models.dart';
 import '../features/practice_sessions/session_replay_controller.dart';
 import '../features/practice_sessions/session_repository.dart';
-import '../features/practice_sessions/wav_picker.dart';
 import '../features/reference_samples/reference_samples_screen.dart';
 import '../features/reminders/reminder_models.dart';
 import '../features/reminders/reminder_service.dart';
@@ -36,13 +36,13 @@ class VoiceLabShell extends StatefulWidget {
     this.sessionRepository,
     required this.preferences,
     required this.onPreferencesChanged,
-    this.pickWav,
+    this.pickAudio,
     this.replayFactory,
   });
   final LiveAnalysisController? controller;
 
-  /// Chooses a WAV file to import (the system picker by default).
-  final WavPicker? pickWav;
+  /// Chooses an audio file to import (the system picker by default).
+  final AudioPicker? pickAudio;
 
   /// Builds the replay for reviewed sessions (tests inject a fake player).
   final SessionReplayController Function(String path, PracticeSession session)?
@@ -63,10 +63,10 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
   int historyRevision = 0;
   Future<SessionRepository>? repository;
 
-  /// Lets the user choose a WAV file and opens it as an analysed session.
-  Future<void> importWav() async {
+  /// Lets the user choose an audio file and opens it as an analysed session.
+  Future<void> importAudio() async {
     if (openingSession) return;
-    final picked = await (widget.pickWav ?? pickWavFile)();
+    final picked = await (widget.pickAudio ?? pickAudioFile)();
     if (picked == null || !mounted) return;
     try {
       await openSession(null, null, picked);
@@ -79,7 +79,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
   /// session is ready to review; otherwise explains why and returns false.
   Future<bool> _import(
     PracticeSessionController practice,
-    PickedWav picked,
+    PickedAudio picked,
   ) async {
     var open = true;
     unawaited(
@@ -124,7 +124,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
         ),
       ).whenComplete(() => open = false),
     );
-    await practice.importWav(picked.path, name: picked.sessionName);
+    await practice.importAudio(picked.path, picked.sessionName);
     if (mounted && open) Navigator.of(context, rootNavigator: true).pop();
     if (practice.state == PracticeState.results) return true;
     if (mounted) {
@@ -146,7 +146,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
   Future<void> openSession([
     SessionEntry? entry,
     SessionDisplay? display,
-    PickedWav? imported,
+    PickedAudio? imported,
   ]) async {
     if (openingSession) return;
     openingSession = true;
@@ -464,7 +464,7 @@ class _VoiceLabShellState extends State<VoiceLabShell> {
               showResonance: widget.preferences.showResonanceTrend,
               onAnalyse: () => select(1, mode: 0),
               onOpen: openSession,
-              onImport: importWav,
+              onImport: importAudio,
             ),
           ),
         ],

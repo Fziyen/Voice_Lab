@@ -10,6 +10,8 @@ dependencies:
   flutter:
     sdk: flutter
   record: ^6.2.1
+  voice_decode:
+    path: packages/voice_decode
   voice_dsp:
     path: packages/voice_dsp
   voice_vault:
