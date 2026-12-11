@@ -30,6 +30,11 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Voice Lab uses the microphone for on-device voice analysis. When you choose to record, practice sessions and reference recordings can be saved locally on your device. Voice Lab does not upload your audio.</string>
+	<!-- Never shown: the app doesn't ask for photo access. The file picker
+	     plugin links Apple's photo picker, and App Store processing wants a
+	     purpose string for any app whose code references the photo library. -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Voice Lab doesn't read your photo library. It only opens the recordings you choose to import.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
