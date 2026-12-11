@@ -16,6 +16,9 @@ enum RoutineView {
   /// A reference note to match, with live feedback.
   pitchMatch,
 
+  /// Slides along a target line (the Melody exercises' slides).
+  glides,
+
   /// Live formants on held vowels.
   vowels,
 
@@ -264,12 +267,12 @@ abstract final class DailyRoutine {
             'Do gentle lip trills or a soft “brr”, sliding up and down.',
             'Keep it light. Nothing should hurt or feel strained.',
           ]),
-          RoutinePart.glides => step(part, RoutineView.pitch, [
-            'Slide on “ng” or “oo” from low to high and back, like a slow siren.',
-            'Go only as far as is comfortable, and watch the line rise and fall.',
+          RoutinePart.glides => step(part, RoutineView.glides, [
+            'Choose a slide and press Begin, then follow the line on “ng” or “oo”, smoothly, like a slow siren.',
+            'Go only as far as is comfortable. If the top feels like a reach, lower the start note.',
             rangeText == null
-                ? 'Finish with small slides around the middle of your voice.'
-                : 'Finish with small slides in and around your range ($rangeText).',
+                ? 'Try each slide once or twice, resting in between.'
+                : 'The line starts near the bottom of your range ($rangeText). Try each slide once or twice, resting in between.',
           ]),
           RoutinePart.pitchMatch => step(part, RoutineView.pitchMatch, [
             rangeText == null

@@ -373,7 +373,8 @@ class _VoiceLabShellState extends State<VoiceLabShell>
   static const labels = ['Home', 'Live', 'History', 'Settings'];
   static const _home = 0, _live = 1, _history = 2, _settings = 3;
 
-  /// [mode] selects the Live workspace mode (0 Live, 1 Vowels, 3 Pitch match).
+  /// [mode] selects the Live workspace mode (0 Live, 1 Vowels, 3 Pitch match,
+  /// 4 Melody).
   void select(int value, {int? mode}) {
     final modeChanged = mode != null && mode != liveMode;
     if (destination == value && !modeChanged) return;
@@ -515,6 +516,7 @@ class _VoiceLabShellState extends State<VoiceLabShell>
               onAnalyse: () => select(1, mode: 0),
               onVowels: () => select(1, mode: 1),
               onPitchMatch: () => select(1, mode: 3),
+              onMelody: () => select(1, mode: 4),
               onSession: openSession,
               onRoutine: openRoutine,
               onHistory: () => select(_history),

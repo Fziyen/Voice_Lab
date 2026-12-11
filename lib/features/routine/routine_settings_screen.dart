@@ -7,7 +7,7 @@ import 'daily_routine.dart';
 
 String _describe(RoutinePart part) => switch (part) {
   RoutinePart.warmUp => 'Humming and lip trills',
-  RoutinePart.glides => 'Slow slides from low to high',
+  RoutinePart.glides => 'Slides up and down along a pitch line',
   RoutinePart.pitchMatch => 'Hear a note, then sing it back',
   RoutinePart.findPitch => 'Counting and short phrases',
   RoutinePart.vowels => 'Held vowels with live formants',

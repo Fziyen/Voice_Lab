@@ -23,6 +23,7 @@ class HomeScreen extends StatefulWidget {
     required this.onAnalyse,
     required this.onVowels,
     this.onPitchMatch,
+    this.onMelody,
     this.onSession,
     this.onHistory,
     this.repository,
@@ -60,7 +61,7 @@ class HomeScreen extends StatefulWidget {
   /// Days the routine was finished; defaults to [RoutineLog].
   final RoutineLog? routineLog;
   final VoidCallback onAnalyse, onVowels;
-  final VoidCallback? onPitchMatch, onSession, onHistory, onReading;
+  final VoidCallback? onPitchMatch, onMelody, onSession, onHistory, onReading;
   final VoidCallback? onSpectrogram;
 
   /// Opens the private vowel reference recordings.
@@ -346,6 +347,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.music_note_rounded,
                     FeatureColors.match(context),
                     widget.onPitchMatch,
+                  ),
+                  (
+                    'Melody',
+                    'Follow a moving pitch line with your voice',
+                    Icons.show_chart_rounded,
+                    FeatureColors.match(context),
+                    widget.onMelody,
                   ),
                   (
                     'Guided vowels',

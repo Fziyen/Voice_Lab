@@ -13,6 +13,9 @@ import '../live_analysis/live_scroll_clock.dart' show ChartStyle;
 import '../live_analysis/microphone_control.dart';
 import '../live_analysis/resonance_meter.dart';
 import '../live_analysis/resonance_notice.dart';
+import '../melody/melody_exercises.dart';
+import '../melody/melody_panel.dart';
+import '../melody/melody_player.dart';
 import '../pitch_match/pitch_match_panel.dart';
 import '../pitch_match/tone_player.dart';
 import '../practice_sessions/practice_log.dart';
@@ -38,6 +41,7 @@ class DailyRoutineScreen extends StatefulWidget {
     this.settings = const RoutineSettings(),
     this.settingsStore,
     this.tonePlayer,
+    this.melodyPlayer,
   });
   final LiveAnalysisController controller;
 
@@ -47,6 +51,9 @@ class DailyRoutineScreen extends StatefulWidget {
 
   /// For tests; the pitch-match step plays tones with it.
   final TonePlayer? tonePlayer;
+
+  /// For tests; the glides step plays its line with it.
+  final MelodyPlayer? melodyPlayer;
   final VoicePreferences preferences;
   final Future<void> Function(VoicePreferences)? onPreferencesChanged;
   final PracticeLog? practiceLog;
@@ -413,6 +420,14 @@ class _DailyRoutineScreenState extends State<DailyRoutineScreen>
             controller: controller,
             goal: range,
             tonePlayer: widget.tonePlayer,
+          )
+        else if (step.view == RoutineView.glides)
+          // Its own card, with the slides, start note and Begin.
+          MelodyPanel(
+            controller: controller,
+            goal: range,
+            exercises: MelodyExercises.glides,
+            player: widget.melodyPlayer,
           )
         else if (step.view == RoutineView.vowels)
           LabCard(

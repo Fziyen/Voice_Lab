@@ -10,6 +10,7 @@ import '../../app/stable_analysis_text.dart';
 import '../../core/audio/record_audio_capture_service.dart';
 import '../../core/models/voice_preferences.dart';
 import '../guided_vowels/guided_vowel_panel.dart';
+import '../melody/melody_panel.dart';
 import '../onboarding/introduction_screen.dart';
 import '../onboarding/personal_goals_screen.dart';
 import '../pitch_match/pitch_match_logic.dart';
@@ -594,7 +595,17 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     ),
   ], 'match');
 
-  /// Live, Vowels and Pitch match share one microphone; switching stops it.
+  Widget melodyPage() => page([
+    Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: MelodyPanel(controller: controller, goal: goal),
+      ),
+    ),
+  ], 'melody');
+
+  /// Live, Vowels, Pitch match and Melody share one microphone; switching
+  /// stops it.
   Widget modeSwitch() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
     child: Center(
@@ -606,6 +617,13 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
                 constraints.maxWidth >= 520 &&
                 MediaQuery.textScalerOf(context).scale(1) <= 1.3;
             Widget? icon(IconData data) => icons ? Icon(data) : null;
+            // Four modes share a phone's width: "Pitch match" is "Match"
+            // there, and labels shrink rather than cut off at large text.
+            final narrow = constraints.maxWidth < 520;
+            Widget label(String text) => FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(text, maxLines: 1, softWrap: false),
+            );
             return SegmentedButton<int>(
               showSelectedIcon: false,
               expandedInsets: EdgeInsets.zero,
@@ -613,22 +631,28 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
                 ButtonSegment(
                   value: 0,
                   icon: icon(Icons.multiline_chart_rounded),
-                  label: const Text('Analysis', maxLines: 1, softWrap: false),
+                  label: label('Analysis'),
                 ),
                 ButtonSegment(
                   value: 1,
                   icon: icon(Icons.waves_rounded),
-                  label: const Text('Vowels', maxLines: 1, softWrap: false),
+                  label: label('Vowels'),
                 ),
                 ButtonSegment(
                   value: 3,
                   icon: icon(Icons.music_note_rounded),
-                  label: const Text(
-                    'Pitch match',
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.fade,
-                  ),
+                  tooltip: narrow ? 'Pitch match' : null,
+                  label: narrow
+                      ? Semantics(
+                          label: 'Pitch match',
+                          child: ExcludeSemantics(child: label('Match')),
+                        )
+                      : label('Pitch match'),
+                ),
+                ButtonSegment(
+                  value: 4,
+                  icon: icon(Icons.show_chart_rounded),
+                  label: label('Melody'),
                 ),
               ],
               selected: {destination},
@@ -1028,6 +1052,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
                   vowelsPage(),
                   settingsPage(),
                   pitchMatchPage(),
+                  melodyPage(),
                 ].indexed)
                   ExcludeFocus(
                     excluding: destination != entry.$1,
@@ -1046,7 +1071,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         bottomNavigationBar: desktop || widget.embedded
             ? null
             : NavigationBar(
-                selectedIndex: destination == 3 ? 0 : destination,
+                selectedIndex: destination >= 3 ? 0 : destination,
                 onDestinationSelected: selectDestination,
                 destinations: const [
                   NavigationDestination(
@@ -1068,7 +1093,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
               ? Row(
                   children: [
                     NavigationRail(
-                      selectedIndex: destination == 3 ? 0 : destination,
+                      selectedIndex: destination >= 3 ? 0 : destination,
                       labelType: NavigationRailLabelType.all,
                       onDestinationSelected: selectDestination,
                       destinations: const [
