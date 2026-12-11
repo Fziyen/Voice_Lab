@@ -1,9 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// The launcher icon choices. `standard` is the trans flag icon.
+/// The launcher icon choices. `standard` is the trans flag icon on the dark
+/// tile; `flagLight` is the same on a white tile.
 enum AppIcon {
   standard('default', 'Trans flag', 'assets/app_icons/default.png'),
+  flagLight(
+    'flag_light',
+    'Trans flag (light)',
+    'assets/app_icons/flag_light.png',
+  ),
   dark('dark', 'Dark', 'assets/app_icons/dark.png'),
   light('light', 'Light', 'assets/app_icons/light.png');
 

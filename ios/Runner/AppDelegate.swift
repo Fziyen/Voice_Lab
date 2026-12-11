@@ -23,13 +23,15 @@ import flutter_local_notifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VoiceLabIncomingFiles") {
       IncomingFiles.shared.attach(registrar)
     }
-    // App icon choice from Settings: the default icon or one of the two
+    // App icon choice from Settings: the default icon or one of the three
     // alternate icon sets in Assets.xcassets.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VoiceLabAppIcon") {
       let channel = FlutterMethodChannel(
         name: "voice_lab/app_icon", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
-        let names = ["dark": "AppIconDark", "light": "AppIconLight"]
+        let names = [
+          "flag_light": "AppIconFlagLight", "dark": "AppIconDark", "light": "AppIconLight",
+        ]
         switch call.method {
         case "current":
           let current = UIApplication.shared.alternateIconName

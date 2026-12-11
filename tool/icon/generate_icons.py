@@ -14,16 +14,25 @@ WHITE = (255, 255, 255)
 TRANS_BLUE = (91, 206, 250)  # #5bcefa
 TRANS_PINK = (245, 169, 184)  # #f5a9b8
 BAR_COLOURS = {0: WHITE, 1: TRANS_PINK, 2: TRANS_BLUE, 3: TRANS_BLUE}
+# The flag's white stripe on a white tile: a very light grey that still shows.
+SOFT_GREY = (218, 222, 226)  # #dadee2
 # Relative bar heights of the sound-wave mark.
 BARS = [0.26, 0.48, 0.74, 1.0, 0.74, 0.48, 0.26]
 
 
-# App icon variants the user can choose in Settings. "default" keeps the
-# trans flag colours; the other two are plain.
+# App icon variants the user can choose in Settings. "default" and
+# "flag_light" keep the trans flag colours; "dark" and "light" are plain.
 VARIANTS = {
     "default": {"background": INK, "bars": None},
+    "flag_light": {"background": WHITE, "bars": None, "centre": SOFT_GREY},
     "dark": {"background": INK, "bars": WHITE},
     "light": {"background": WHITE, "bars": INK},
+}
+# Alternate icon names: iOS icon sets and Android launcher icons.
+ALTERNATES = {
+    "flag_light": ("AppIconFlagLight", "ic_launcher_flag_light"),
+    "dark": ("AppIconDark", "ic_launcher_dark"),
+    "light": ("AppIconLight", "ic_launcher_light"),
 }
 
 
@@ -42,13 +51,14 @@ def draw_mark(size, box, transparent=False, mono=False, variant="default"):
     gap = bar_w * gap_ratio
     left = (s - area) / 2
     cy = s / 2
+    colours = {**BAR_COLOURS, 0: style.get("centre", BAR_COLOURS[0])}
     for i, h in enumerate(BARS):
         x0 = left + i * (bar_w + gap)
         half = area * h / 2
         colour = (
             WHITE
             if mono
-            else style["bars"] or BAR_COLOURS[abs(i - n // 2)]
+            else style["bars"] or colours[abs(i - n // 2)]
         )
         d.rounded_rectangle(
             [x0, cy - half, x0 + bar_w, cy + half],
@@ -257,11 +267,12 @@ def store():
     feature_graphic()
 
 
-def ios_alternates():
+def ios_alternates(variants=ALTERNATES):
     """Single-size (1024 px) alternate app icon sets; Xcode generates every
     size from them (ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES)."""
     base = "ios/Runner/Assets.xcassets"
-    for variant, name in (("dark", "AppIconDark"), ("light", "AppIconLight")):
+    for variant in variants:
+        name = ALTERNATES[variant][0]
         folder = os.path.join(base, f"{name}.appiconset")
         os.makedirs(folder, exist_ok=True)
         save_rgb(draw_mark(1024, 0.56, variant=variant), os.path.join(folder, "icon-1024.png"))
@@ -282,12 +293,13 @@ def ios_alternates():
         )
 
 
-def android_alternates():
-    """ic_launcher_dark / ic_launcher_light, legacy, round and adaptive."""
+def android_alternates(variants=ALTERNATES):
+    """The alternate launcher icons (ic_launcher_<variant>), legacy, round and
+    adaptive."""
     res = "android/app/src/main/res"
     densities = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
-    for variant in ("dark", "light"):
-        name = f"ic_launcher_{variant}"
+    for variant in variants:
+        name = ALTERNATES[variant][1]
         for density, scale in densities.items():
             folder = os.path.join(res, f"mipmap-{density}")
             legacy = round(48 * scale)
@@ -302,7 +314,7 @@ def android_alternates():
                 os.path.join(folder, f"{name}_foreground.png"), optimize=True
             )
         anydpi = os.path.join(res, "mipmap-anydpi-v26")
-        colour = "#1F2328" if variant == "dark" else "#FFFFFF"
+        colour = "#%02X%02X%02X" % VARIANTS[variant]["background"]
         xml = f"""<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/{name}_background" />
@@ -360,10 +372,10 @@ def windows():
     )
 
 
-def flutter_previews():
+def flutter_previews(variants=VARIANTS):
     """Small previews for the App icon picker in Settings."""
     os.makedirs("assets/app_icons", exist_ok=True)
-    for variant in VARIANTS:
+    for variant in variants:
         rounded(draw_mark(192, 0.56, variant=variant), 0.22).save(
             f"assets/app_icons/{variant}.png", optimize=True
         )

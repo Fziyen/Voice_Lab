@@ -8,13 +8,14 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * The app runs in MainActivity (default icon) or one of its two subclasses,
+ * The app runs in MainActivity (default icon) or one of its three subclasses,
  * which exist only to give the launcher a different icon. Switching icons
  * enables the chosen launcher activity and disables the others.
  */
 open class MainActivity : FlutterActivity() {
     private val icons = linkedMapOf(
         "default" to "app.voicelab.trainer.MainActivity",
+        "flag_light" to "app.voicelab.trainer.FlagLightIconActivity",
         "dark" to "app.voicelab.trainer.DarkIconActivity",
         "light" to "app.voicelab.trainer.LightIconActivity",
     )
@@ -80,6 +81,8 @@ open class MainActivity : FlutterActivity() {
         }
     }
 }
+
+class FlagLightIconActivity : MainActivity()
 
 class DarkIconActivity : MainActivity()
 
