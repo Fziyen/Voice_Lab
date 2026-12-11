@@ -287,39 +287,46 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 48,
-                    child: step.index > firstStep.index
-                        ? IconButton(
-                            tooltip: 'Previous page',
-                            onPressed: saving
-                                ? null
-                                : () => go(_Step.values[step.index - 1]),
-                            icon: const Icon(Icons.arrow_back_rounded),
-                          )
-                        : null,
-                  ),
-                  Expanded(child: _Progress(step: step.index, total: 8)),
-                  const SizedBox(width: 8),
-                  if (canSkip || (widget.reopened && agreed))
-                    Flexible(
-                      child: TextButton(
-                        onPressed: saving ? null : skip,
-                        child: Text(
-                          widget.reopened
-                              ? 'Close introduction'
-                              : 'Skip onboarding',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
+              // The progress bar takes whatever the button leaves, so on
+              // tablets it spans the row instead of stopping halfway.
+              child: LayoutBuilder(
+                builder: (context, c) => Row(
+                  children: [
+                    SizedBox(
+                      width: 48,
+                      child: step.index > firstStep.index
+                          ? IconButton(
+                              tooltip: 'Previous page',
+                              onPressed: saving
+                                  ? null
+                                  : () => go(_Step.values[step.index - 1]),
+                              icon: const Icon(Icons.arrow_back_rounded),
+                            )
+                          : null,
+                    ),
+                    Expanded(child: _Progress(step: step.index, total: 8)),
+                    const SizedBox(width: 8),
+                    if (canSkip || (widget.reopened && agreed))
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: (c.maxWidth - 56) / 2,
                         ),
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 48),
-                ],
+                        child: TextButton(
+                          onPressed: saving ? null : skip,
+                          child: Text(
+                            widget.reopened
+                                ? 'Close introduction'
+                                : 'Skip onboarding',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox(width: 48),
+                  ],
+                ),
               ),
             ),
             Expanded(
