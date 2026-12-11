@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../app/analysis_widgets.dart';
@@ -322,7 +323,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(flex: 3, child: week),
+                        Expanded(
+                          flex: 3,
+                          child: _WeekCard(
+                            sessions: practiced,
+                            now: now,
+                            loading: loading,
+                            failed: failed,
+                            onRetry: refresh,
+                            onHistory: widget.onHistory,
+                            fill: true,
+                          ),
+                        ),
                         const SizedBox(width: LabSpace.lg),
                         Expanded(flex: 2, child: last),
                       ],
@@ -571,7 +583,8 @@ class _ListenBackCard extends StatelessWidget {
   }
 }
 
-/// Practice minutes for the last seven days, counting every recording.
+/// Practice minutes this week, Monday to Sunday like the streak calendar,
+/// counting every recording.
 class _WeekCard extends StatelessWidget {
   const _WeekCard({
     required this.sessions,
@@ -580,6 +593,7 @@ class _WeekCard extends StatelessWidget {
     required this.failed,
     required this.onRetry,
     this.onHistory,
+    this.fill = false,
   });
   final List<PracticeRecord> sessions;
   final DateTime now;
@@ -587,28 +601,126 @@ class _WeekCard extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback? onHistory;
 
+  /// Next to the last-session card on wide windows the card is as tall as
+  /// that one, and the bars grow into the extra height.
+  final bool fill;
+
+  static const _letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const _names = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context), colors = theme.colorScheme;
-    final today = DateTime(now.year, now.month, now.day);
+    final todayIndex = now.weekday - 1;
+    // Calendar days, not 24-hour steps, so a clock change can't shift them.
     final days = [
-      for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i)),
+      for (var i = 0; i < 7; i++)
+        DateTime(now.year, now.month, now.day - todayIndex + i),
     ];
     final minutes = List<double>.filled(7, 0);
-    final practiced = <DateTime>{};
     for (final e in sessions) {
       final c = e.created.toLocal();
-      final day = DateTime(c.year, c.month, c.day);
-      practiced.add(day);
-      final index = days.indexOf(day);
-      if (index >= 0) minutes[index] += e.durationUs / 6e7;
+      final index = days.indexOf(DateTime(c.year, c.month, c.day));
+      if (index >= 0 && index <= todayIndex) {
+        minutes[index] += e.durationUs / 6e7;
+      }
     }
     final total = minutes.fold<double>(0, (a, b) => a + b);
-    final peak = math.max(1.0, minutes.reduce(math.max));
-    const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     final summary = loading || failed || sessions.isEmpty
         ? null
+        : total == 0
+        ? 'Nothing yet this week'
+        : total < .5
+        ? 'Under a minute practised'
         : '${total.round()} min practised';
+    final valueStyle = theme.textTheme.labelSmall!.copyWith(
+      color: colors.onSurfaceVariant,
+      fontWeight: FontWeight.w600,
+    );
+    final scaler = MediaQuery.textScalerOf(context);
+    // Room for the minute counts above the bars, at any text size.
+    final valueHeight = (TextPainter(
+      text: TextSpan(text: '0', style: valueStyle),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout()).height;
+    final chart = CustomPaint(
+      painter: _WeekBarsPainter(
+        minutes: minutes,
+        todayIndex: todayIndex,
+        bar: colors.primary.withValues(alpha: .55),
+        today: colors.primary,
+        baseline: colors.outlineVariant,
+        valueStyle: valueStyle,
+        todayValueStyle: valueStyle.copyWith(
+          color: colors.onSurface,
+          fontWeight: FontWeight.w700,
+        ),
+        textScaler: scaler,
+        textDirection: Directionality.of(context),
+      ),
+    );
+    final chartHeight = valueHeight + 4 + 52;
+    final bars = Semantics(
+      container: true,
+      label: 'Practice minutes this week',
+      value: [
+        for (var i = 0; i <= todayIndex; i++)
+          '${_names[i]} ${minutes[i].round()} minutes',
+      ].join(', '),
+      // Bars and day letters are separate rows, so large text
+      // grows the card instead of overflowing the bars.
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.only(right: LabSpace.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (fill)
+                Expanded(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: chartHeight),
+                    child: chart,
+                  ),
+                )
+              else
+                SizedBox(height: chartHeight, child: chart),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    Expanded(
+                      child: Text(
+                        _letters[i],
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelSmall!.copyWith(
+                          // Days still to come are faint.
+                          color: i == todayIndex
+                              ? colors.onSurface
+                              : i > todayIndex
+                              ? colors.onSurfaceVariant.withValues(alpha: .45)
+                              : colors.onSurfaceVariant,
+                          fontWeight: i == todayIndex
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 14),
@@ -662,81 +774,98 @@ class _WeekCard extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: LabSpace.md),
-              Semantics(
-                label: 'Practice minutes for the last seven days',
-                value: [
-                  for (var i = 0; i < 7; i++)
-                    '${letters[days[i].weekday - 1]} ${minutes[i].round()} minutes',
-                ].join(', '),
-                // Bars and day letters are separate rows, so large text grows
-                // the card instead of overflowing the bars.
-                child: ExcludeSemantics(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: LabSpace.sm),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(
-                          height: 40,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              for (var i = 0; i < 7; i++)
-                                Expanded(
-                                  child: Center(
-                                    child: Container(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 40,
-                                      ),
-                                      margin: const EdgeInsets.symmetric(
-                                        horizontal: 5,
-                                      ),
-                                      height: minutes[i] == 0
-                                          ? 4
-                                          : 6 + 34 * minutes[i] / peak,
-                                      decoration: BoxDecoration(
-                                        color: minutes[i] == 0
-                                            ? colors.surfaceContainerHighest
-                                            : colors.primary.withValues(
-                                                alpha: i == 6 ? 1 : .55,
-                                              ),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            for (var i = 0; i < 7; i++)
-                              Expanded(
-                                child: Text(
-                                  letters[days[i].weekday - 1],
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.labelSmall!.copyWith(
-                                    color: i == 6
-                                        ? colors.onSurface
-                                        : colors.onSurfaceVariant,
-                                    fontWeight: i == 6
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              if (fill) Expanded(child: bars) else bars,
             ],
           ],
         ),
       ),
     );
   }
+}
+
+/// The week's bars, standing on one baseline, with each day's minutes
+/// above its bar. Days with no practice and days still to come stay empty.
+class _WeekBarsPainter extends CustomPainter {
+  _WeekBarsPainter({
+    required this.minutes,
+    required this.todayIndex,
+    required this.bar,
+    required this.today,
+    required this.baseline,
+    required this.valueStyle,
+    required this.todayValueStyle,
+    required this.textScaler,
+    required this.textDirection,
+  });
+  final List<double> minutes;
+  final int todayIndex;
+  final Color bar, today, baseline;
+  final TextStyle valueStyle, todayValueStyle;
+  final TextScaler textScaler;
+  final TextDirection textDirection;
+
+  TextPainter _value(int i) => TextPainter(
+    text: TextSpan(
+      text: minutes[i] < .5 ? '<1' : '${minutes[i].round()}',
+      style: i == todayIndex ? todayValueStyle : valueStyle,
+    ),
+    textDirection: textDirection,
+    textScaler: textScaler,
+  )..layout();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final column = size.width / 7;
+    final width = math.min(22.0, column * .55);
+    final bottom = size.height - 1;
+    final values = {
+      for (var i = 0; i < 7; i++)
+        if (i <= todayIndex && minutes[i] > 0) i: _value(i),
+    };
+    final reserve = values.isEmpty
+        ? 0.0
+        : values.values.map((t) => t.height).reduce(math.max) + 4;
+    final tallest = math.max(4.0, bottom - reserve);
+    final peak = minutes.reduce(math.max);
+    canvas.drawLine(
+      Offset(0, size.height - .5),
+      Offset(size.width, size.height - .5),
+      Paint()
+        ..color = baseline
+        ..strokeWidth = 1,
+    );
+    values.forEach((i, text) {
+      final centre = column * (i + .5);
+      final height = math.max(4.0, tallest * minutes[i] / peak);
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTRB(
+            centre - width / 2,
+            bottom - height,
+            centre + width / 2,
+            bottom,
+          ),
+          topLeft: Radius.circular(math.min(6, width / 2)),
+          topRight: Radius.circular(math.min(6, width / 2)),
+        ),
+        Paint()..color = i == todayIndex ? today : bar,
+      );
+      text.paint(
+        canvas,
+        Offset(centre - text.width / 2, bottom - height - 4 - text.height),
+      );
+    });
+  }
+
+  @override
+  bool shouldRepaint(_WeekBarsPainter old) =>
+      !listEquals(old.minutes, minutes) ||
+      old.todayIndex != todayIndex ||
+      old.bar != bar ||
+      old.today != today ||
+      old.baseline != baseline ||
+      old.valueStyle != valueStyle ||
+      old.todayValueStyle != todayValueStyle ||
+      old.textScaler != textScaler ||
+      old.textDirection != textDirection;
 }
