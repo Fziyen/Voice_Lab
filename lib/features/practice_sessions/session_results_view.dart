@@ -43,6 +43,10 @@ class SessionResultsView extends StatefulWidget {
 }
 
 /// Label of the save action: a new recording is saved, a reopened one edited.
+/// How far rewind and forward jump in recording review, from the bar or
+/// the keyboard.
+const skipUs = 5000000;
+
 String saveLabel(PracticeSessionController c) =>
     c.saved ? 'Edit & Save' : 'Save Session';
 
@@ -140,10 +144,10 @@ class SessionResultsViewState extends State<SessionResultsView> {
         if (!r.busy) r.playing ? r.pause() : r.play();
       },
       backward: () {
-        if (!r.busy) r.seek(r.positionUs - 15000000);
+        if (!r.busy) r.seek(r.positionUs - skipUs);
       },
       forward: () {
-        if (!r.busy) r.seek(r.positionUs + 15000000);
+        if (!r.busy) r.seek(r.positionUs + skipUs);
       },
       child: child,
     );
@@ -684,14 +688,12 @@ class _PlaybackBar extends StatelessWidget {
         ),
       );
       IconButton skip(bool forward) => IconButton.outlined(
-        tooltip: forward ? 'Forward 15 seconds' : 'Rewind 15 seconds',
+        tooltip: forward ? 'Forward 5 seconds' : 'Rewind 5 seconds',
         visualDensity: VisualDensity.compact,
         onPressed: r.busy
             ? null
-            : () => r.seek(r.positionUs + (forward ? 15000000 : -15000000)),
-        icon: Icon(
-          forward ? Icons.fast_forward_rounded : Icons.fast_rewind_rounded,
-        ),
+            : () => r.seek(r.positionUs + (forward ? skipUs : -skipUs)),
+        icon: Icon(forward ? Icons.forward_5_rounded : Icons.replay_5_rounded),
       );
       final playLabel = r.playing ? 'Pause' : 'Play';
       final playIcon = Icon(

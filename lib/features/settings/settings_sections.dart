@@ -419,7 +419,7 @@ class VoiceSettingsScreen extends StatelessWidget {
 String? _keyboardShortcuts() => switch (defaultTargetPlatform) {
   TargetPlatform.android || TargetPlatform.iOS => null,
   TargetPlatform.macOS =>
-    'Keyboard: Tab / Shift-Tab move between controls. In recording review, Option-P plays or pauses and Option-Left/Right Arrow seeks 15 seconds.',
+    'Keyboard: Tab / Shift-Tab move between controls. In recording review, Option-P plays or pauses and Option-Left/Right Arrow seeks 5 seconds.',
   _ =>
-    'Keyboard: Tab / Shift+Tab move between controls. In recording review, Alt+P plays or pauses and Alt+Left/Right seeks 15 seconds.',
+    'Keyboard: Tab / Shift+Tab move between controls. In recording review, Alt+P plays or pauses and Alt+Left/Right seeks 5 seconds.',
 };
