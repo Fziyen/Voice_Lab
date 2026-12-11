@@ -50,8 +50,8 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Split screen**: any two of Reading, Pitch, Resonance and Spectrogram, stacked on a phone held upright and side by side on a wider screen. Drag the handle between them to resize, or tap it for **Flip** (swap the two sides) and **Even** (half each). When the passage is one of the two, it starts at the bottom on an upright phone and on the left side by side.
 - **Landscape on phones**: the rotate button in the top bar turns the session sideways and back. When the session ends, the phone turns upright again so the results have room.
 - **Results right away**: average, median, lowest and highest pitch, plus **how much of the time you were too low, in your range or too high**, your resonance reading, and your **intonation**: pitch range, movement, and how many phrases ended rising, level or falling. When feminizing, *too high* means above the feminine band (280 Hz), and the time between your range and that gets its own *Above range* tile; when masculinizing, *too low* means below the masculine band (85 Hz), with a *Below range* tile.
-- **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows.
-- **Every graph goes full screen**, while recording or listening back: tap the expand icon on pitch, resonance or the spectrogram. Recording and playback carry on.
+- **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows. A compact bar at the bottom holds the time, rewind, Play and forward, and its top edge is the seek line.
+- **Every graph goes full screen**, while recording or listening back: tap the expand icon on pitch, resonance or the spectrogram. Recording and playback carry on, and when listening back the playback bar comes along.
 - **Save or discard.** Keep the sessions you want, or discard a recording and its audio.
 - **Analyse a recording you already have** (History → Import recording, or Share → Voice Lab from Voice Memos, Files or any other app on iPhone and Android): a voice memo or any other recording in M4A (AAC, or Apple Lossless on Apple devices), AAC, MP3 or WAV. A file shared during a recording waits until you finish. It opens like a finished recording, with every graph, playback, Save and export, and an M4A keeps the date it was recorded. Phone-quality or heavily compressed files (8 kHz, or under 24 kbps) get a note that resonance may read a little darker; pitch isn't affected. WAV can be 8/16/24/32-bit PCM or 32/64-bit float, mono to 8 channels, 8–192 kHz. Windows imports WAV only for now. Imports are stored encrypted like recordings and don't count toward your streak or progress chart.
 - Optional session goal (5–30 min).
@@ -265,7 +265,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 
 Voice Lab is under active development.
 
-- ✅ 598 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
+- ✅ 601 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Windows is ready: live analysis, recording and encrypted sessions work there as on the other platforms.
 - ✅ Formants and the resonance meter are validated against synthetic voices with exactly known formants (median error F1 3%, F2 and F3 under 1%) and on 1,668 human recordings of men, women and children; pitch is within 5% for 97% of readings ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.042 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.

@@ -237,19 +237,53 @@ class ExpandGraphButton extends StatelessWidget {
   );
 }
 
+/// Controls that follow the graphs below it into full screen, such as the
+/// playback bar while reviewing a recording.
+class FullScreenControls extends InheritedWidget {
+  const FullScreenControls({
+    super.key,
+    required this.bar,
+    this.keys,
+    required super.child,
+  });
+
+  /// Shown along the bottom of a full-screen graph.
+  final Widget bar;
+
+  /// Wraps the full-screen page, for its keyboard shortcuts.
+  final Widget Function(Widget child)? keys;
+
+  static FullScreenControls? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<FullScreenControls>();
+
+  @override
+  bool updateShouldNotify(FullScreenControls old) => false;
+}
+
 /// Shows one graph full screen. It's a view on the same source, so recording
-/// or playback carries on underneath.
+/// or playback carries on underneath, and any [FullScreenControls] above
+/// [context] come along.
 Future<void> openFullScreenGraph(
   BuildContext context, {
   required String title,
   required Widget Function(double height) chart,
   Widget? readout,
-}) => Navigator.of(context).push<void>(
-  MaterialPageRoute(
-    builder: (_) =>
-        FullScreenGraphPage(title: title, chart: chart, readout: readout),
-  ),
-);
+}) {
+  final controls = FullScreenControls.maybeOf(context);
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) {
+        final page = FullScreenGraphPage(
+          title: title,
+          chart: chart,
+          readout: readout,
+          bar: controls?.bar,
+        );
+        return controls?.keys?.call(page) ?? page;
+      },
+    ),
+  );
+}
 
 Future<void> openFullScreenPitch(
   BuildContext context,
@@ -282,12 +316,17 @@ class FullScreenGraphPage extends StatelessWidget {
     required this.title,
     required this.chart,
     this.readout,
+    this.bar,
   });
   final String title;
   final Widget Function(double height) chart;
   final Widget? readout;
+
+  /// Controls along the bottom, such as the playback bar.
+  final Widget? bar;
   @override
   Widget build(BuildContext context) => Scaffold(
+    bottomNavigationBar: bar,
     body: SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -310,7 +349,16 @@ class FullScreenGraphPage extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                ?readout,
+                // Large text on a narrow phone shrinks the readout rather
+                // than pushing it off the edge.
+                if (readout != null)
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: readout,
+                    ),
+                  ),
               ],
             ),
           ),

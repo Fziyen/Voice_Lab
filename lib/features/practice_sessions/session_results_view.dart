@@ -135,7 +135,7 @@ class SessionResultsViewState extends State<SessionResultsView> {
   @override
   Widget build(BuildContext context) {
     final c = widget.controller, s = c.session!, r = widget.replay;
-    return ReviewKeyboardControls(
+    Widget keys(Widget child) => ReviewKeyboardControls(
       toggle: () {
         if (!r.busy) r.playing ? r.pause() : r.play();
       },
@@ -145,7 +145,13 @@ class SessionResultsViewState extends State<SessionResultsView> {
       forward: () {
         if (!r.busy) r.seek(r.positionUs + 15000000);
       },
-      child: Column(
+      child: child,
+    );
+    final bar = AdaptiveControlDock(
+      child: _PlaybackBar(replay: r, durationUs: s.durationUs),
+    );
+    return keys(
+      Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
@@ -460,15 +466,21 @@ class SessionResultsViewState extends State<SessionResultsView> {
                           ],
                         ),
                       ),
-                      SessionGraphs(
-                        source: r,
-                        categories: s.categories,
-                        mask: graphMask(
-                          mode,
-                          widget.practicePreferences.replayMask,
+                      // Expanding a graph keeps the playback bar and the
+                      // keyboard shortcuts.
+                      FullScreenControls(
+                        bar: bar,
+                        keys: keys,
+                        child: SessionGraphs(
+                          source: r,
+                          categories: s.categories,
+                          mask: graphMask(
+                            mode,
+                            widget.practicePreferences.replayMask,
+                          ),
+                          preferences: widget.preferences,
+                          onResonanceChoice: widget.onResonanceChoice,
                         ),
-                        preferences: widget.preferences,
-                        onResonanceChoice: widget.onResonanceChoice,
                       ),
                       const SizedBox(height: 20),
                       LabCard(
@@ -553,11 +565,7 @@ class SessionResultsViewState extends State<SessionResultsView> {
               ),
             ),
           ),
-          ListenableBuilder(
-            listenable: r,
-            builder: (context, _) =>
-                _PlaybackDock(replay: r, durationUs: s.durationUs),
-          ),
+          bar,
         ],
       ),
     );
@@ -606,8 +614,12 @@ class _WavePainter extends CustomPainter {
       old.replay != replay || old.colors != colors;
 }
 
-class _PlaybackDock extends StatelessWidget {
-  const _PlaybackDock({required this.replay, required this.durationUs});
+/// Playback transport, compact like the recording bar. The seek slider is
+/// the bar's top edge, the border between it and the page, and one row
+/// below holds the time, rewind, Play and forward. The same bar follows a
+/// graph into full screen.
+class _PlaybackBar extends StatelessWidget {
+  const _PlaybackBar({required this.replay, required this.durationUs});
   final SessionReplayController replay;
   final int durationUs;
 
@@ -654,111 +666,240 @@ class _PlaybackDock extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
-    final r = replay;
-    final colors = Theme.of(context).colorScheme;
-    return AdaptiveControlDock(
-      child: Material(
-        color: colors.surface,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: colors.outlineVariant)),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: replay,
+    builder: (context, _) {
+      final r = replay;
+      final theme = Theme.of(context), colors = theme.colorScheme;
+      final timeText =
+          '${sessionTime(r.positionUs)} / ${sessionTime(durationUs)}';
+      final timeStyle = theme.textTheme.titleMedium!.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+      final time = Semantics(
+        label: 'Playback position',
+        value: '${sessionTime(r.positionUs)} of ${sessionTime(durationUs)}',
+        child: ExcludeSemantics(
+          child: Text(timeText, maxLines: 1, style: timeStyle),
+        ),
+      );
+      IconButton skip(bool forward) => IconButton.outlined(
+        tooltip: forward ? 'Forward 15 seconds' : 'Rewind 15 seconds',
+        visualDensity: VisualDensity.compact,
+        onPressed: r.busy
+            ? null
+            : () => r.seek(r.positionUs + (forward ? 15000000 : -15000000)),
+        icon: Icon(
+          forward ? Icons.fast_forward_rounded : Icons.fast_rewind_rounded,
+        ),
+      );
+      final playLabel = r.playing ? 'Pause' : 'Play';
+      final playIcon = Icon(
+        r.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+      );
+      final dense = FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+      );
+      final onPlay = r.busy ? null : (r.playing ? r.pause : r.play);
+      // Labelled when there's room; otherwise the icon, named in its
+      // tooltip and to screen readers.
+      Widget play(bool labelled) => labelled
+          ? FilledButton.icon(
+              style: dense,
+              onPressed: onPlay,
+              icon: playIcon,
+              label: Text(playLabel, maxLines: 1, softWrap: false),
+            )
+          : Tooltip(
+              message: playLabel,
+              child: FilledButton(
+                style: dense,
+                onPressed: onPlay,
+                child: Semantics(label: playLabel, child: playIcon),
+              ),
+            );
+      final menu = PopupMenuButton<String>(
+        tooltip: 'Playback options',
+        style: IconButton.styleFrom(visualDensity: VisualDensity.compact),
+        icon: const Icon(Icons.more_horiz_rounded),
+        onSelected: (value) {
+          if (value == 'stop') {
+            r.stop();
+          } else {
+            volume(context);
+          }
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: 'stop',
+            enabled: !r.busy,
+            child: const Text('Stop playback'),
           ),
-          child: SafeArea(
-            top: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${sessionTime(r.positionUs)} / ${sessionTime(durationUs)}',
-                              style: Theme.of(context).textTheme.labelLarge,
-                            ),
-                          ),
-                          PopupMenuButton<String>(
-                            tooltip: 'Playback options',
-                            icon: const Icon(Icons.more_horiz_rounded),
-                            onSelected: (value) {
-                              if (value == 'stop') {
-                                r.stop();
-                              } else {
-                                volume(context);
-                              }
-                            },
-                            itemBuilder: (context) => [
-                              PopupMenuItem(
-                                value: 'stop',
-                                enabled: !r.busy,
-                                child: const Text('Stop playback'),
+          const PopupMenuItem(value: 'volume', child: Text('Playback volume')),
+        ],
+      );
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SeekEdge(replay: r, durationUs: durationUs, below: colors.surface),
+          Material(
+            color: colors.surface,
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        double width(String text, TextStyle style) {
+                          final painter = TextPainter(
+                            text: TextSpan(text: text, style: style),
+                            textDirection: Directionality.of(context),
+                            textScaler: MediaQuery.textScalerOf(context),
+                            maxLines: 1,
+                          )..layout();
+                          final w = painter.width;
+                          painter.dispose();
+                          return w;
+                        }
+
+                        // The widest time this session can show, so the
+                        // buttons don't shift as it counts.
+                        final timeWidth = width(
+                          '${sessionTime(durationUs)} / ${sessionTime(durationUs)}',
+                          timeStyle,
+                        );
+                        // Two compact skip buttons, the menu and the gaps.
+                        const controls = 40 + 6 + 6 + 40 + 4 + 40.0;
+                        // Icon, gap and padding around a button label.
+                        final labelled =
+                            width('Pause', theme.textTheme.labelLarge!) +
+                            14 +
+                            18 +
+                            8 +
+                            14;
+                        final fixed = timeWidth + 8 + controls;
+                        if (fixed + 56 <= box.maxWidth) {
+                          return Row(
+                            children: [
+                              SizedBox(width: timeWidth, child: time),
+                              const SizedBox(width: 8),
+                              skip(false),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: play(fixed + labelled <= box.maxWidth),
                               ),
-                              const PopupMenuItem(
-                                value: 'volume',
-                                child: Text('Playback volume'),
-                              ),
+                              const SizedBox(width: 6),
+                              skip(true),
+                              const SizedBox(width: 4),
+                              menu,
                             ],
-                          ),
-                        ],
-                      ),
-                      Slider(
-                        value: r.positionUs.toDouble().clamp(
-                          0,
-                          durationUs.toDouble(),
-                        ),
-                        max: durationUs.toDouble().clamp(1, double.infinity),
-                        label: sessionTime(r.positionUs),
-                        semanticFormatterCallback: (v) =>
-                            'Seek ${sessionTime(v.round())}',
-                        onChanged: (v) => r.seek(v.round()),
-                      ),
-                      Row(
-                        children: [
-                          IconButton(
-                            tooltip: 'Rewind 15 seconds',
-                            onPressed: r.busy
-                                ? null
-                                : () => r.seek(r.positionUs - 15000000),
-                            icon: const Icon(Icons.fast_rewind_rounded),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed: r.busy
-                                  ? null
-                                  : r.playing
-                                  ? r.pause
-                                  : r.play,
-                              icon: Icon(
-                                r.playing
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                              ),
-                              label: Text(r.playing ? 'Pause' : 'Play'),
+                          );
+                        }
+                        // Very large text on a narrow phone: two lines.
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: time),
+                                menu,
+                              ],
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton(
-                            tooltip: 'Forward 15 seconds',
-                            onPressed: r.busy
-                                ? null
-                                : () => r.seek(r.positionUs + 15000000),
-                            icon: const Icon(Icons.fast_forward_rounded),
-                          ),
-                        ],
-                      ),
-                    ],
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                skip(false),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: play(
+                                    40 + 6 + 6 + 40 + labelled <= box.maxWidth,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                skip(true),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
+        ],
+      );
+    },
+  );
+}
+
+/// The seek slider drawn as the top edge of the playback bar: a thin line
+/// across the full width with a small handle. The strip above the line is
+/// the page's own background, so the line reads as the border.
+class _SeekEdge extends StatelessWidget {
+  const _SeekEdge({
+    required this.replay,
+    required this.durationUs,
+    required this.below,
+  });
+  final SessionReplayController replay;
+  final int durationUs;
+
+  /// The bar's colour, under the line.
+  final Color below;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 24,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 12,
+            bottom: 0,
+            child: ColoredBox(color: below),
+          ),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 3,
+              padding: EdgeInsets.zero,
+              trackShape: const RectangularSliderTrackShape(),
+              thumbShape: const RoundSliderThumbShape(
+                enabledThumbRadius: 7,
+                disabledThumbRadius: 7,
+                elevation: 0,
+                pressedElevation: 0,
+              ),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+              activeTrackColor: colors.primary,
+              inactiveTrackColor: colors.outlineVariant,
+              thumbColor: colors.primary,
+              overlayColor: colors.primary.withValues(alpha: .12),
+              showValueIndicator: ShowValueIndicator.onDrag,
+            ),
+            child: Slider(
+              value: replay.positionUs.toDouble().clamp(
+                0,
+                durationUs.toDouble(),
+              ),
+              max: durationUs.toDouble().clamp(1, double.infinity),
+              label: sessionTime(replay.positionUs),
+              semanticFormatterCallback: (v) =>
+                  'Seek ${sessionTime(v.round())}',
+              onChanged: (v) => replay.seek(v.round()),
+            ),
+          ),
+        ],
       ),
     );
   }
