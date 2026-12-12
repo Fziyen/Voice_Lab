@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Samples a readout at most twice a second without pacing its source. Values
 /// are snapshots, never averaged; a missing value may be held for 1.5 s.

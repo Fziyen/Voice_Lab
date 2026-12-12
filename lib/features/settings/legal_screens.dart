@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+
 import '../../app/design_tokens.dart';
 
 const appLegalese = '© 2026 Lena Fziyen · MIT License with Commons Clause';

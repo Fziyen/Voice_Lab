@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../features/live_analysis/analysis_view_source.dart';
 import 'analysis_widgets.dart';
 

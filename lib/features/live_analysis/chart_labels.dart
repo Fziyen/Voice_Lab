@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Laid-out label text, reused across frames: graphs repaint every frame but
 /// their labels rarely change.

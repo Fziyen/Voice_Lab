@@ -128,6 +128,9 @@ class RecordAudioCaptureService implements InputSelectableCapture {
       sampleRate: rate,
       numChannels: channels,
       audioInterruption: AudioInterruptionMode.none,
+      // Keep listening when the microphone in use goes away (headphones
+      // unplugged): switch to the next one, as with interruptions.
+      audioRouteChange: AudioRouteChangeMode.follow,
       device: device,
       androidConfig: const AndroidRecordConfig(
         audioSource: AndroidAudioSource.unprocessed,
@@ -163,7 +166,7 @@ class RecordAudioCaptureService implements InputSelectableCapture {
         format.$2,
         '${format.$1 == 44100 ? '44.1' : format.$1 ~/ 1000} kHz ${format.$2 == 1 ? 'mono' : 'stereo'} PCM output • platform format conversion',
         diagnostics: CaptureDiagnostics(
-          adapter: 'record 6.2.1 PCM16 stream',
+          adapter: 'record 7.2 PCM16 stream',
           requestedInput: input,
           connectedInputs: listed == null
               ? null

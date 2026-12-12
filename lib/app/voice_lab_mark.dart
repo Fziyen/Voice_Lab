@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'design_tokens.dart';
 
 /// The Voice Lab logo: seven bars in trans-flag colours on the ink tile.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/models/voice_preferences.dart';
 
 /// Visual practice conventions, not a classifier of someone's voice or gender.
@@ -24,8 +24,8 @@ enum PitchBand {
 
   /// The band's shading on a pitch graph; [strong] for expanded graphs. Dark
   /// backgrounds need more so pink, purple and blue stay tellable apart.
-  Color fill(ColorScheme colors, {bool strong = false}) => tone(colors)
-      .withValues(
+  Color fill(ColorScheme colors, {bool strong = false}) =>
+      tone(colors).withValues(
         alpha: colors.brightness == Brightness.dark
             ? (strong ? .3 : .2)
             : (strong ? .25 : .13),

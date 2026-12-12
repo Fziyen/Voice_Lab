@@ -20,11 +20,7 @@ void main(List<String> args) async {
             : 'src/decode_stub.c',
       ],
       std: 'c11',
-      // The builder adds `frameworks` only for Objective-C sources.
-      frameworks: const [],
-      flags: apple
-          ? const ['-framework', 'AudioToolbox', '-framework', 'CoreFoundation']
-          : const [],
+      frameworks: apple ? const ['AudioToolbox', 'CoreFoundation'] : const [],
       libraries: os == OS.android ? const ['mediandk', 'm'] : const [],
     ).run(
       input: input,

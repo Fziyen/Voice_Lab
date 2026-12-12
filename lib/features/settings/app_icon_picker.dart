@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../app/design_tokens.dart';
 import '../../app/lab_select.dart';
 import '../../core/platform/app_icon_service.dart';

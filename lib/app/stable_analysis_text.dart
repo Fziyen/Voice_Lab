@@ -1,7 +1,8 @@
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reserves the largest layout among known readout texts, so a changing
 /// readout never resizes its surroundings. Only the current text is shown and

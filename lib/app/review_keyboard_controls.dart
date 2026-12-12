@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Modified shortcuts deliberately avoid global Space/arrow interception.
 /// EditableText focus keeps all keys for the editor.

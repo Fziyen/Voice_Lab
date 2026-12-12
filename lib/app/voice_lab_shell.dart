@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/audio/record_audio_capture_service.dart';
 import '../core/models/voice_preferences.dart';

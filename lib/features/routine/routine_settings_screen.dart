@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/design_tokens.dart';
 import 'daily_routine.dart';
@@ -231,7 +231,7 @@ class _RoutineSettingsScreenState extends State<RoutineSettingsScreen>
                           transitionBuilder: (child, animation) =>
                               SizeTransition(
                                 sizeFactor: animation,
-                                axisAlignment: -1,
+                                alignment: AlignmentDirectional.topStart,
                                 child: FadeTransition(
                                   opacity: animation,
                                   child: child,

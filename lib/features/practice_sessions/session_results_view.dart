@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/adaptive_control_dock.dart';
 import '../../app/analysis_widgets.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/stable_analysis_text.dart' show StableBox;
 import 'live_analysis_controller.dart';

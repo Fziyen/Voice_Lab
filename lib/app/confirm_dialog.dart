@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'analysis_widgets.dart' show destructiveButtonStyle;
 
 /// Asks a yes/no question; true only when [confirm] is tapped.

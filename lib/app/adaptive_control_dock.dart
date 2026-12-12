@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Keeps controls reachable in short windows and at large text sizes; they
 /// scroll separately only when needed.

@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../live_analysis/pitch_bands.dart';
 import 'practice_session_controller.dart';
 import 'session_graphs.dart';

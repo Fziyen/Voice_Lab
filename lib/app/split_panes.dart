@@ -1,6 +1,6 @@
 import 'package:flutter/gestures.dart' show DragStartBehavior;
-import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:material_ui/material_ui.dart';
 
 /// Two panes sharing the space, like a phone's split screen: stacked in
 /// portrait windows, side by side in wide ones. Drag the handle between them
@@ -285,7 +285,9 @@ class _SplitPanesState extends State<SplitPanes>
                 color: scheme.surface,
                 elevation: 3,
                 shadowColor: scheme.shadow,
-                shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
+                shape: StadiumBorder(
+                  side: BorderSide(color: scheme.outlineVariant),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(3),
                   child: Row(

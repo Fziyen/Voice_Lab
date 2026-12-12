@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/models/analysis_frame.dart';
 import 'analysis_view_source.dart';
 import 'chart_labels.dart';
