@@ -343,6 +343,43 @@ little darker or less steadily, and pitch isn't affected. Android phones decode 
 their own AAC and MP3 decoders, which implement the same standards but weren't part
 of this measurement.
 
+## Very quiet microphones
+
+Measured on 2026-12-13 with engine 0.1.3, meter v3:
+[`validation/quiet-microphone-2026-12-13.json`](validation/quiet-microphone-2026-12-13.json).
+
+A few Android phones deliver their unprocessed microphone at about −70 to −60 dBFS
+while you speak, under the engine's −55 dBFS silence gate, so Live hears nothing until
+you shout. On those phones Live offers a boost. Once accepted, the system microphone's
+samples are multiplied by a fixed gain before they are analysed or recorded. No other
+microphone, phone or platform is touched.
+
+**Why a boost leaves readings alone.** Only three thresholds depend on absolute level:
+the −55 dBFS silence gate, the matching energy check, and the baseline recording's
+−45 dBFS minimum. Pitch, formants, the harmonic checks and the "too noisy" check
+compare the voice with itself. The app's local tests confirm that the engine gives the
+same pitch and resonance for a voice at −12 and −30 dB. They also confirm that the
+boost, which works on 16-bit samples and saturates at full scale, gives the same
+readings as raising the samples exactly.
+
+**What a quiet microphone itself costs.** The phone still hands over 16-bit audio, so
+at −65 dBFS the voice uses only its lowest levels, and the rounding adds noise. To
+measure that, each corpus speaker's 12 words were joined into one take and scaled so
+its loudest 200 ms sat at −65 or −72 dBFS. Each take was then rounded to 16 bits as a
+phone would deliver it, boosted as the app does (loud end to −40 dBFS, at most +30 dB)
+and compared with the same take at its original level.
+
+| Microphone level (loudest 200 ms) | Speaker separation (AUC, per speaker / live 3 s) | Reading vs normal level, 90% of speakers within | Words with a reading | Pitch within 5% |
+|---|---|---|---|---|
+| Normal | 0.998 / 0.994 | — | 84% | 97.5% |
+| −65 dBFS, boosted +25 dB | 0.997 / 0.994 | ±0.005 (bias +0.001) | 84% | 97.5% |
+| −72 dBFS, boosted +30 dB | 0.994 / 0.992 | ±0.009 (bias 0.000) | 82% | 97.5% |
+
+That is about what room echo changes. A perfectly clean synthetic voice is no fair test
+here: with no background noise its rounding error isn't random, and F3 read about 9%
+high at −65 dBFS. Real recordings carry room and microphone noise that randomises
+it. The boost hasn't been tried on an affected phone yet.
+
 ## Limits
 
 - **F1 at higher pitch remains the weakest measurement**; single frames can be off by

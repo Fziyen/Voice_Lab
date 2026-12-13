@@ -1,14 +1,20 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:record/record.dart';
+import '../storage/input_boost_store.dart';
 import 'audio_capture_service.dart';
 import 'audio_operation_trace.dart';
+import 'input_gain.dart';
 import 'screen_awake.dart';
 
 /// PCM16 output format of the record plugin (not the device's hardware
 /// format): Apple converts to it, and Android and Windows use it exactly or
 /// fail. Never infer a rate from byte counts or wall-clock time.
 class RecordAudioCaptureService implements InputSelectableCapture {
+  RecordAudioCaptureService({InputBoostStore? boost}) : _boostStore = boost;
+
+  /// Where a boost for a too-quiet microphone is kept; read on Android only.
+  final InputBoostStore? _boostStore;
   AudioRecorder _recorder = AudioRecorder();
   static const _formats = [(48000, 1), (44100, 1), (48000, 2), (44100, 2)];
   // The format that last opened on Windows, tried first so a resumed session
@@ -123,6 +129,19 @@ class RecordAudioCaptureService implements InputSelectableCapture {
     final device = input == null
         ? null
         : InputDevice(id: input.id, label: input.label);
+    // Some Android phones deliver the unprocessed source too quietly for the
+    // silence gate. A boost the user accepted applies to the system's
+    // microphone only, never to one chosen by name. Without one, the audio
+    // is passed on untouched.
+    var boostDb = 0.0;
+    if (Platform.isAndroid && input == null) {
+      try {
+        boostDb =
+            (await (_boostStore ?? LocalInputBoostStore()).load()).activeDb;
+      } catch (_) {
+        // An unreadable setting means no boost.
+      }
+    }
     RecordConfig config(int rate, int channels) => RecordConfig(
       encoder: AudioEncoder.pcm16bits,
       sampleRate: rate,
@@ -156,6 +175,7 @@ class RecordAudioCaptureService implements InputSelectableCapture {
       }
     }
     if (Platform.isWindows) _windowsFormat = format;
+    pcm = applyInputGain(pcm, boostDb, samplesPerSecond: format.$1 * format.$2);
     traceAudioOperation('record.stream.ready');
     _capturing = true;
     // Any microphone use keeps the screen on until Stop.
@@ -177,6 +197,7 @@ class RecordAudioCaptureService implements InputSelectableCapture {
           androidAudioSourceRequested: Platform.isAndroid
               ? 'unprocessed'
               : null,
+          inputBoostDb: boostDb > 0 ? boostDb : null,
         ),
       ),
       pcm,

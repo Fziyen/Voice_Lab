@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 
 import '../../core/audio/audio_capture_service.dart';
 import '../../core/audio/audio_operation_trace.dart';
 import '../../core/audio/pcm16_buffer.dart';
+import '../../core/audio/quiet_input_detector.dart';
 import '../../core/dsp/analysis_worker.dart';
 import '../../core/models/analysis_frame.dart';
+import '../../core/storage/input_boost_store.dart';
 import '../practice_sessions/practice_log.dart';
 import '../practice_sessions/session_models.dart' show PitchDistribution;
 import 'analysis_view_source.dart';
@@ -25,10 +28,64 @@ class LiveAnalysisController extends ChangeNotifier
     int Function()? clockUs,
     PracticeLog? practiceLog,
     DateTime Function()? now,
+    InputBoostStore? inputBoost,
   }) : _factory = processorFactory ?? AnalysisWorker.create,
        _clockUs = clockUs,
        _practiceLog = practiceLog,
-       _now = now;
+       _now = now,
+       _boostStore = inputBoost;
+
+  /// Set only where Live should watch for a microphone that hears speech
+  /// too quietly (Android's Live tab); null elsewhere, so nothing watches.
+  final InputBoostStore? _boostStore;
+  InputBoostStore? get inputBoostStore => _boostStore;
+
+  /// The store Live watches with: Android only, where some phones deliver
+  /// the unprocessed microphone too quietly.
+  static InputBoostStore? liveInputBoost() =>
+      Platform.isAndroid ? LocalInputBoostStore() : null;
+  QuietInputDetector? _quietDetector;
+
+  /// The boost to offer, in dB, once the microphone looked too quiet to
+  /// hear speech; null otherwise. Offered at most until answered.
+  double? quietBoostOffer;
+
+  /// The boost the capture applied, in dB; null when there is none.
+  double? get inputBoostDb => format?.diagnostics?.inputBoostDb;
+
+  /// Saves the offered boost and restarts the microphone so it applies now.
+  Future<void> acceptQuietBoost() async {
+    final offer = quietBoostOffer, store = _boostStore;
+    if (offer == null || store == null) return;
+    quietBoostOffer = null;
+    _notify();
+    await store.save(InputBoost(boostDb: offer, enabled: true));
+    if (active) {
+      await stop();
+      await start();
+    }
+  }
+
+  /// Remembers the answer: Live won't offer again; Settings keeps a switch.
+  Future<void> declineQuietBoost() async {
+    final offer = quietBoostOffer, store = _boostStore;
+    if (offer == null || store == null) return;
+    quietBoostOffer = null;
+    _notify();
+    await store.save(InputBoost(boostDb: offer, offerDeclined: true));
+  }
+
+  /// Watch only when no boost was ever offered.
+  Future<QuietInputDetector?> _watchQuietInput() async {
+    final store = _boostStore;
+    if (store == null) return null;
+    try {
+      final boost = await store.load();
+      return boost.offered ? null : QuietInputDetector();
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Where a day the microphone heard you speak is noted for the streak;
   /// defaults to the device's practice log.
@@ -152,6 +209,9 @@ class LiveAnalysisController extends ChangeNotifier
       if (epoch != _epoch || _disposed) return;
       // A full second of slack: a slow analysis pass on a busy phone catches
       // up instead of losing audio.
+      final watch = await _watchQuietInput();
+      if (epoch != _epoch || _disposed) return;
+      _quietDetector = watch;
       final ingress = Pcm16Buffer(session.format, maxMilliseconds: 1000);
       _buffer = ingress;
       droppedBatches = 0;
@@ -260,6 +320,11 @@ class LiveAnalysisController extends ChangeNotifier
           _breakNext = false;
           history.add(f);
           _heard(f);
+          final offer = _quietDetector?.add(f.rmsDb);
+          if (offer != null) {
+            quietBoostOffer = offer;
+            _quietDetector = null;
+          }
         }
         history.removeWhere((f) => frame.timestampUs - f.timestampUs > 8000000);
         if (history.length > maxHistory) {
@@ -353,6 +418,8 @@ class LiveAnalysisController extends ChangeNotifier
       failure ??= 'Worker cleanup failed: $e';
     }
     _processor = null;
+    _quietDetector = null;
+    quietBoostOffer = null;
     _buffer?.clear();
     _buffer = null;
     current = null;

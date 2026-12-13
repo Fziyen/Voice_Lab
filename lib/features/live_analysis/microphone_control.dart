@@ -21,9 +21,14 @@ class MicrophoneControl extends StatelessWidget {
           controller.state == CaptureState.starting ||
           controller.state == CaptureState.stopping;
       final level = controller.current?.rmsDb;
+      // A quiet microphone's boost stays visible while it applies.
+      final boost = controller.inputBoostDb;
+      (String, String) boosted((String, String) s) => boost == null
+          ? s
+          : ('${s.$1} • boosted', '${s.$2} • boosted ${boost.round()} dB');
       // One line: the short status shows; screen readers hear it in full.
       final (status, spoken) = switch (controller.state) {
-        CaptureState.active =>
+        CaptureState.active => boosted(
           controller.current == null
               ? ('Listening…', 'Listening • acquiring analysis')
               : controller.current!.silent
@@ -31,6 +36,7 @@ class MicrophoneControl extends StatelessWidget {
               : controller.current!.f0 == null
               ? ('No pitch', 'Listening • pitch unavailable')
               : ('Mic on', 'Microphone active'),
+        ),
         CaptureState.starting => ('Starting…', 'Awaiting permission'),
         CaptureState.stopping => ('Stopping…', 'Stopping microphone'),
         CaptureState.denied => ('Permission denied', 'Permission denied'),

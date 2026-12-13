@@ -25,6 +25,7 @@ import 'intonation_readout.dart';
 import 'live_analysis_controller.dart';
 import 'live_scroll_clock.dart';
 import 'microphone_control.dart';
+import 'quiet_mic_notice.dart';
 import 'resonance_meter.dart';
 import 'resonance_notice.dart';
 
@@ -55,7 +56,11 @@ class LiveAnalysisScreen extends StatefulWidget {
 class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     with WidgetsBindingObserver {
   late final LiveAnalysisController controller =
-      widget.controller ?? LiveAnalysisController(RecordAudioCaptureService());
+      widget.controller ??
+      LiveAnalysisController(
+        RecordAudioCaptureService(),
+        inputBoost: LiveAnalysisController.liveInputBoost(),
+      );
   final lower = TextEditingController(), upper = TextEditingController();
   RangeValues? goal;
   String? goalError;
@@ -216,14 +221,26 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
           children: [
             ListenableBuilder(
               listenable: controller,
-              builder: (context, _) =>
-                  controller.state == CaptureState.denied ||
-                      controller.state == CaptureState.error
-                  ? Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: ErrorState(message: controller.message),
-                    )
-                  : const SizedBox.shrink(),
+              builder: (context, _) {
+                final boost = controller.quietBoostOffer;
+                final failed =
+                    controller.state == CaptureState.denied ||
+                    controller.state == CaptureState.error;
+                if (!failed && boost == null) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: failed
+                      ? ErrorState(message: controller.message)
+                      : QuietMicNotice(
+                          boostDb: boost!,
+                          onChoice: (yes) => unawaited(
+                            yes
+                                ? controller.acceptQuietBoost()
+                                : controller.declineQuietBoost(),
+                          ),
+                        ),
+                );
+              },
             ),
             ...children,
           ],
@@ -733,6 +750,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 880),
         child: VoiceSettingsScreen(
+          inputBoost: controller.inputBoostStore,
           preferences: currentPreferences,
           lower: lower,
           upper: upper,

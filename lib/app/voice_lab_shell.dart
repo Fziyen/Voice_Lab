@@ -63,7 +63,11 @@ class VoiceLabShell extends StatefulWidget {
 class _VoiceLabShellState extends State<VoiceLabShell>
     with WidgetsBindingObserver {
   late final controller =
-      widget.controller ?? LiveAnalysisController(RecordAudioCaptureService());
+      widget.controller ??
+      LiveAnalysisController(
+        RecordAudioCaptureService(),
+        inputBoost: LiveAnalysisController.liveInputBoost(),
+      );
   late final IncomingFiles? incoming =
       widget.incoming ?? (IncomingFiles.supported ? IncomingFiles() : null);
   StreamSubscription<void>? _arrivals;

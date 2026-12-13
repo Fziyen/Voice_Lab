@@ -8,12 +8,14 @@ import '../../app/lab_select.dart';
 import '../../core/models/analysis_frame.dart' show dspEngineVersion;
 import '../../core/models/voice_preferences.dart';
 import '../../core/platform/app_icon_service.dart';
+import '../../core/storage/input_boost_store.dart';
 import '../practice_sessions/practice_settings_screen.dart';
 import '../reminders/reminders_screen.dart';
 import '../routine/daily_routine.dart';
 import '../routine/routine_settings_screen.dart';
 import 'app_icon_picker.dart';
 import 'legal_screens.dart';
+import 'microphone_boost_section.dart';
 
 /// Where the app's source code is published.
 final sourceCodeUrl = Uri.parse('https://github.com/Fziyen/Voice_Lab');
@@ -67,7 +69,11 @@ class VoiceSettingsScreen extends StatelessWidget {
     this.onResonanceMeterChanged,
     this.onResonanceTrendChanged,
     this.routineSettings,
+    this.inputBoost,
   });
+
+  /// Where a quiet microphone's boost is kept (Android); null hides it.
+  final InputBoostStore? inputBoost;
 
   /// For tests; defaults to the device's saved routine settings.
   final RoutineSettingsStore? routineSettings;
@@ -289,6 +295,7 @@ class VoiceSettingsScreen extends StatelessWidget {
             onChanged: onResonanceTrendChanged,
           ),
         ]),
+        if (inputBoost case final store?) MicrophoneBoostSection(store: store),
         gap,
         const SectionLabel('Appearance'),
         _card([

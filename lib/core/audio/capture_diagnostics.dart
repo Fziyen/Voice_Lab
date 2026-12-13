@@ -15,6 +15,7 @@ class CaptureDiagnostics {
     this.echoCancelRequested,
     this.noiseSuppressRequested,
     this.androidAudioSourceRequested,
+    this.inputBoostDb,
   });
   final String adapter;
   final CaptureInput? requestedInput;
@@ -24,6 +25,11 @@ class CaptureDiagnostics {
   final List<String>? connectedInputs;
   final bool? autoGainRequested, echoCancelRequested, noiseSuppressRequested;
   final String? androidAudioSourceRequested;
+
+  /// The boost given to a microphone that hears speech too quietly, in dB;
+  /// null when there is none. Saved only when set, so recordings without a
+  /// boost keep exactly the same details as before.
+  final double? inputBoostDb;
   String get inputDescription => requestedInput == null
       ? 'System default requested • actual route unverified'
       : '${requestedInput!.label} requested • actual route unverified';
@@ -41,5 +47,6 @@ class CaptureDiagnostics {
       'android_audio_source': androidAudioSourceRequested,
     },
     'os_processing_verified': false,
+    if (inputBoostDb != null) 'input_boost_db': inputBoostDb,
   };
 }

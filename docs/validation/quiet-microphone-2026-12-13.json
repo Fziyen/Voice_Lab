@@ -1,0 +1,63 @@
+{
+ "date": "2026-12-13",
+ "engine": "voice_dsp 0.1.3 / C ABI v1",
+ "meter": "v3",
+ "corpus": "Hillenbrand et al. 1995, 139 speakers, 1,668 words",
+ "method": "Each speaker's words joined into one take, scaled so its loudest 200 ms sits at the given level, rounded to 16-bit PCM as a phone delivers it, then boosted as the app does (loud end to -40 dBFS, at most +30 dB) with saturation, and analysed. Compared with the same take at its original level.",
+ "conditions": {
+  "clean": {
+   "loudest_200ms_dbfs": null,
+   "boost_db": null,
+   "speaker_medians": {
+    "boys": 0.116,
+    "girls": 0.168,
+    "men": -0.08,
+    "women": 0.055
+   },
+   "auc_speaker": 0.998,
+   "auc_live": 0.994,
+   "vowel_effect_women": 0.048,
+   "words_with_reading": 0.843,
+   "pitch_within_5pct": 0.9749,
+   "pitch_gross_20pct": 13
+  },
+  "quiet65": {
+   "loudest_200ms_dbfs": -65,
+   "boost_db": 25,
+   "speaker_medians": {
+    "boys": 0.118,
+    "girls": 0.174,
+    "men": -0.083,
+    "women": 0.056
+   },
+   "auc_speaker": 0.997,
+   "auc_live": 0.994,
+   "vowel_effect_women": 0.052,
+   "words_with_reading": 0.841,
+   "pitch_within_5pct": 0.9749,
+   "pitch_gross_20pct": 13,
+   "vs_normal_level_p90": 0.005,
+   "vs_normal_level_median": 0.001,
+   "speakers_compared": 139
+  },
+  "quiet72": {
+   "loudest_200ms_dbfs": -72,
+   "boost_db": 30,
+   "speaker_medians": {
+    "boys": 0.122,
+    "girls": 0.171,
+    "men": -0.083,
+    "women": 0.055
+   },
+   "auc_speaker": 0.994,
+   "auc_live": 0.992,
+   "vowel_effect_women": 0.057,
+   "words_with_reading": 0.824,
+   "pitch_within_5pct": 0.9749,
+   "pitch_gross_20pct": 13,
+   "vs_normal_level_p90": 0.009,
+   "vs_normal_level_median": 0.0,
+   "speakers_compared": 139
+  }
+ }
+}

@@ -43,6 +43,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Melody (intonation)**: under the pitch graph, how much your pitch moves rather than how high it is: its range in semitones and how many semitones it travels per second, over the last eight seconds. The same melody reads the same at any pitch.
 - **Spectrogram**: your sound from 0 to 5 kHz, with optional formant dots on top.
 - **Expand any graph** (pitch, resonance or spectrogram) to full screen while the microphone keeps running.
+- **A boost for very quiet phone microphones**: a few Android phones pick you up too quietly for Live to hear you until you shout. When Live hears sound that never gets loud enough, it asks *Can't hear you?* and offers to boost that phone's microphone. Readings come out the same as with a normal microphone (see [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md#very-quiet-microphones)), and Settings › Microphone turns the boost off. No other microphone is touched.
 
 ### Practice sessions
 - **One tap to record.** While you record, the pitch graph fills the whole screen. You can switch to resonance, spectrogram, all graphs, a custom mix, **Reading** mode or a split screen, and recording carries on uninterrupted.
@@ -265,11 +266,11 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 
 Voice Lab is under active development.
 
-- ✅ 602 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
+- ✅ 630 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Windows is ready: live analysis, recording and encrypted sessions work there as on the other platforms.
 - ✅ Formants and the resonance meter are validated against synthetic voices with exactly known formants (median error F1 3%, F2 and F3 under 1%) and on 1,668 human recordings of men, women and children; pitch is within 5% for 97% of readings ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.042 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.
-- ✅ Tested under simulated phone-microphone, room-echo and background-noise conditions: phone and room barely change readings; in heavy noise resonance says "too noisy" rather than guessing, while pitch keeps working.
+- ✅ Tested under simulated phone-microphone, room-echo and background-noise conditions: phone and room barely change readings; in heavy noise resonance says "too noisy" rather than guessing, while pitch keeps working. A very quiet phone microphone, boosted, reads within ±0.005 of a normal one.
 
 ## License
 
