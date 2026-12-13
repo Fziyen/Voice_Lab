@@ -80,7 +80,7 @@ abstract final class Resonance {
   /// Median readings of adult men and women (American English) with this
   /// app's analysis, one reading per speaker over all their words. Shown as
   /// reference marks only.
-  static const typicalMasculine = -0.085, typicalFeminine = 0.057;
+  static const typicalMasculine = -0.080, typicalFeminine = 0.055;
 
   /// Meter ends, log units (about −18% to +28% formant shift).
   static const darkest = -0.20, brightest = 0.25;

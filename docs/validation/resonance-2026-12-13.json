@@ -1,0 +1,366 @@
+{
+ "date": "2026-12-13",
+ "engine": "voice_dsp 0.1.3 (after) vs 0.1.2 (before), both with resonance meter v3",
+ "change": {
+  "formants": "weighted linear prediction (covariance, each error weighted by the energy of the previous 1 ms), poles reflected inside the unit circle; autocorrelation LPC still gates frames (energy, stability, residual)",
+  "bandwidth_limit_hz": {
+   "before": 500,
+   "after": 700
+  },
+  "resampler": {
+   "before": "96 input taps, Blackman, cutoff 0.45 x analysis rate",
+   "after": "taps 1 ms either side, Kaiser beta 5, cutoff at the analysis Nyquist (as scipy resample_poly)"
+  },
+  "benchmark_ms_per_50ms": {
+   "before": 1.09,
+   "after": 0.82
+  }
+ },
+ "meter": {
+  "f1_weight": {
+   "up_to_150_hz": 0.25,
+   "from_300_hz": 0.05,
+   "between": "linear"
+  },
+  "f2_f3": "share the rest equally",
+  "max_misfit_log": 0.1,
+  "fit_spread_log": 0.045,
+  "population_spread_log": 0.2,
+  "window_spread_log": 0.1,
+  "min_frames": 6
+ },
+ "synthetic_ground_truth": {
+  "design": "288 synthetic speakers (12 vowels x 6 vocal-tract scales 0.86-1.22 x 4 random voices: open quotient, tilt, breath, jitter, shimmer, bandwidths, +-3% formant deviations), each at 100,130,160,190,220,260,300 Hz",
+  "before": {
+   "coverage": 0.9781746031746031,
+   "readings": 0.9742063492063492,
+   "f_abs": [
+    3.133531173072118,
+    0.8069037998579831,
+    0.8035986676561746
+   ],
+   "f_w10": [
+    0.8884381338742393,
+    0.9847870182555781,
+    0.986815415821501
+   ],
+   "meter_abs": 0.017811966962550205,
+   "meter_p90": 0.04737689728918336,
+   "slope": 0.9550198401233374,
+   "swing_med": 0.041763102948756736,
+   "swing_p90": 0.09149892145020397,
+   "pitch_drift": -0.010403439877875436
+  },
+  "after": {
+   "coverage": 0.9806547619047619,
+   "readings": 0.9771825396825397,
+   "f_abs": [
+    1.629020528842129,
+    0.5073675109412368,
+    0.6084152772075413
+   ],
+   "f_w10": [
+    0.9620637329286799,
+    0.9949418310571573,
+    0.9949418310571573
+   ],
+   "meter_abs": 0.016012460509352677,
+   "meter_p90": 0.03924159632173118,
+   "slope": 0.9740856007775259,
+   "swing_med": 0.02302932816784141,
+   "swing_p90": 0.06891207649453311,
+   "pitch_drift": -0.007227885113768611
+  }
+ },
+ "hillenbrand_speaker_streams": {
+  "design": "each of 139 speakers 12 hVd words concatenated (~4 s); readings per speaker and rolling 3 s; conditions simulated with fixed seeds",
+  "before": {
+   "clean": {
+    "median": {
+     "boys": 0.11806236467447648,
+     "girls": 0.16842595304691815,
+     "men": -0.0851553704102403,
+     "women": 0.0573246204384736
+    },
+    "auc_speaker": 0.9967592592592592,
+    "auc_live": 0.9950092002117309,
+    "live_sd": 0.011252342380427313,
+    "vowel_range_women": 0.05253134667092413,
+    "vowel_range_men": 0.058978657329384884,
+    "vs_clean_median": 0.0,
+    "vs_clean_p90": 0.0,
+    "words_with_reading": 0.8279376498800959,
+    "streams_with_reading": 139
+   },
+   "phone": {
+    "median": {
+     "boys": 0.11806396203840513,
+     "girls": 0.16832566473727079,
+     "men": -0.0820615238066088,
+     "women": 0.05772053618341578
+    },
+    "auc_speaker": 0.9967592592592592,
+    "auc_live": 0.9950007981918854,
+    "live_sd": 0.011238686403398281,
+    "vowel_range_women": 0.05226137631370723,
+    "vowel_range_men": 0.059037575922115504,
+    "vs_clean_median": 0.0002512179728415831,
+    "vs_clean_p90": 0.003108699064908127,
+    "words_with_reading": 0.8249400479616307,
+    "streams_with_reading": 139
+   },
+   "room": {
+    "median": {
+     "boys": 0.10942151832179006,
+     "girls": 0.15963154421436104,
+     "men": -0.08231387918340011,
+     "women": 0.06930788728911033
+    },
+    "auc_speaker": 0.9990740740740741,
+    "auc_live": 0.9898339060710195,
+    "live_sd": 0.010862595123287471,
+    "vowel_range_women": 0.045409499648990964,
+    "vowel_range_men": 0.060697759005316515,
+    "vs_clean_median": 0.0012731651792869947,
+    "vs_clean_p90": 0.0128526060722653,
+    "words_with_reading": 0.7422062350119905,
+    "streams_with_reading": 139
+   },
+   "noise20": {
+    "median": {
+     "boys": 0.1235126485838639,
+     "girls": 0.1818439685843813,
+     "men": -0.08333430197743774,
+     "women": 0.07653895152671511
+    },
+    "auc_speaker": 0.9898148148148148,
+    "auc_live": 0.9792974231005134,
+    "live_sd": 0.012760199524044186,
+    "vowel_range_women": 0.09954713093212365,
+    "vowel_range_men": 0.06942305301632276,
+    "vs_clean_median": 0.0058838929341245225,
+    "vs_clean_p90": 0.024245580817577148,
+    "words_with_reading": 0.749400479616307,
+    "streams_with_reading": 139
+   },
+   "phone_room": {
+    "median": {
+     "boys": 0.13203837811929425,
+     "girls": 0.1811936908971487,
+     "men": -0.07971438055540529,
+     "women": 0.07497534928077582
+    },
+    "auc_speaker": 0.9717592592592592,
+    "auc_live": 0.9751624647000783,
+    "live_sd": 0.012992947313412604,
+    "vowel_range_women": 0.09144135179401908,
+    "vowel_range_men": 0.06507218945200369,
+    "vs_clean_median": 0.008074264721548569,
+    "vs_clean_p90": 0.030245579212905292,
+    "words_with_reading": 0.658273381294964,
+    "streams_with_reading": 139
+   },
+   "noise10": {
+    "median": {
+     "boys": 0.14163976909282858,
+     "girls": 0.17775525200839953,
+     "men": -0.07315597548460018,
+     "women": 0.1280106689598967
+    },
+    "auc_speaker": 0.970504821327283,
+    "auc_live": 0.9613166556945358,
+    "live_sd": 0.025746993231699367,
+    "vowel_range_women": null,
+    "vowel_range_men": null,
+    "vs_clean_median": 0.037382197912117776,
+    "vs_clean_p90": 0.13821032709318373,
+    "words_with_reading": 0.0,
+    "streams_with_reading": 123
+   }
+  },
+  "after": {
+   "clean": {
+    "median": {
+     "boys": 0.11605400472706093,
+     "girls": 0.16816589621355152,
+     "men": -0.07999506912904453,
+     "women": 0.0553824275771798
+    },
+    "auc_speaker": 0.9976851851851852,
+    "auc_live": 0.994311727363849,
+    "live_sd": 0.010431127730777987,
+    "vowel_range_women": 0.048243997884754725,
+    "vowel_range_men": 0.05133094849828186,
+    "vs_clean_median": 0.0,
+    "vs_clean_p90": 0.0,
+    "words_with_reading": 0.842925659472422,
+    "streams_with_reading": 139
+   },
+   "phone": {
+    "median": {
+     "boys": 0.11719650795517517,
+     "girls": 0.16347667014694822,
+     "men": -0.0816890838213733,
+     "women": 0.0560309210644022
+    },
+    "auc_speaker": 0.9972222222222222,
+    "auc_live": 0.993443033745406,
+    "live_sd": 0.011041102715729013,
+    "vowel_range_women": 0.04409071150290049,
+    "vowel_range_men": 0.055882915474531336,
+    "vs_clean_median": 0.0002669929891112588,
+    "vs_clean_p90": 0.004521095028783268,
+    "words_with_reading": 0.8381294964028777,
+    "streams_with_reading": 139
+   },
+   "room": {
+    "median": {
+     "boys": 0.11896464759362829,
+     "girls": 0.16700574131711282,
+     "men": -0.08286355817127561,
+     "women": 0.060657987922853276
+    },
+    "auc_speaker": 0.9972222222222222,
+    "auc_live": 0.9873145326054191,
+    "live_sd": 0.009908794384390286,
+    "vowel_range_women": 0.057954793139932584,
+    "vowel_range_men": 0.06820686613629645,
+    "vs_clean_median": 3.571725588077945e-05,
+    "vs_clean_p90": 0.008108276283303944,
+    "words_with_reading": 0.7511990407673861,
+    "streams_with_reading": 139
+   },
+   "noise20": {
+    "median": {
+     "boys": 0.12149018224341049,
+     "girls": 0.16485704757624797,
+     "men": -0.08475698595050751,
+     "women": 0.05733939370948973
+    },
+    "auc_speaker": 0.9939814814814815,
+    "auc_live": 0.9892415636485132,
+    "live_sd": 0.011597217723403351,
+    "vowel_range_women": 0.08325792706257192,
+    "vowel_range_men": 0.05615480747601777,
+    "vs_clean_median": 0.001947904594280736,
+    "vs_clean_p90": 0.015397325060091597,
+    "words_with_reading": 0.7751798561151079,
+    "streams_with_reading": 139
+   },
+   "phone_room": {
+    "median": {
+     "boys": 0.11921172442245964,
+     "girls": 0.16993979227471692,
+     "men": -0.08179543241580545,
+     "women": 0.06539760916312654
+    },
+    "auc_speaker": 0.9712962962962963,
+    "auc_live": 0.9730170810079486,
+    "live_sd": 0.01253483006542813,
+    "vowel_range_women": 0.06878970476925217,
+    "vowel_range_men": 0.060863934683281135,
+    "vs_clean_median": 0.003592849732821146,
+    "vs_clean_p90": 0.018715807578665863,
+    "words_with_reading": 0.6762589928057554,
+    "streams_with_reading": 139
+   },
+   "noise10": {
+    "median": {
+     "boys": 0.11997917529136745,
+     "girls": 0.14135864029603845,
+     "men": -0.0870648938117525,
+     "women": 0.0606554372121539
+    },
+    "auc_speaker": 0.8917748917748918,
+    "auc_live": 0.8350893266147503,
+    "live_sd": 0.02007678165397705,
+    "vowel_range_women": null,
+    "vowel_range_men": null,
+    "vs_clean_median": 0.0017244900106051717,
+    "vs_clean_p90": 0.17897946913693819,
+    "words_with_reading": 0.0,
+    "streams_with_reading": 125
+   }
+  }
+ },
+ "pitch_vs_corpus": {
+  "method": "median native F0 within +/-30 ms of the steady-state time vs the corpus F0; coverage per group",
+  "before": {
+   "within_5pct": 0.9742895805142084,
+   "gross_20pct": 13,
+   "tokens": 1668,
+   "coverage": {
+    "m": 0.7870370370370371,
+    "w": 0.9513888888888888,
+    "c": 0.9148550724637681
+   }
+  },
+  "after": {
+   "within_5pct": 0.9749322493224932,
+   "gross_20pct": 13,
+   "tokens": 1668,
+   "coverage": {
+    "m": 0.7833333333333333,
+    "w": 0.9548611111111112,
+    "c": 0.9112318840579711
+   }
+  }
+ },
+ "praat_one_change": {
+  "design": "Praat 6 PSOLA pitch shift (-4,+4,+7 semitones) and Change gender formant ratio (1.08, 0.93) on the same corpus; change in each speaker reading vs unshifted resynthesis; ideal 0 for pitch, log(ratio) for formants. Praat under-shifts F1 at higher pitch (median 1.04 for a 1.08 shift on synthetic vowels), so formant gains here understate the true gain",
+  "before": {
+   "pitch_down4": {
+    "mean": 0.005182673385374708,
+    "abs_err_median": 0.006231019794940784,
+    "abs_err_p90": 0.019552931717528203
+   },
+   "pitch_up4": {
+    "mean": 0.006631181556805337,
+    "abs_err_median": 0.007959546621567372,
+    "abs_err_p90": 0.022651306916610353
+   },
+   "pitch_up7": {
+    "mean": 0.00939725720574612,
+    "abs_err_median": 0.011966211885890615,
+    "abs_err_p90": 0.029454520680784132
+   },
+   "formant_up8": {
+    "mean": 0.05461513776688891,
+    "abs_err_median": 0.014187941661975706,
+    "abs_err_p90": 0.04439036898287358
+   },
+   "formant_down7": {
+    "mean": -0.058457728863151724,
+    "abs_err_median": 0.013116072150697558,
+    "abs_err_p90": 0.027673503941876527
+   }
+  },
+  "after": {
+   "pitch_down4": {
+    "mean": 0.0034500932712604442,
+    "abs_err_median": 0.004558547953888092,
+    "abs_err_p90": 0.014043194012459684
+   },
+   "pitch_up4": {
+    "mean": 0.007380116871064369,
+    "abs_err_median": 0.007178461736712771,
+    "abs_err_p90": 0.02053429943804729
+   },
+   "pitch_up7": {
+    "mean": 0.009134083144308887,
+    "abs_err_median": 0.010077679889491944,
+    "abs_err_p90": 0.026217325847302016
+   },
+   "formant_up8": {
+    "mean": 0.07011201718753692,
+    "abs_err_median": 0.005312491691850427,
+    "abs_err_p90": 0.01742583752133067
+   },
+   "formant_down7": {
+    "mean": -0.06417549318124285,
+    "abs_err_median": 0.006850405558122552,
+    "abs_err_p90": 0.020060723623297586
+   }
+  }
+ }
+}

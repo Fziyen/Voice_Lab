@@ -5,8 +5,8 @@
 #define PI 3.14159265358979323846
 #define MAX_FRAME 800
 #define FFT 1024
-#define TAPS 96
-#define HISTORY 256
+#define HISTORY 1024
+#define KAISER 1024
 #define RAW_WINDOW 9600
 #define ORDER 18
 struct vd_state {
@@ -15,7 +15,7 @@ struct vd_state {
   vd_phonation phonation;
   double hann[MAX_FRAME];
   int64_t input_count;
-  double next_output;
+  double next_output, half, cutoff, kaiser[KAISER+1];
   float ceiling, previous_pitch;
   /* Background level: the last 50 frames heard WITHOUT voice. */
   float level_history[50]; int level_count, level_pos, unvoiced_run;
@@ -24,6 +24,12 @@ struct vd_state {
   double raw_energy; int raw_fill, raw_clipped;
   double re[FFT], im[FFT], yin[MAX_FRAME], envelope[801];
 };
+/* Modified Bessel function I0 (power series), for the Kaiser window. */
+static double bessel_i0(double x) {
+  double sum=1, term=1, q=x*x/4;
+  for (int k=1;k<60 && term>sum*1e-17;++k) { term*=q/((double)k*k); sum+=term; }
+  return sum;
+}
 vd_state *vd_create(int32_t rate, float ceiling) {
   return vd_create_config(rate, ceiling, 0, 50);
 }
@@ -40,6 +46,12 @@ vd_state *vd_create_config(int32_t rate, float ceiling, int32_t order, float win
   s->order = order ? order : 2+s->arate/1000;
   s->auto_order = order == 0;
   s->lpc_frame = (int)floor(s->arate*(double)window_ms/1000);
+  /* Resampler filter, see vd_process. */
+  s->half = 10.0*rate/s->arate; s->cutoff = 0.5*s->arate/rate;
+  for (int i=0;i<=KAISER;++i) {
+    double u=(double)i/KAISER;
+    s->kaiser[i]=bessel_i0(5*sqrt(fmax(0,1-u*u)))/bessel_i0(5);
+  }
   for (int i=0;i<s->frame;++i) s->hann[i]=0.5-0.5*cos(2*PI*i/(s->frame-1));
   vd_reset(s); return s;
 }
@@ -50,7 +62,7 @@ void vd_reset(vd_state *s) {
   s->unvoiced_run = 2; /* the start of a stream counts as a pause */
   memset(&s->diagnostics, 0, sizeof(s->diagnostics));
   memset(&s->phonation, 0, sizeof(s->phonation));
-  s->next_output = TAPS / 2; s->previous_pitch = 0;
+  s->next_output = s->half; s->previous_pitch = 0;
   s->raw_energy=0; s->raw_fill=s->raw_clipped=0;
   memset(s->raw,0,sizeof(s->raw));
   memset(s->history, 0, sizeof(s->history));
@@ -264,9 +276,60 @@ static int lpc_roots(const double *a, int p, vd_cpx *roots) {
   for (int j=0;j<p;++j) if (!laguerre(c,p,&roots[j])) return 0;
   return p;
 }
-/* Autocorrelation LPC (50 Hz pre-emphasis, Hamming window); formants come
- * from the poles. Low residual, weak or broad peaks and implausible triples
- * are rejected. The envelope and its peaks are kept for diagnostics. */
+/* Weighted linear prediction (covariance method): each sample's prediction
+ * error counts in proportion to the energy of the previous millisecond, so
+ * the strong closed-glottis part of each pitch period dominates and the
+ * harmonics pull the poles less than in autocorrelation LPC, above all for
+ * high voices. Errors run to the end of the p-sample zero tail. Solved by
+ * Cholesky; returns 0 if the system is not positive definite.
+ * Synthetic vowels with known formants: F1 error 3.1% -> 1.6%. */
+static int weighted_lpc(const double *x, int n, int p, int m, double *a) {
+  double w[MAX_FRAME+ORDER], R[ORDER+1][ORDER+1]={{0}}, L[ORDER][ORDER], y[ORDER];
+  double power=0;
+  for (int i=0;i<n;++i) power+=x[i]*x[i];
+  double floor_w=1e-6*(power/n+1e-12);
+  for (int t=0;t<n+p;++t) {
+    double e=floor_w;
+    for (int j=t-m<0?0:t-m;j<t && j<n;++j) e+=x[j]*x[j];
+    w[t]=e;
+  }
+  for (int t=0;t<n+p;++t) {
+    double v[ORDER+1];
+    for (int i=0;i<=p;++i) v[i]=t-i>=0 && t-i<n ? x[t-i] : 0;
+    for (int i=0;i<=p;++i) if (v[i]!=0) for (int j=0;j<=i;++j) R[i][j]+=w[t]*v[i]*v[j];
+  }
+  for (int i=0;i<p;++i) for (int j=0;j<=i;++j) {
+    double v=R[i+1][j+1];
+    for (int k=0;k<j;++k) v-=L[i][k]*L[j][k];
+    if (i==j) { if (!(v>0) || !isfinite(v)) return 0; L[i][i]=sqrt(v); }
+    else L[i][j]=v/L[j][j];
+  }
+  for (int i=0;i<p;++i) {
+    double v=-R[i+1][0];
+    for (int k=0;k<i;++k) v-=L[i][k]*y[k];
+    y[i]=v/L[i][i];
+  }
+  a[0]=1;
+  for (int i=p-1;i>=0;--i) {
+    double v=y[i];
+    for (int k=i+1;k<p;++k) v-=L[k][i]*a[k+1];
+    a[i+1]=v/L[i][i];
+    if (!isfinite(a[i+1])) return 0;
+  }
+  return 1;
+}
+/* Polynomial 1+a1 z^-1+...+ap z^-p with the given roots. */
+static void roots_to_poly(const vd_cpx *roots, int p, double *a) {
+  vd_cpx c[ORDER+1]={{1,0}};
+  for (int k=0;k<p;++k) for (int i=k+1;i>=1;--i) c[i]=c_sub(c[i],c_mul(roots[k],c[i-1]));
+  for (int i=0;i<=p;++i) a[i]=c[i].re;
+}
+/* LPC on the pre-emphasised (50 Hz), Hamming-windowed frame. The
+ * autocorrelation fit gates the frame (energy, stability, residual); the
+ * formants come from the poles of the weighted LP fit, with any pole outside
+ * the unit circle reflected inside. Weak or broad poles and implausible
+ * triples are rejected. The weighted fit's envelope and its peaks are kept
+ * for diagnostics. */
 static int formants(vd_state *s, vd_result *r) {
   /* Automatic order follows the measured pitch, not any assumption about the
    * speaker: above 160 Hz the harmonics are sparse enough that the usual
@@ -298,6 +361,16 @@ static int formants(vd_state *s, vd_result *r) {
     a[k]=reflection; energy*=1-reflection*reflection;
   }
   d->residual_ratio=energy/ac[0];
+  vd_cpx roots[ORDER];
+  if (!weighted_lpc(x,n,order,(int)lround(s->arate/1000.0),a) || lpc_roots(a,order,roots)!=order) {
+    d->status=VD_LPC_UNSTABLE; return 0;
+  }
+  int reflected=0;
+  for (int i=0;i<order;++i) {
+    double mag=c_abs(roots[i]);
+    if (mag>1) { roots[i].re/=mag*mag; roots[i].im/=mag*mag; reflected=1; }
+  }
+  if (reflected) roots_to_poly(roots,order,a);
   d->coefficient_count=order+1;
   memcpy(d->coefficients,a,(order+1)*sizeof(double));
   d->status=VD_LPC_RESIDUAL;
@@ -334,11 +407,12 @@ static int formants(vd_state *s, vd_result *r) {
   /* Pole-based selection: resonances are the LPC poles in the upper half
    * plane. Poles separate formants that merge into one envelope peak (close
    * F1/F2 in back vowels, high voices), and give a real bandwidth. Keep
-   * narrow resonances (bandwidth <= 500 Hz) between 90 Hz and the ceiling,
+   * resonances with bandwidth <= 700 Hz between 90 Hz and the ceiling,
    * ordered by frequency; a candidate within 1.15 x F0 of the bottom is the
-   * voice source, not a formant. Then require a plausible ordered triple. */
-  vd_cpx roots[ORDER];
-  if (lpc_roots(a,order,roots)!=order) return 0;
+   * voice source, not a formant. Then require a plausible ordered triple.
+   * Weighted LP gives some real F2/F3 poles bandwidths over 500 Hz: with
+   * the old 500 Hz limit F3 went wrong in 4.3% of Hillenbrand steady states,
+   * with 700 Hz in 1.6%. */
   double pf[ORDER]; int pc=0;
   double source=r->f0_hz>0 ? 1.15*r->f0_hz : 0;
   for (int i=0;i<order;++i) {
@@ -347,7 +421,7 @@ static int formants(vd_state *s, vd_result *r) {
     if (mag<=0 || mag>=1) continue;
     double freq=atan2(roots[i].im,roots[i].re)*s->arate/(2*PI);
     double bw=-log(mag)*s->arate/PI;
-    if (freq<90 || freq>s->ceiling-50 || bw>500 || freq<source) continue;
+    if (freq<90 || freq>s->ceiling-50 || bw>700 || freq<source) continue;
     pf[pc++]=freq;
   }
   for (int i=1;i<pc;++i) { double v=pf[i]; int j=i-1; while (j>=0 && pf[j]>v) { pf[j+1]=pf[j]; --j; } pf[j+1]=v; }
@@ -526,16 +600,20 @@ static void analyse(vd_state *s, vd_result *r, int64_t centre) {
     r->flags&=~VD_FORMANTS_UNAVAILABLE;
   phonation(s,r);
 }
-/* Streaming windowed-sinc resampler. 96 input taps, Blackman window,
- * cutoff 0.45*min(input,analysis rate). Normalised DC gain, fractional phase.
- * 48 input samples lookahead; ring only holds the last 256 input samples. */
+/* Streaming windowed-sinc resampler: taps 1 ms either side of each output
+ * sample, Kaiser window (beta 5), cutoff at the analysis Nyquist; the same
+ * filter as scipy's resample_poly, which the formant validation used. The old
+ * 96-tap Blackman filter was already -1.3 dB at 4 kHz and -6 dB at 4.5 kHz,
+ * enough to tip F2/F3 bandwidths over the selection limit. Normalised DC
+ * gain, fractional phase. 1 ms lookahead; the ring holds the last 1024 input
+ * samples, enough for 192 kHz input. */
 int32_t vd_process(vd_state *s,const float *mono,int32_t count,int64_t end,vd_result *r) {
   if (!s || !mono || !r || count<1 || count>8192) return -1;
   if (end<0) return -3;
   for (int i=0;i<count;++i) if (!isfinite(mono[i]) || fabs(mono[i])>1.001) return -2;
   memset(r,0,sizeof(*r)); r->flags=VD_WARMING|VD_FORMANTS_UNAVAILABLE;
   int ready=0;
-  double ratio=(double)s->rate/s->arate, cutoff=0.45*fmin(1,(double)s->arate/s->rate);
+  double ratio=(double)s->rate/s->arate;
   int64_t chunk_start=s->input_count;
   for (int i=0;i<count;++i) {
     int64_t index=s->input_count++;
@@ -546,14 +624,15 @@ int32_t vd_process(vd_state *s,const float *mono,int32_t count,int64_t end,vd_re
     s->raw_clipped+=(fabs(mono[i])>=0.98)-(fabs(old)>=0.98);
     s->raw[raw_index]=mono[i];
     if(s->raw_fill<s->rate/20) ++s->raw_fill;
-    while (s->next_output+TAPS/2<=index) {
-      double sample=0,gain=0; int64_t base=(int64_t)floor(s->next_output);
-      for (int k=-TAPS/2+1;k<=TAPS/2;++k) {
-        int64_t pos=base+k; double distance=pos-s->next_output;
-        double phase=2*cutoff*distance;
+    while (s->next_output+s->half<=index) {
+      double sample=0,gain=0;
+      int64_t first=(int64_t)ceil(s->next_output-s->half), last=(int64_t)floor(s->next_output+s->half);
+      for (int64_t pos=first;pos<=last;++pos) {
+        double distance=pos-s->next_output, phase=2*s->cutoff*distance;
         double sinc=fabs(phase)<1e-12 ? 1 : sin(PI*phase)/(PI*phase);
-        double window=0.42+0.5*cos(2*PI*distance/TAPS)+0.08*cos(4*PI*distance/TAPS);
-        double weight=2*cutoff*sinc*window;
+        double u=fmin(1,fabs(distance)/s->half)*KAISER; int k=(int)u;
+        double window=k>=KAISER ? s->kaiser[KAISER] : s->kaiser[k]+(s->kaiser[k+1]-s->kaiser[k])*(u-k);
+        double weight=sinc*window;
         if (pos>=0 && pos<s->input_count) sample+=s->history[pos%HISTORY]*weight;
         gain+=weight;
       }

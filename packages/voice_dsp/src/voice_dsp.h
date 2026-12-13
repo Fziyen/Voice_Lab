@@ -54,7 +54,9 @@ typedef struct vd_result {
 } vd_result;
 /* Additive ABI v1 diagnostics. No change to vd_result layout.
  * Copy of latest COMPLETE frame; reset clears it. Single-owner thread.
- * Coefficients define A(z)=1+sum(a[k]*z^-k). Envelope is -20log10|A|,
+ * Coefficients define A(z)=1+sum(a[k]*z^-k): the weighted LP fit the formants
+ * come from, poles reflected inside the unit circle. residual_ratio is from
+ * the autocorrelation fit that gates the frame. Envelope is -20log10|A|,
  * NOT calibrated audio dBFS. Counts are zero when unavailable; never treat
  * zero-filled unused array capacity as measured data. Peak widths are grid
  * envelope -3dB widths, NOT fitted pole bandwidths. All local maxima retained.

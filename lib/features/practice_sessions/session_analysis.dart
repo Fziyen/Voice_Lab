@@ -96,6 +96,7 @@ class AnalysisCancellation {
 /// Earlier engines whose recordings the current engine can analyse again
 /// (same capture format), e.g. a draft left unanalysed before an update.
 const reanalysableEngines = {
+  'voice_dsp 0.1.2 / C ABI v1',
   'voice_dsp 0.1.1 / C ABI v1',
   'voice_dsp 0.1.0 / C ABI v1',
   'voice_dsp 0.0.4 / C ABI v1',

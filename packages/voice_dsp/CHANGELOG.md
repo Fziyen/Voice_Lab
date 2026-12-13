@@ -1,3 +1,15 @@
+## 0.1.3
+
+* Formants come from weighted linear prediction: a covariance LPC fit in which each sample's error counts in proportion to the energy of the previous millisecond, so the closed-glottis part of each pitch period dominates and harmonics pull the poles less. The autocorrelation fit still gates frames (energy, stability, residual). Poles outside the unit circle are reflected inside.
+* Resonances up to 700 Hz wide are accepted (was 500 Hz).
+* The resampler's filter spans 1 ms either side of each output sample at every input rate (Kaiser window, cutoff at the analysis Nyquist), flat to 4.5 kHz. The old 96-tap Blackman filter was −1.5 dB at 4 kHz and −6 dB at 4.5 kHz.
+* Synthetic voices with known formants: F1 error 3.1% → 1.6%, typical reading error 0.042 → 0.023 across 100–300 Hz. Hillenbrand corpus: F3 gross errors 4.8% → 1.5%, readings in 20 dB noise within ±0.015 of clean (was ±0.024). Pitch unchanged. See docs/FORMANT_VALIDATION.md.
+* ABI v1 unchanged.
+
+## 0.1.2
+
+* The noise gate's background level comes only from silence and from frames at least 40 ms away from voice on both sides, so pitch dropouts inside a voice no longer become its own noise floor.
+
 ## 0.1.1
 
 * Octave-up guard in YIN: when a fraction of the real period passes the threshold first (strong harmonics, common in close vowels), a clearly deeper trough at 2–4× that lag is used. Gross pitch errors (> 20%) on the Hillenbrand corpus: 39 → 13 of 1,520 readings.

@@ -229,7 +229,7 @@ docs/                       # Specification, research, validation reports, scree
 1. **Capture**: microphone PCM arrives through an interchangeable capture adapter and is buffered, with gaps detected rather than hidden.
 2. **Analyse**: a background isolate feeds 10 ms slices to the shared **C engine** (`packages/voice_dsp`):
    - **Pitch (F0)**: YIN with alias rejection, about 49 frames per second, 65–600 Hz.
-   - **Formants**: F1–F3 from the poles of a pitch-adaptive LPC model, only on voice-like frames.
+   - **Formants**: F1–F3 from the poles of a pitch-adaptive weighted LPC model, which favours the moment the vocal folds close so harmonics pull the formants less, only on voice-like frames.
    - **Resonance**: each formant triple is matched to one of 12 vowel patterns and the meter shows how far your formants sit above or below it, over the last 3 s. F1 counts less, and less still at higher pitch, because pitch affects it most; frames that fit no vowel are left out.
    - **Spectrum**: Hann-windowed STFT for the spectrogram.
 3. **Smooth**: the pitch line needs two agreeing frames to start, then gets a three-frame median and light smoothing. Big jumps need confirming. The line breaks at real pauses instead of joining across silence.
