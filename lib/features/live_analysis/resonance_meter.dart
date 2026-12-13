@@ -164,6 +164,7 @@ class ResonanceMeter extends StatelessWidget {
             builder: (context, box) {
               double x(double shift) =>
                   Resonance.score(shift) / 100 * box.maxWidth;
+              final labelRoom = math.max(0.0, box.maxWidth - 120);
               final markerSize = compact ? 14.0 : 18.0;
               // Room for the labels under the bar at any text size.
               final small = theme.textTheme.labelSmall!;
@@ -221,10 +222,11 @@ class ResonanceMeter extends StatelessWidget {
                       ),
                       // The darker mark's label ends at its mark and the
                       // brighter one starts at its mark, so they never meet.
+                      // A meter narrower than a label starts both at 0.
                       Positioned(
                         left: value < 0
-                            ? (x(value) - 124).clamp(0, box.maxWidth - 120)
-                            : (x(value) + 4).clamp(0, box.maxWidth - 120),
+                            ? (x(value) - 124).clamp(0.0, labelRoom)
+                            : (x(value) + 4).clamp(0.0, labelRoom),
                         width: 120,
                         top: markerSize + 4,
                         child: Text(

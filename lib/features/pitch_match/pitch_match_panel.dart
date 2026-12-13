@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
@@ -427,7 +428,9 @@ class _CentsPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      final left = (x(c) - tp.width / 2).clamp(0.0, size.width - tp.width);
+      // A scale narrower than the label starts it at 0.
+      final room = math.max(0.0, size.width - tp.width);
+      final left = (x(c) - tp.width / 2).clamp(0.0, room);
       tp.paint(canvas, Offset(left, y + h / 2 + 8));
     }
     if (cents != null) {
