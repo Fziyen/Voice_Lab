@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Voice Lab</title>
+  <meta name="description" content="Voice Lab does not collect, share or sell any personal data. Your voice and recordings stay on your device.">
+  <meta name="theme-color" content="#f6f7f9">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav sub">
+    <a class="brand" href="index.html" aria-label="Voice Lab home">
+      <img src="assets/img/icon-256.png" alt="" width="30" height="30">
+      <span>Voice Lab</span>
+    </a>
+    <nav aria-label="Help">
+      <a href="faq.html">FAQ</a>
+      <a href="support.html">Support</a>
+      <a href="privacy.html" aria-current="page">Privacy</a>
+    </nav>
+  </header>
+
+  <main id="main" class="doc">
+    <header class="doc-head">
+      <p class="eyebrow">Legal</p>
+      <h1>Voice Lab Privacy Policy</h1>
+      <p class="meta">Effective date: 10 December 2026. The same policy is in the app, under Settings → About → Privacy policy.</p>
+    </header>
+
+    <p>Voice Lab ("the app") is made by Lena Fziyen. This policy explains what the app does with your information.</p>
+    <p class="summary">The short version: <strong>Voice Lab does not collect, share or sell any personal data. Your voice and recordings stay on your device.</strong></p>
+
+    <h2 id="uses">What the app uses</h2>
+
+    <h3 id="microphone">Microphone</h3>
+    <p>The app uses your microphone only after you press Start, to analyse your voice (pitch, estimated resonance and a spectrogram). Analysis happens entirely on your device. The microphone turns off when you press Stop, leave the screen or switch to another app.</p>
+
+    <h3 id="stored">Data stored on your device</h3>
+    <p>Depending on what you use, the app stores the following in its private storage on your device:</p>
+    <ul>
+      <li>Practice recordings you make, their measurements (pitch, formant estimates, waveform), and how each was recorded: the kind of device, and short fingerprints of the microphone and of the text you read, never their names or the text itself</li>
+      <li>Reference vowel recordings you choose to keep</li>
+      <li>Recordings you import (History → Import recording) or share to Voice Lab from another app: an encrypted copy of the audio, analysed like a practice recording, with the file's name, its format and quality, and the date stored in the file, if it has one. The original file is never changed or sent anywhere. On phones, the temporary copy the file picker or the other app gives Voice Lab is deleted once the import finishes.</li>
+      <li>Your settings (theme, pitch range, practice goals, display options, and the length and steps of your daily routine)</li>
+      <li>Your practice reminder times, days and any reminder messages you write</li>
+      <li>A practice log of when you practised and for how long (recordings and the daily routine) and of the days you spoke into the microphone, used for your streak, the day you last finished the daily routine, and the week you last answered the listen-back suggestion (no audio)</li>
+    </ul>
+    <p>Recordings, their measurements, and their names and notes are stored encrypted (XChaCha20-Poly1305). The key is created on your device, kept in its secure key store (Android Keystore, Apple Keychain or Windows Credential Manager), and never leaves the device or goes into device backups. A recording is decrypted only while the app uses it; when you listen back, the app keeps a temporary decrypted copy in its private cache and deletes it when you leave. If you export a recording, the exported file is not encrypted, because you chose to take a copy out of the app.</p>
+    <p>This data never leaves your device through the app, except in a backup or export you choose to make (below). It is removed when you delete it in the app (History, or Settings → Recordings &amp; privacy → Manage practice recordings → Delete all local practice data) or when you uninstall the app.</p>
+    <p>On Android, the app opts out of Google cloud backup and device-to-device transfer. On iOS, your device's own backups (iCloud or computer), if you have turned them on, may include app data as part of your personal backup; recordings in it stay encrypted and cannot be opened without the key, which is not backed up. Voice Lab itself never sends it anywhere.</p>
+
+    <h3 id="notifications">Notifications (practice reminders)</h3>
+    <p>If you turn on practice reminders, the app asks for permission to show notifications and schedules them with your device's own notification system, at the times and on the days you choose. Reminders are created and delivered on your device; no server is involved and nothing is sent anywhere. Reminders are off until you turn them on, and you can change or turn them off at any time in Settings → Practice → Practice reminders, or in your device's settings.</p>
+
+    <h3 id="exporting">Exporting</h3>
+    <p>If you choose Export on a saved session, the app creates a zip file (audio and measurements) and opens your system's save dialog. You decide where it goes. Nothing is exported unless you ask.</p>
+
+    <h3 id="backups">Backups</h3>
+    <p>If you choose Settings → Recordings &amp; privacy → Back up &amp; restore, the app creates one file with your saved sessions (audio, measurements, names and notes), your reference recordings and your practice log, encrypted with a passphrase you choose (Argon2id and XChaCha20-Poly1305). It is handed to your system's save dialog or share sheet, and you decide where it goes. The passphrase is never stored or sent anywhere; without it the backup cannot be opened, by anyone. Restoring reads a backup you pick and adds its contents to this device's encrypted storage. The app never makes or uploads backups by itself.</p>
+
+    <h2 id="does-not">What the app does not do</h2>
+    <ul>
+      <li>No accounts or sign-in</li>
+      <li>No analytics, advertising or tracking</li>
+      <li>No third-party services that collect data</li>
+      <li>No internet connection is used to process or store your voice</li>
+      <li>No selling or sharing of data</li>
+    </ul>
+
+    <h2 id="children">Children</h2>
+    <p>Voice Lab is not directed at children under 13 and does not knowingly collect data from anyone.</p>
+
+    <h2 id="health">Health</h2>
+    <p>Voice Lab is a practice and feedback tool. It is not a medical device and does not diagnose or treat any condition. Pitch ranges and resonance estimates describe sound only, not gender or identity.</p>
+
+    <h2 id="changes">Changes</h2>
+    <p>This policy is published at <a href="https://github.com/Fziyen/Voice_Lab/blob/main/docs/PRIVACY_POLICY.md">https://github.com/Fziyen/Voice_Lab/blob/main/docs/PRIVACY_POLICY.md</a>. If it changes, the new version will be included in an app update and published there, with a new effective date.</p>
+
+    <h2 id="contact">Contact</h2>
+    <p>Questions or requests: <a href="https://fziyen.dev">https://fziyen.dev</a></p>
+  </main>
+
+  <footer class="foot">
+    <a class="brand" href="index.html"><img src="assets/img/icon-256.png" alt="" width="24" height="24"><span>Voice Lab</span></a>
+    <nav aria-label="Footer">
+      <a href="faq.html">FAQ</a>
+      <a href="support.html">Support</a>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="https://github.com/Fziyen/Voice_Lab/blob/main/LICENSE">License</a>
+      <a href="https://github.com/Fziyen/Voice_Lab">Source</a>
+    </nav>
+    <span>© 2026 Lena Fziyen</span>
+  </footer>
+</body>
+</html>

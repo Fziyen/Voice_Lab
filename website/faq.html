@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAQ · Voice Lab</title>
+  <meta name="description" content="Answers to common questions about Voice Lab: privacy, the microphone, backups, reminders, importing recordings and what the measurements mean.">
+  <meta name="theme-color" content="#f6f7f9">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav sub">
+    <a class="brand" href="index.html" aria-label="Voice Lab home">
+      <img src="assets/img/icon-256.png" alt="" width="30" height="30">
+      <span>Voice Lab</span>
+    </a>
+    <nav aria-label="Help">
+      <a href="faq.html" aria-current="page">FAQ</a>
+      <a href="support.html">Support</a>
+      <a href="privacy.html">Privacy</a>
+    </nav>
+  </header>
+
+  <main id="main" class="doc">
+    <header class="doc-head">
+      <p class="eyebrow">Help</p>
+      <h1>Frequently asked questions</h1>
+      <p class="lede">Can't find your answer? <a href="support.html">Contact support</a>.</p>
+    </header>
+
+    <section class="faq-group" aria-labelledby="faq-general">
+      <h2 id="faq-general">The app</h2>
+      <div class="faq">
+        <details id="what">
+          <summary>What is Voice Lab?</summary>
+          <div class="a">
+            <p>A voice practice app. It shows your pitch and resonance live while you speak, records practice sessions you can play back with the graphs following along, and tracks your progress against a pitch range you choose. It has exercises too: a daily routine, pitch match, melody and guided vowels.</p>
+            <p>It was made with transgender and non-binary people in mind, and works for anyone exploring their speaking voice.</p>
+          </div>
+        </details>
+        <details id="free">
+          <summary>Is it free?</summary>
+          <div class="a"><p>Yes. There are no ads, no in-app purchases and no subscription. The source code is on <a href="https://github.com/Fziyen/Voice_Lab">GitHub</a>.</p></div>
+        </details>
+        <details id="account">
+          <summary>Do I need an account?</summary>
+          <div class="a"><p>No. There is no sign-up or sign-in. Open the app and start.</p></div>
+        </details>
+        <details id="devices">
+          <summary>Which devices does it run on?</summary>
+          <div class="a">
+            <ul>
+              <li>Android 7.0 or later</li>
+              <li>iPhone and iPad with iOS or iPadOS 15 or later</li>
+              <li>Mac with macOS 12 Monterey or later</li>
+              <li>Windows 10 or 11, 64-bit, from the <a href="https://github.com/Fziyen/Voice_Lab/releases/latest">GitHub releases page</a></li>
+            </ul>
+            <p>Google Play and the App Store are coming soon.</p>
+          </div>
+        </details>
+        <details id="offline">
+          <summary>Does it work offline?</summary>
+          <div class="a"><p>Yes. Voice Lab never needs an internet connection. On Android it doesn't even ask for internet access.</p></div>
+        </details>
+        <details id="accessibility">
+          <summary>Can I use it with a screen reader or a keyboard?</summary>
+          <div class="a"><p>Yes. Controls have screen-reader labels, and on computers you can move through the app with the keyboard.</p></div>
+        </details>
+      </div>
+    </section>
+
+    <section class="faq-group" aria-labelledby="faq-privacy">
+      <h2 id="faq-privacy">Privacy and your recordings</h2>
+      <div class="faq">
+        <details id="upload">
+          <summary>Is my voice uploaded anywhere?</summary>
+          <div class="a"><p>No. All analysis happens on your device, and recordings stay there. Voice Lab has no analytics, ads or tracking, and collects no data. Recordings only leave your device if you export them or make a backup yourself. See the <a href="privacy.html">privacy policy</a>.</p></div>
+        </details>
+        <details id="mic-on">
+          <summary>When is the microphone on?</summary>
+          <div class="a"><p>Only after you press Start. It turns off when you press Stop, leave the screen or switch to another app.</p></div>
+        </details>
+        <details id="encrypted">
+          <summary>Are my recordings encrypted?</summary>
+          <div class="a"><p>Yes. Recordings, their measurements, names and notes are stored encrypted (XChaCha20-Poly1305). The key is made on your device and kept in its secure key store (Android Keystore, Apple Keychain or Windows Credential Manager). It never leaves the device. Files you export are not encrypted, since you're taking a copy out of the app.</p></div>
+        </details>
+        <details id="delete">
+          <summary>How do I delete my data?</summary>
+          <div class="a"><p>Delete single sessions in History. To remove everything, go to <span class="path">Settings → Recordings &amp; privacy → Manage practice recordings → Delete all local practice data</span>. Uninstalling the app also removes it all. Nobody else holds a copy, so there is nothing else to delete.</p></div>
+        </details>
+        <details id="new-phone">
+          <summary>How do I move my sessions to a new phone?</summary>
+          <div class="a">
+            <p>Use <span class="path">Settings → Recordings &amp; privacy → Back up &amp; restore</span>. The backup is one file, locked with a passphrase you choose, holding your saved sessions, reference recordings and practice log. Move the file to the new device and restore it from the same screen.</p>
+            <p>The passphrase isn't stored anywhere. If you lose it, the backup can't be opened.</p>
+          </div>
+        </details>
+        <details id="cloud-backup">
+          <summary>Are my recordings in my phone's cloud backup?</summary>
+          <div class="a"><p>On Android, no: Voice Lab opts out of Google cloud backup and device-to-device transfer. On iPhone and iPad, your own iCloud or computer backup may include the app's data, but the recordings in it stay encrypted, and the key isn't backed up. To move to a new device, use Back up &amp; restore.</p></div>
+        </details>
+      </div>
+    </section>
+
+    <section class="faq-group" aria-labelledby="faq-using">
+      <h2 id="faq-using">Using Voice Lab</h2>
+      <div class="faq">
+        <details id="no-voice">
+          <summary>Live keeps saying "No voice" while I'm talking.</summary>
+          <div class="a">
+            <p>First check that Voice Lab is allowed to use the microphone, in your device's settings.</p>
+            <p>Some Android phones give apps a very quiet microphone signal. When Voice Lab notices this, it offers to boost the microphone. You can also turn this on or off later in <span class="path">Settings → Microphone → Boost quiet microphone</span>. Phones that already work are not changed.</p>
+          </div>
+        </details>
+        <details id="pitch-range">
+          <summary>What pitch range can it measure?</summary>
+          <div class="a"><p>65 to 600 Hz, which covers speaking voices. Pitches above 600 Hz show as unavailable rather than as a wrong lower note.</p></div>
+        </details>
+        <details id="resonance">
+          <summary>How accurate is the resonance meter?</summary>
+          <div class="a"><p>Resonance is an estimate, calculated from the formants of your voice (F1 to F3). It's best used to compare your own takes with each other, on the same device and microphone, rather than as an absolute score.</p></div>
+        </details>
+        <details id="gender">
+          <summary>Does Voice Lab tell me if my voice sounds male or female?</summary>
+          <div class="a"><p>No. Pitch ranges and resonance estimates describe sound only, not gender or identity. The target range is yours to set, and you can change it at any time.</p></div>
+        </details>
+        <details id="medical">
+          <summary>Is it a medical device?</summary>
+          <div class="a"><p>No. Voice Lab is a practice and feedback tool. It doesn't diagnose or treat any condition and is not a replacement for a voice therapist or speech-language pathologist. If an exercise feels uncomfortable, stop. Never strain your voice.</p></div>
+        </details>
+        <details id="reminders">
+          <summary>How do practice reminders work?</summary>
+          <div class="a">
+            <p>Reminders are off until you turn them on in <span class="path">Settings → Practice → Practice reminders</span>. Choose the times and days, add several at once, and write your own messages if you like. Voice Lab asks for permission to show notifications when you turn them on.</p>
+            <p>Reminders are scheduled by your device. No server is involved. If they don't arrive, check that notifications for Voice Lab are allowed in your device's settings.</p>
+          </div>
+        </details>
+        <details id="import">
+          <summary>Can I analyse a recording I made somewhere else?</summary>
+          <div class="a"><p>Yes. Use History → Import recording, or share an audio file to Voice Lab from another app on your phone. WAV, M4A, AAC and MP3 files work. Voice Lab keeps its own encrypted copy and never changes the original file.</p></div>
+        </details>
+        <details id="streak">
+          <summary>What counts toward my streak?</summary>
+          <div class="a"><p>Any day you use the microphone in Voice Lab.</p></div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <a class="brand" href="index.html"><img src="assets/img/icon-256.png" alt="" width="24" height="24"><span>Voice Lab</span></a>
+    <nav aria-label="Footer">
+      <a href="faq.html">FAQ</a>
+      <a href="support.html">Support</a>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="https://github.com/Fziyen/Voice_Lab/blob/main/LICENSE">License</a>
+      <a href="https://github.com/Fziyen/Voice_Lab">Source</a>
+    </nav>
+    <span>© 2026 Lena Fziyen</span>
+  </footer>
+</body>
+</html>
