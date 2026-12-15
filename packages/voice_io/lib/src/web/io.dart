@@ -381,7 +381,7 @@ class Directory extends FileSystemEntity {
     final random = Random();
     while (true) {
       final name =
-          '${prefix ?? ''}${random.nextInt(1 << 32).toRadixString(36)}';
+          '${prefix ?? ''}${random.nextInt(0x100000000).toRadixString(36)}';
       final dir = Directory('$_normalized/$name');
       if (_fs[dir.path] == null) return dir..createSync();
     }

@@ -63,7 +63,7 @@ class PitchTrace {
   /// Filters a recorded frame sequence in one pass (used for replay graphs).
   static List<PitchTracePoint> filterAll(
     Iterable<PitchTracePoint> raw, {
-    int windowUs = 1 << 52,
+    int windowUs = 0x10000000000000, // 2^52
     int maxPoints = 1 << 30,
   }) {
     final trace = PitchTrace(windowUs: windowUs, maxPoints: maxPoints);

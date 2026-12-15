@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:voice_io/bytes.dart';
 import 'package:voice_io/wasm.dart';
 
 import '../format.dart';
@@ -106,7 +107,7 @@ final class FileCipher {
   void _prepare(int index, int kind) {
     if (_closed) throw StateError('FileCipher is closed');
     final n = _view(_nonce, 24)..fillRange(0, 24, 0);
-    ByteData.sublistView(n).setUint64(0, index, Endian.little);
+    ByteData.sublistView(n).writeUint64(0, index, Endian.little);
     n[8] = kind;
     _view(_ad, sealedHeaderBytes + 1)[sealedHeaderBytes] = kind;
   }
@@ -167,7 +168,7 @@ final class FileCipher {
 
   /// The end chunk after [dataChunks] data chunks, holding [length].
   Uint8List sealEnd(int dataChunks, int length) {
-    final b = ByteData(endPlainBytes)..setUint64(0, length, Endian.little);
+    final b = ByteData(endPlainBytes)..writeUint64(0, length, Endian.little);
     return _seal(dataChunks, kindEnd, b.buffer.asUint8List());
   }
 
@@ -176,7 +177,7 @@ final class FileCipher {
       throw const SealedFileException('Damaged end of file');
     }
     final plain = _open(dataChunks, kindEnd, sealed);
-    return ByteData.sublistView(plain).getUint64(0, Endian.little);
+    return ByteData.sublistView(plain).readUint64(0, Endian.little);
   }
 
   void close() {
