@@ -40,8 +40,12 @@ class VoiceLabShell extends StatefulWidget {
     this.pickAudio,
     this.replayFactory,
     this.incoming,
+    this.now,
   });
   final LiveAnalysisController? controller;
+
+  /// Today's date and time for Home (store screenshots); the clock by default.
+  final DateTime Function()? now;
 
   /// Files shared to Voice Lab from other apps (the platform's by default on
   /// iPhone and Android).
@@ -526,6 +530,7 @@ class _VoiceLabShellState extends State<VoiceLabShell>
               onHistory: () => select(_history),
               onReferences: openReferences,
               repository: widget.sessionRepository,
+              now: widget.now,
               revision: historyRevision,
               goals: widget.preferences.practiceGoals,
               goal: goal,

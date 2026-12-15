@@ -45,11 +45,15 @@ class VoiceLabApp extends StatefulWidget {
     this.controller,
     this.sessionRepository,
     this.microphonePermission,
+    this.now,
   });
   final VoicePreferencesStore? preferencesStore;
   final LiveAnalysisController? controller;
   final SessionRepository? sessionRepository;
   final MicrophonePermissionService? microphonePermission;
+
+  /// Today's date and time for Home (store screenshots); the clock by default.
+  final DateTime Function()? now;
   @override
   State<VoiceLabApp> createState() => _VoiceLabAppState();
 }
@@ -219,6 +223,7 @@ class _VoiceLabAppState extends State<VoiceLabApp> with WidgetsBindingObserver {
             sessionRepository: widget.sessionRepository,
             preferences: preferences!,
             onPreferencesChanged: updatePreferences,
+            now: widget.now,
           ),
   );
 }
