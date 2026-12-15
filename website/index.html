@@ -83,29 +83,21 @@
 
       <div class="hero-stage" role="group" aria-label="Voice Lab running on three phones">
         <figure class="device device-side left">
-          <video autoplay muted loop playsinline preload="metadata" poster="assets/video/practice_split.webp" aria-label="Recording while reading a passage, with the live pitch graph underneath">
-            <source src="assets/video/practice_split.mp4" type="video/mp4">
+          <video autoplay muted loop playsinline preload="metadata" poster="assets/video/expanded.webp" aria-label="The pitch graph expanded to fill the screen while speaking">
+            <source src="assets/video/expanded.mp4" type="video/mp4">
           </video>
         </figure>
         <figure class="device device-main">
-          <video autoplay muted loop playsinline preload="metadata" poster="assets/video/live.webp" aria-label="Live analysis: pitch in range, then the resonance meter and formants">
-            <source src="assets/video/live.mp4" type="video/mp4">
+          <video autoplay muted loop playsinline preload="metadata" poster="assets/video/home_light.webp" aria-label="Home in the light theme: practice session, daily routine, the week so far and the tools">
+            <source src="assets/video/home_light.mp4" type="video/mp4">
           </video>
         </figure>
         <figure class="device device-side right">
-          <video autoplay muted loop playsinline preload="metadata" poster="assets/video/results.webp" aria-label="Session results, then playback with the graphs following along">
-            <source src="assets/video/results.mp4" type="video/mp4">
+          <video autoplay muted loop playsinline preload="metadata" poster="assets/video/practice.webp" aria-label="Recording a practice session with the full-screen pitch graph">
+            <source src="assets/video/practice.mp4" type="video/mp4">
           </video>
         </figure>
       </div>
-    </section>
-
-    <!-- ============ Strip ============ -->
-    <section class="strip" aria-label="At a glance">
-      <div><b>65–600 Hz</b><span>pitch range it tracks</span></div>
-      <div><b>~49</b><span>pitch readings a second</span></div>
-      <div><b>1,668</b><span>human recordings used to test resonance</span></div>
-      <div><b>0</b><span>accounts, analytics or uploads</span></div>
     </section>
 
     <!-- ============ Features (bento of looping clips) ============ -->
@@ -117,7 +109,7 @@
       </header>
 
       <div class="bento">
-        <article class="card c-live">
+        <article class="card c-live wide">
           <div class="card-text">
             <h3>Live pitch and resonance</h3>
             <p>Hertz and the nearest note, an eight-second graph against your range, and a darker-to-brighter resonance reading from your formants.</p>
@@ -129,26 +121,38 @@
           </div>
         </article>
 
-        <article class="card c-expanded dark">
+        <article class="card c-spectrum dark">
           <div class="card-text">
-            <h3>Graphs that fill the screen</h3>
-            <p>Expand any graph while the microphone keeps running.</p>
+            <h3>Spectrogram</h3>
+            <p>0 to 5 kHz over the last eight seconds, with the estimated formants marked in amber. Expand it to fill the screen.</p>
           </div>
           <div class="clip">
-            <video muted loop playsinline preload="none" poster="assets/video/expanded.webp" data-autoplay aria-label="Full-screen pitch graph scrolling">
-              <source src="assets/video/expanded.mp4" type="video/mp4">
+            <video muted loop playsinline preload="none" poster="assets/video/spectrogram.webp" data-autoplay aria-label="Scrolling past the formant graph to the spectrogram, then opening it full screen">
+              <source src="assets/video/spectrogram.mp4" type="video/mp4">
             </video>
           </div>
         </article>
 
-        <article class="card c-practice">
+        <article class="card c-vowels">
           <div class="card-text">
-            <h3>One tap to record</h3>
-            <p>The pitch graph takes over while you speak. Switch views mid-recording and the recording carries on.</p>
+            <h3>Guided vowels</h3>
+            <p>Hold /a/, /i/ or /u/ and read F1, F2 and F3, with a check on how steady the estimates are.</p>
           </div>
           <div class="clip">
-            <video muted loop playsinline preload="none" poster="assets/video/practice.webp" data-autoplay aria-label="A practice recording with the full-screen pitch graph">
-              <source src="assets/video/practice.mp4" type="video/mp4">
+            <video muted loop playsinline preload="none" poster="assets/video/vowels.webp" data-autoplay aria-label="Guided vowels measuring F1 to F3 for /a/, /i/ and /u/">
+              <source src="assets/video/vowels.mp4" type="video/mp4">
+            </video>
+          </div>
+        </article>
+
+        <article class="card c-match">
+          <div class="card-text">
+            <h3>Pitch match</h3>
+            <p>Play a note, sing it back and see how many cents you are off. Hold it inside the band for a second and it counts.</p>
+          </div>
+          <div class="clip">
+            <video muted loop playsinline preload="none" poster="assets/video/match.webp" data-autoplay aria-label="Pitch match: the voice slides up to G3 and the match count rises">
+              <source src="assets/video/match.mp4" type="video/mp4">
             </video>
           </div>
         </article>
@@ -165,6 +169,18 @@
           </div>
         </article>
 
+        <article class="card c-melody wide tint-blue">
+          <div class="card-text">
+            <h3>Melody exercises</h3>
+            <p>Follow a moving line with your voice: rising and falling slides, a siren, steps, and spoken questions and statements. Afterwards it shows how much of the time you were on the line.</p>
+          </div>
+          <div class="clip">
+            <video muted loop playsinline preload="none" poster="assets/video/melody.webp" data-autoplay aria-label="Melody exercise: the voice follows a siren line, ending 100% on the line">
+              <source src="assets/video/melody.mp4" type="video/mp4">
+            </video>
+          </div>
+        </article>
+
         <article class="card c-results">
           <div class="card-text">
             <h3>Results, then replay</h3>
@@ -177,7 +193,7 @@
           </div>
         </article>
 
-        <article class="card c-routine tint-blue">
+        <article class="card c-routine">
           <div class="card-text">
             <h3>A daily routine</h3>
             <p>Five, eight or twelve minutes: warm-up, pitch glides, pitch matching, resonance work and a recorded reading.</p>
@@ -189,14 +205,14 @@
           </div>
         </article>
 
-        <article class="card c-history tint-pink">
+        <article class="card c-reminders">
           <div class="card-text">
-            <h3>Progress you can see</h3>
-            <p>Median pitch per session against your target band, and your first week next to your last seven days.</p>
+            <h3>Practice reminders</h3>
+            <p>Pick times and days, add several at once, and skip the days you have already practised.</p>
           </div>
           <div class="clip">
-            <video muted loop playsinline preload="none" poster="assets/video/history.webp" data-autoplay aria-label="History with median pitch per session and the comparison with your start">
-              <source src="assets/video/history.mp4" type="video/mp4">
+            <video muted loop playsinline preload="none" poster="assets/video/reminders.webp" data-autoplay aria-label="Turning practice reminders on and adding several times">
+              <source src="assets/video/reminders.mp4" type="video/mp4">
             </video>
           </div>
         </article>
@@ -213,6 +229,18 @@
           </div>
         </article>
 
+        <article class="card c-history wide tint-pink">
+          <div class="card-text">
+            <h3>Progress you can see</h3>
+            <p>Median pitch per session against your target band, and your first week next to your last seven days.</p>
+          </div>
+          <div class="clip">
+            <video muted loop playsinline preload="none" poster="assets/video/history.webp" data-autoplay aria-label="History with median pitch per session and the comparison with your start">
+              <source src="assets/video/history.mp4" type="video/mp4">
+            </video>
+          </div>
+        </article>
+
         <article class="card c-custom">
           <div class="card-text">
             <h3>Make it yours</h3>
@@ -224,20 +252,31 @@
             </video>
           </div>
         </article>
-        <article class="card c-more">
+
+        <article class="card c-onboarding">
+          <div class="card-text">
+            <h3>Set up in a minute</h3>
+            <p>Pick a direction and a starting range, then a short tour of what each part of the app does. There is no account to make.</p>
+          </div>
+          <div class="clip">
+            <video muted loop playsinline preload="none" poster="assets/video/onboarding.webp" data-autoplay aria-label="First start: the welcome screen, choosing a direction, then a tour of live analysis, practice and progress">
+              <source src="assets/video/onboarding.mp4" type="video/mp4">
+            </video>
+          </div>
+        </article>
+
+        <article class="card c-more wide">
           <div class="card-text">
             <h3>And more</h3>
             <p>Smaller tools that round out daily practice.</p>
           </div>
           <ul class="also">
-            <li>Pitch match in cents</li>
-            <li>Melody exercises</li>
-            <li>Guided vowels</li>
             <li>Import voice memos</li>
             <li>Listen side by side</li>
-            <li>Practice reminders</li>
+            <li>Compare two sessions</li>
             <li>Encrypted backup</li>
             <li>Reference recordings</li>
+            <li>Your own passages</li>
             <li>Keyboard navigation</li>
             <li>Screen-reader labels</li>
           </ul>
@@ -284,7 +323,9 @@
         </figure>
         <figure class="window w-front">
           <div class="chrome" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="assets/img/desktop-live-dark.webp" width="1440" height="960" loading="lazy" alt="Live analysis on desktop: pitch at 192.4 Hz beside the resonance meter at 53 with F1, F2 and F3">
+          <video muted loop playsinline preload="none" poster="assets/video/desktop_live.webp" data-autoplay width="1440" height="900" aria-label="Live analysis on desktop with pitch, resonance and formants side by side">
+            <source src="assets/video/desktop_live.mp4" type="video/mp4">
+          </video>
         </figure>
       </div>
     </section>

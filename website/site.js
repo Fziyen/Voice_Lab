@@ -25,7 +25,7 @@
 
   // ---- reveal on scroll ----
   if (!reduced && 'IntersectionObserver' in window) {
-    const targets = document.querySelectorAll('.section-head, .card, .strip, .player, .windows, .privacy, .tile, .gallery');
+    const targets = document.querySelectorAll('.section-head, .card, .player, .windows, .privacy, .tile, .gallery');
     const ro = new IntersectionObserver((entries) => {
       for (const e of entries) {
         if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); }
