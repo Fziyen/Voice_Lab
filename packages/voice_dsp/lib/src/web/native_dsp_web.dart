@@ -110,7 +110,8 @@ class NativeDsp {
     final p = _m.bytes(_phonation, _phonationBytes);
     final mask = p.getInt32(8, Endian.little);
     double f32(int offset) => p.getFloat32(offset, Endian.little);
-    double? value(int bit, double v) => mask & bit != 0 && v.isFinite ? v : null;
+    double? value(int bit, double v) =>
+        mask & bit != 0 && v.isFinite ? v : null;
     final contrast = f32(32);
     return PhonationFrame(
       timestampUs: readInt64(p, 0),
@@ -140,9 +141,7 @@ class NativeDsp {
       order: i32(12),
       windowSamples: i32(16),
       status: i32(20),
-      residualRatio: coefficients > 0
-          ? d.getFloat64(40, Endian.little)
-          : null,
+      residualRatio: coefficients > 0 ? d.getFloat64(40, Endian.little) : null,
       coefficients: List.unmodifiable(
         List.generate(
           coefficients,

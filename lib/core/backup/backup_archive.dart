@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:voice_io/io.dart';
+import 'package:voice_io/isolate.dart';
 import 'package:voice_vault/voice_vault.dart';
 
 import '../security/sealed_storage.dart';

@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:voice_decode/voice_decode.dart';
+import 'package:voice_io/io.dart';
+import 'package:voice_io/isolate.dart';
 import 'package:voice_vault/voice_vault.dart';
 
 import 'session_analysis.dart' show AnalysisCancellation, AnalysisCancelled;

@@ -1,7 +1,9 @@
 import 'dart:async';
-import 'dart:isolate';
 import 'dart:typed_data';
+
 import 'package:voice_dsp/voice_dsp.dart';
+import 'package:voice_io/isolate.dart';
+
 import '../audio/audio_capture_service.dart';
 
 abstract interface class AnalysisProcessor {

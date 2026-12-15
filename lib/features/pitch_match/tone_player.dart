@@ -1,7 +1,10 @@
 import 'dart:async';
-import 'dart:io';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:voice_io/io.dart';
+
+import '../../core/audio/playable_source.dart';
 import 'pitch_match_logic.dart';
 
 /// Plays synthesized reference tones. Tones are generated, never recorded,
@@ -32,7 +35,7 @@ class AudioplayersTonePlayer implements TonePlayer {
     }
     await _audio.stop();
     await _audio.setReleaseMode(ReleaseMode.release);
-    await _audio.play(DeviceFileSource(path), volume: .7);
+    await _audio.play(playableSource(path), volume: .7);
   }
 
   @override

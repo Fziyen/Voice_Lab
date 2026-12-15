@@ -1,12 +1,13 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:voice_io/io.dart';
 import 'package:voice_vault/voice_vault.dart' show isSealedFile;
 
 import '../security/playback_files.dart';
 import '../security/recording_vault.dart';
 import '../security/sealed_storage.dart';
+import 'playable_source.dart';
 import 'screen_awake.dart';
 
 abstract interface class LocalPlaybackService {
@@ -43,7 +44,7 @@ class AudioplayersLocalPlayback implements LocalPlaybackService {
       );
     }
     await _audio.setReleaseMode(ReleaseMode.release);
-    await _audio.play(DeviceFileSource(path), volume: .6);
+    await _audio.play(playableSource(path), volume: .6);
   }
 
   final _copies = PlaybackFiles();

@@ -5,6 +5,13 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
+/// Another tab of the same site already has the files open.
+class FileStorageInUse implements Exception {
+  const FileStorageInUse();
+  @override
+  String toString() => 'Voice Lab is already open in another tab';
+}
+
 /// The browser's file system for Voice Lab: a tree of files and folders kept
 /// in memory, so the synchronous dart:io calls the app makes work as they do
 /// natively, and written through to IndexedDB so it survives reloads.
@@ -14,19 +21,20 @@ import 'package:web/web.dart' as web;
 /// files, such as decrypted audio for playback) stays in memory and never
 /// reaches the browser's storage.
 class WebFileSystem {
-  WebFileSystem._();
+  WebFileSystem._({bool exclusive = true}) : _exclusive = exclusive;
 
   static final instance = WebFileSystem._();
 
   /// Another view of the same stored files, as a reloaded page would see
   /// them (for tests).
-  factory WebFileSystem.reloaded() => WebFileSystem._();
+  factory WebFileSystem.reloaded() => WebFileSystem._(exclusive: false);
 
   static const memoryOnlyRoot = '/tmp';
   static const blockBytes = 64 * 1024;
   static const _database = 'voice_lab_files';
   static const _entries = 'entries', _blocks = 'blocks';
 
+  final bool _exclusive;
   final _nodes = <String, Node>{'/': Node.directory(0)};
   var _nextId = 1;
   web.IDBDatabase? _db;
@@ -45,6 +53,26 @@ class WebFileSystem {
   Future<void> open() => _opening ??= _open();
 
   Future<void> _open() async {
+    // One tab at a time: each keeps the files in memory, so a second one
+    // would overwrite the first one's changes. The lock lasts until the page
+    // closes.
+    final granted = Completer<bool>();
+    if (!_exclusive) {
+      granted.complete(true);
+    } else {
+      web.window.navigator.locks.request(
+        _database,
+        web.LockOptions(ifAvailable: true),
+        ((web.Lock? lock) {
+          granted.complete(lock != null);
+          return lock == null ? null : Completer<JSAny?>().future.toJS;
+        }).toJS,
+      );
+    }
+    if (!await granted.future) {
+      _opening = null;
+      throw const FileStorageInUse();
+    }
     final request = web.window.indexedDB.open(_database, 1);
     request.onupgradeneeded = ((web.Event _) {
       final db = request.result! as web.IDBDatabase;
@@ -258,7 +286,9 @@ class WebFileSystem {
     _dropBlocksFrom.update(node.id, (v) => min(v, keep), ifAbsent: () => keep);
     _dirtyBlocks[node.id]?.removeWhere((b) => b >= keep);
     // The last kept block may now be shorter.
-    if (keep > 0) _dirtyBlocks.putIfAbsent(node.id, () => <int>{}).add(keep - 1);
+    if (keep > 0) {
+      _dirtyBlocks.putIfAbsent(node.id, () => <int>{}).add(keep - 1);
+    }
   }
 
   void _scheduleFlush() {

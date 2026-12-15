@@ -2,7 +2,8 @@
 // The browser build only; other platforms compile the C code natively.
 
 /// SHA-256 over the C sources, wasm/runtime.c and wasm/include.
-const wasmSourceHash = '662d952c564b2e11869c835ba9640697a7b5819d9228078e8f4750e925608730';
+const wasmSourceHash =
+    '662d952c564b2e11869c835ba9640697a7b5819d9228078e8f4750e925608730';
 
 /// The WebAssembly module, base64.
 const wasmModuleBase64 =

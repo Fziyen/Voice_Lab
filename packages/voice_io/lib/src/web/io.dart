@@ -35,8 +35,11 @@ class FileSystemException implements IOException {
 }
 
 class PathNotFoundException extends FileSystemException {
-  const PathNotFoundException(String path, OSError osError, [String message = ''])
-    : super(message, path, osError);
+  const PathNotFoundException(
+    String path,
+    OSError osError, [
+    String message = '',
+  ]) : super(message, path, osError);
 }
 
 class PathExistsException extends FileSystemException {
@@ -124,8 +127,10 @@ abstract class FileSystemEntity {
   FileStat statSync() => FileStat.statSync(path);
   Future<FileStat> stat() async => statSync();
 
-  static FileSystemEntityType typeSync(String path, {bool followLinks = true}) =>
-      FileStat.statSync(path).type;
+  static FileSystemEntityType typeSync(
+    String path, {
+    bool followLinks = true,
+  }) => FileStat.statSync(path).type;
   static Future<FileSystemEntityType> type(
     String path, {
     bool followLinks = true,
@@ -375,13 +380,15 @@ class Directory extends FileSystemEntity {
     createSync(recursive: true);
     final random = Random();
     while (true) {
-      final name = '${prefix ?? ''}${random.nextInt(1 << 32).toRadixString(36)}';
+      final name =
+          '${prefix ?? ''}${random.nextInt(1 << 32).toRadixString(36)}';
       final dir = Directory('$_normalized/$name');
       if (_fs[dir.path] == null) return dir..createSync();
     }
   }
 
-  Future<Directory> createTemp([String? prefix]) async => createTempSync(prefix);
+  Future<Directory> createTemp([String? prefix]) async =>
+      createTempSync(prefix);
 
   @override
   void deleteSync({bool recursive = false}) {
@@ -523,7 +530,11 @@ class RandomAccessFile {
     final want = (end ?? buffer.length) - start;
     final count = max(0, min(want, _node.length - _position));
     if (count > 0) {
-      buffer.setRange(start, start + count, _node.bytes(_position, _position + count));
+      buffer.setRange(
+        start,
+        start + count,
+        _node.bytes(_position, _position + count),
+      );
       _position += count;
     }
     return count;
@@ -612,6 +623,5 @@ abstract final class Platform {
   static const Map<String, String> environment = {};
   static String get operatingSystemVersion => web.window.navigator.userAgent;
   static String get localeName => web.window.navigator.language;
-  static int get numberOfProcessors =>
-      web.window.navigator.hardwareConcurrency;
+  static int get numberOfProcessors => web.window.navigator.hardwareConcurrency;
 }

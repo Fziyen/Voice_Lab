@@ -1,12 +1,13 @@
 import 'dart:async';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:voice_io/io.dart';
+import 'package:voice_io/isolate.dart';
 
+import '../../core/audio/playable_source.dart';
 import 'melody_exercises.dart';
 
 /// The line of [exercise] from [startHz] as a soft tone (fundamental plus
@@ -107,7 +108,7 @@ class AudioplayersMelodyPlayer implements MelodyPlayer {
     _files.add(file.path);
     await _audio.stop();
     await _audio.setReleaseMode(ReleaseMode.release);
-    await _audio.play(DeviceFileSource(file.path), volume: .7);
+    await _audio.play(playableSource(file.path), volume: .7);
   }
 
   @override

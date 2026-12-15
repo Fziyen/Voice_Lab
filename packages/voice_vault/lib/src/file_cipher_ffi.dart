@@ -28,7 +28,14 @@ final class FileCipher implements Finalizable {
           .asTypedList(fileKeyContext.length + 32)
           .setAll(fileKeyContext.length, header.sublist(16, 48));
       master.asTypedList(32).setAll(0, key.bytes);
-      cryptoBlake2bKeyed(_key, 32, master, 32, message, fileKeyContext.length + 32);
+      cryptoBlake2bKeyed(
+        _key,
+        32,
+        master,
+        32,
+        message,
+        fileKeyContext.length + 32,
+      );
     } finally {
       cryptoWipe(master.cast(), 32);
       malloc.free(master);

@@ -55,7 +55,7 @@ build() {
     echo "// The browser build only; other platforms compile the C code natively."
     echo ""
     echo "/// SHA-256 over the C sources, wasm/runtime.c and wasm/include."
-    echo "const wasmSourceHash = '$hash';"
+    printf "const wasmSourceHash =\n    '%s';\n" "$hash"
     echo ""
     echo "/// The WebAssembly module, base64."
     printf "const wasmModuleBase64 =\n    '"

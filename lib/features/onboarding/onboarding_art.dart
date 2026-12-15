@@ -1,7 +1,9 @@
-import 'dart:io' show Platform;
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:voice_io/io.dart' show Platform;
+
 import '../../app/voice_lab_mark.dart';
 
 /// Looping illustrations for the introduction. Every drawing is periodic in

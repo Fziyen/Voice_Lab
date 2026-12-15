@@ -1,10 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:voice_dsp/voice_dsp.dart' show dspEngineVersion;
+import 'package:voice_io/io.dart';
+import 'package:voice_io/isolate.dart';
 
 import '../../core/models/local_audio_agreement.dart';
 import '../../core/security/random_name.dart';

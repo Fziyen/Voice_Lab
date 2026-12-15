@@ -122,4 +122,3 @@ class AnalysisFrame {
       ? 'Unvoiced / acquiring signal'
       : 'Voiced';
 }
-

@@ -621,7 +621,7 @@ packages:
     source: hosted
     version: "2.2.2"
   path_provider_platform_interface:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: path_provider_platform_interface
       sha256: "484838772624c3a4b94f1e44a3e19897fee738f2d5c4ce448443b0417f7c9dda"
@@ -1008,7 +1008,7 @@ packages:
     source: path
     version: "0.0.4"
   voice_io:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "packages/voice_io"
       relative: true
@@ -1038,7 +1038,7 @@ packages:
     source: hosted
     version: "1.7.0"
   web:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: web
       sha256: e119e82ac4795c7925103b7cf3768191f33941b99e7ccffbd6c645201d9f606b

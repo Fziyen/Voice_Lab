@@ -1,6 +1,9 @@
 import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+
+import '../../core/audio/playable_source.dart';
 import '../../core/audio/screen_awake.dart';
 import '../../core/models/analysis_frame.dart';
 import '../../core/security/playback_files.dart';
@@ -39,7 +42,7 @@ class LocalSessionPlayer implements SessionAudioPlayer {
   @override
   Future<void> source(String path) async {
     await _player.setReleaseMode(ReleaseMode.stop);
-    await _player.setSource(DeviceFileSource(path));
+    await _player.setSource(playableSource(path));
   }
 
   @override

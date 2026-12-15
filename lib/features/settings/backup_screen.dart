@@ -1,16 +1,18 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:voice_io/io.dart';
 import 'package:voice_vault/voice_vault.dart';
 
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
 import '../../core/backup/backup_archive.dart';
+import '../../core/platform/picked_file.dart';
 import '../practice_sessions/practice_log.dart';
 import '../practice_sessions/session_repository.dart';
 
@@ -80,6 +82,15 @@ class LocalBackupService implements BackupService {
 
   @override
   Future<bool> deliver(String path, String fileName, Rect? origin) async {
+    if (kIsWeb) {
+      // Browsers download the file; there is no location to copy it to.
+      await FilePicker.saveFile(
+        fileName: fileName,
+        bytes: await File(path).readAsBytes(),
+        dialogTitle: 'Save backup',
+      );
+      return true;
+    }
     if (Platform.isAndroid || Platform.isIOS) {
       // Large files can't go through the save dialog's memory buffer on
       // phones; the share sheet streams the file (Save to Files, Drive…).
@@ -105,7 +116,7 @@ class LocalBackupService implements BackupService {
   @override
   Future<String?> pick() async {
     final file = await FilePicker.pickFile(dialogTitle: 'Choose a backup');
-    return file?.path;
+    return file == null ? null : pickedFilePath(file);
   }
 
   @override
