@@ -12,6 +12,8 @@ dependencies:
   hooks: ^2.2.0
   logging: ^1.3.0
   native_toolchain_c: ^0.19.6
+  voice_io:
+    path: ../voice_io
 
 dev_dependencies:
   flutter_lints: ^6.0.0

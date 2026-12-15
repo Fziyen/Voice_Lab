@@ -1007,6 +1007,13 @@ packages:
       relative: true
     source: path
     version: "0.0.4"
+  voice_io:
+    dependency: transitive
+    description:
+      path: "packages/voice_io"
+      relative: true
+    source: path
+    version: "0.1.0"
   voice_vault:
     dependency: "direct main"
     description:
