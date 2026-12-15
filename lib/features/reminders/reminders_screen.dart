@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/analysis_widgets.dart';
@@ -111,7 +112,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
     if (!granted) {
       setState(
         () => error =
-            'Voice Lab isn\'t allowed to send notifications. Turn them on for Voice Lab in your device\'s Settings app, then try again.',
+            'Voice Lab isn\'t allowed to send notifications. Turn them on for Voice Lab in $notificationSettingsPlace, then try again.',
       );
       return;
     }
@@ -219,9 +220,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
         if (mounted) setState(() => permission = granted);
         if (!granted) {
           messenger.showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Notifications are off for Voice Lab. Turn them on in your device\'s Settings app.',
+                'Notifications are off for Voice Lab. Turn them on in $notificationSettingsPlace.',
               ),
             ),
           );
@@ -251,14 +252,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       body: s == null
           ? const Center(child: CircularProgressIndicator())
           : !service.notifier.supported
-          ? _page([
-              const LabCard(
-                child: InfoNote(
-                  text:
-                      'Practice reminders are available on Android, iPhone, iPad and Mac.',
-                ),
-              ),
-            ])
+          ? _page([LabCard(child: InfoNote(text: remindersUnavailable))])
           : _page([
               LabCard(
                 padding: 4,
@@ -273,13 +267,17 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   onChanged: _setEnabled,
                 ),
               ),
+              if (kIsWeb) ...[
+                const SizedBox(height: LabSpace.md),
+                const InfoNote(text: remindersInBrowser),
+              ],
               if (s.enabled && permission == false) ...[
                 const SizedBox(height: LabSpace.md),
                 InfoNote(
                   icon: Icons.notifications_off_outlined,
                   color: theme.colorScheme.error,
                   text:
-                      'Notifications are turned off for Voice Lab, so reminders can\'t appear. Turn them on in your device\'s Settings app.',
+                      'Notifications are turned off for Voice Lab, so reminders can\'t appear. Turn them on in $notificationSettingsPlace.',
                 ),
               ],
               if (error != null) ...[

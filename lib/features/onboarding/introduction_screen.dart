@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/analysis_widgets.dart' show InfoNote;
 import '../../app/design_tokens.dart';
 import '../../app/voice_lab_mark.dart';
 import '../../core/audio/microphone_permission_service.dart';
@@ -230,7 +232,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       if (!granted) {
         setState(
           () => reminderError =
-              'Notifications are off for Voice Lab. You can turn them on later in your device\'s Settings app, then in Settings → Practice reminders.',
+              'Notifications are off for Voice Lab. You can turn them on later in $notificationSettingsPlace, then in Settings → Practice reminders.',
         );
         return;
       }
@@ -815,11 +817,13 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
+      if (kIsWeb && supported) ...[
+        const SizedBox(height: 12),
+        const InfoNote(text: remindersInBrowser),
+      ],
       const SizedBox(height: 20),
       if (!supported) ...[
-        const Text(
-          'Practice reminders are available on Android, iPhone, iPad and Mac.',
-        ),
+        Text(remindersUnavailable),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: next,
