@@ -200,7 +200,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
       } else {
         setState(
           () => error =
-              'Microphone access is off. You can continue without it, or enable access in your device privacy settings and retry.',
+              'Microphone access is off. You can continue without it, or enable access in ${kIsWeb ? 'your browser\'s settings for this site' : 'your device privacy settings'} and retry.',
         );
       }
     } catch (_) {
@@ -750,7 +750,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
         child: needsAgreement
             ? Text(localAudioAgreementText, style: theme.textTheme.bodyMedium)
             : const Text(
-                'Your local audio agreement is already saved. Microphone access is still controlled by your device settings.',
+                'Your local audio agreement is already saved. Microphone access is still controlled by ${kIsWeb ? 'your browser\'s settings for this site' : 'your device settings'}.',
               ),
       ),
       const SizedBox(height: 10),
@@ -966,7 +966,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
         ? '${r.reminders.where((x) => x.enabled).length} times, ${r.weeklyCount} a week'
         : 'Off. Turn them on in Settings';
     final mic = needsAgreement && permissionAllowed != true
-        ? 'Off. Allow it in your device settings'
+        ? 'Off. Allow it in your ${kIsWeb ? 'browser\'s site settings' : 'device settings'}'
         : 'Ready when you press Start';
     return [
       const Center(child: CelebrationArt()),
