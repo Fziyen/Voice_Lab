@@ -16,8 +16,11 @@ dependencies:
     path: packages/voice_dsp
   voice_vault:
     path: packages/voice_vault
+  voice_io:
+    path: packages/voice_io
   shared_preferences: ^2.5.6
   path_provider: ^2.1.6
+  path_provider_platform_interface: ^2.1.2
   crypto: ^3.0.7
   audioplayers: ^6.8.1
   file_picker: ^13.1.0
@@ -31,6 +34,7 @@ dependencies:
   url_launcher: ^6.3.3
   share_plus: ^13.3.1
   material_ui: ^1.13.0
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

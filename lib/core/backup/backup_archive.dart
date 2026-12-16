@@ -1,9 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:voice_io/bytes.dart';
+import 'package:voice_io/io.dart';
+import 'package:voice_io/isolate.dart';
 import 'package:voice_vault/voice_vault.dart';
 
 import '../security/sealed_storage.dart';
@@ -131,7 +132,7 @@ const _referenceFiles = {
   'sample.json',
   'corpus.draft.json',
 };
-const _maxEntryBytes = 1 << 34; // 16 GiB
+const _maxEntryBytes = 0x400000000; // 16 GiB
 const _block = 1 << 20;
 
 /// Writes the archive into a sealed stream with a container header.
@@ -154,7 +155,7 @@ class _ArchiveWriter {
     final b = ByteData(2 + n.length + 8);
     b.setUint16(0, n.length, Endian.little);
     b.buffer.asUint8List().setAll(2, n);
-    b.setUint64(2 + n.length, size, Endian.little);
+    b.writeUint64(2 + n.length, size, Endian.little);
     _out.add(b.buffer.asUint8List());
   }
 
@@ -231,7 +232,7 @@ class _ArchiveReader {
     final n = ByteData.sublistView(_read(2)).getUint16(0, Endian.little);
     if (n == 0) return null;
     final name = utf8.decode(_read(n), allowMalformed: true);
-    final size = ByteData.sublistView(_read(8)).getUint64(0, Endian.little);
+    final size = ByteData.sublistView(_read(8)).readUint64(0, Endian.little);
     if (size < 0 || size > _maxEntryBytes || _at + size > _in.length) {
       throw const BackupException(BackupProblem.damaged);
     }

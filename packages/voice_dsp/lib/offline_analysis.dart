@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'package:voice_io/io.dart';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'src/pcm_wave_reader.dart';
@@ -49,7 +49,8 @@ Future<Map<String, Object?>> analyzeWave({
     'duration_seconds': wav.frameCount / wav.sampleRate,
     'formant_ceiling_hz': formantCeiling,
     'preemphasis_hz': 50,
-    'analysis': 'weighted LP (autocorrelation LPC gate) / Hamming; YIN; Hann STFT',
+    'analysis':
+        'weighted LP (autocorrelation LPC gate) / Hamming; YIN; Hann STFT',
     'timestamp':
         'window centre, seconds from input start; FIR delay compensated',
     'chunk_samples': min(8192, wav.sampleRate ~/ 100),

@@ -1,8 +1,10 @@
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:typed_data';
+
 import 'package:path_provider/path_provider.dart';
+import 'package:voice_io/io.dart';
+import 'package:voice_io/isolate.dart';
 import 'package:voice_vault/voice_vault.dart';
+
 import '../../features/practice_sessions/streaming_session_writer.dart'
     show waveHeader;
 import 'random_name.dart';
@@ -22,7 +24,7 @@ class PlaybackFiles {
   static Future<Directory> defaultDirectory() async {
     Directory base;
     try {
-      base = await getTemporaryDirectory();
+      base = Directory((await getTemporaryDirectory()).path);
     } catch (_) {
       base = Directory.systemTemp; // No platform plugin (tests, tools).
     }

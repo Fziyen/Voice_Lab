@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show DartPluginRegistrant;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+
 import '../practice_sessions/practice_log.dart';
+import 'browser_reminders.dart';
 import 'reminder_models.dart';
 
 enum ReminderAction {
@@ -20,6 +23,21 @@ enum ReminderAction {
   /// Remind me later: shows it again after the snooze time, without opening the app.
   snooze,
 }
+
+/// Where notifications are turned back on.
+String get notificationSettingsPlace => kIsWeb
+    ? 'your browser\'s settings for this site'
+    : 'your device\'s Settings app';
+
+/// Why there are no reminders here.
+String get remindersUnavailable => kIsWeb
+    ? 'This browser can\'t show notifications. On iPhone and iPad, add Voice Lab to your Home Screen and open it from there.'
+    : 'Practice reminders are available on Android, iPhone, iPad and Mac.';
+
+/// Browsers show a reminder only while the app runs (see
+/// BrowserReminderNotifier).
+const remindersInBrowser =
+    'In a browser, reminders arrive while Voice Lab is open in a tab. The tab can stay in the background.';
 
 class ReminderResponse {
   const ReminderResponse(this.action, this.body);
@@ -74,7 +92,9 @@ class Reminders {
     this.read,
     this.write,
     DateTime Function()? clock,
-  }) : notifier = notifier ?? LocalReminderNotifier(),
+  }) : notifier =
+           notifier ??
+           (kIsWeb ? browserReminderNotifier() : LocalReminderNotifier()),
        practisedOn = practisedOn ?? PracticeLog().practisedOn,
        clock = clock ?? DateTime.now;
 

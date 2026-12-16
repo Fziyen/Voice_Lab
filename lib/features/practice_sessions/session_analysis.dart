@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:voice_dsp/voice_dsp.dart' show NativeDsp;
+import 'package:voice_io/bytes.dart';
+import 'package:voice_io/io.dart';
+import 'package:voice_io/isolate.dart';
 import 'package:voice_vault/voice_vault.dart';
 
 import '../../core/models/analysis_frame.dart';
@@ -17,9 +18,9 @@ const waveCellUs = 200000;
 
 Uint8List encodeAcoustic(AnalysisFrame f, int start, int end, double peak) {
   final bytes = Uint8List(acousticRowBytes), d = ByteData.sublistView(bytes);
-  d.setInt64(0, f.timestampUs, Endian.little);
-  d.setInt64(8, start, Endian.little);
-  d.setInt64(16, end, Endian.little);
+  d.writeInt64(0, f.timestampUs, Endian.little);
+  d.writeInt64(8, start, Endian.little);
+  d.writeInt64(16, end, Endian.little);
   d.setUint32(24, f.flags, Endian.little);
   d.setFloat32(28, f.rmsDb, Endian.little);
   d.setFloat32(32, f.f0 ?? double.nan, Endian.little);
@@ -62,7 +63,7 @@ AnalysisFrame decodeAcoustic(Uint8List bytes) {
     throw const FormatException('Unsupported or corrupt acoustic data');
   }
   return AnalysisFrame(
-    timestampUs: d.getInt64(0, Endian.little),
+    timestampUs: d.readInt64(0, Endian.little),
     sampleRate: d.getInt32(56, Endian.little),
     analysisRate: rate,
     frameSize: d.getInt32(64, Endian.little),
@@ -357,7 +358,7 @@ ReplayWindow _readWindow(
       while (low < high) {
         final mid = (low + high) ~/ 2;
         final bytes = file.read(mid * acousticRowBytes, 8);
-        if (ByteData.sublistView(bytes).getInt64(0, Endian.little) < time) {
+        if (ByteData.sublistView(bytes).readInt64(0, Endian.little) < time) {
           low = mid + 1;
         } else {
           high = mid;
@@ -384,8 +385,8 @@ ReplayWindow _readWindow(
           d = ByteData.sublistView(bytes),
           f = decodeAcoustic(bytes);
       frames.add(f);
-      final start = d.getInt64(8, Endian.little),
-          end = d.getInt64(16, Endian.little);
+      final start = d.readInt64(8, Endian.little),
+          end = d.readInt64(16, Endian.little);
       if (start <= positionUs && positionUs < end) current = f;
     }
   } finally {
@@ -482,7 +483,7 @@ Future<Map<String, Object?>?> summaryFromAcoustics(String path) {
     for (var i = 0; i < 3; i++) d.getFloat32(o + 40 + i * 4, le),
   ];
   final frame = AnalysisFrame(
-    timestampUs: d.getInt64(o, le),
+    timestampUs: d.readInt64(o, le),
     sampleRate: d.getInt32(o + 56, le),
     analysisRate: rate,
     frameSize: d.getInt32(o + 64, le),
@@ -495,5 +496,5 @@ Future<Map<String, Object?>?> summaryFromAcoustics(String path) {
     formants: formants.every((v) => v.isFinite && v > 0) ? formants : null,
     spectrumDb: const [],
   );
-  return (frame, d.getInt64(o + 8, le), d.getInt64(o + 16, le));
+  return (frame, d.readInt64(o + 8, le), d.readInt64(o + 16, le));
 }

@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:voice_io/isolate.dart';
 
 import '../../core/audio/audio_capture_service.dart';
 import '../../core/audio/local_playback_service.dart';
@@ -235,7 +235,9 @@ class ReferenceCaptureController extends ChangeNotifier {
     } catch (error) {
       if (epoch != _epoch || _disposed || !consent) return;
       inputMessage = error is MicrophoneDenied
-          ? 'Microphone permission denied. Enable it in system settings, then list inputs again.'
+          ? kIsWeb
+                ? 'Microphone permission denied. Allow it in your browser\'s site settings, then list inputs again.'
+                : 'Microphone permission denied. Enable it in system settings, then list inputs again.'
           : 'Cannot list inputs: $error';
     }
   }
@@ -378,7 +380,9 @@ class ReferenceCaptureController extends ChangeNotifier {
       if (epoch != _epoch || _disposed) return;
       state = ReferenceCaptureState.error;
       message = error is MicrophoneDenied
-          ? 'Microphone permission denied. Enable it in system settings and retry.'
+          ? kIsWeb
+                ? 'Microphone permission denied. Allow it in your browser\'s site settings and retry.'
+                : 'Microphone permission denied. Enable it in system settings and retry.'
           : 'Unable to start reference capture: $error';
       _notify();
     }

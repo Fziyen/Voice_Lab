@@ -5,6 +5,9 @@ import 'package:native_toolchain_c/native_toolchain_c.dart';
 
 void main(List<String> args) async {
   await build(args, (input, output) async {
+    // Browsers run the WebAssembly build of the same C code (wasm/build.sh),
+    // so the web build compiles nothing here.
+    if (!input.config.buildCodeAssets) return;
     final packageName = input.packageName;
     final cbuilder = CBuilder.library(
       name: packageName,

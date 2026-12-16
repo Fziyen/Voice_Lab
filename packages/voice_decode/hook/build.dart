@@ -7,6 +7,8 @@ import 'package:native_toolchain_c/native_toolchain_c.dart';
 /// MediaCodec on Android, and a stub that refuses every file elsewhere.
 void main(List<String> args) async {
   await build(args, (input, output) async {
+    // Browsers have no decoder, so the web build compiles nothing.
+    if (!input.config.buildCodeAssets) return;
     final os = input.config.code.targetOS;
     final apple = os == OS.iOS || os == OS.macOS;
     await CBuilder.library(

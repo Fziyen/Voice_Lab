@@ -1,7 +1,9 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:voice_decode/voice_decode.dart';
+import 'package:voice_io/io.dart';
+
+import '../../core/platform/picked_file.dart';
 
 /// An audio file chosen to import.
 class PickedAudio {
@@ -45,14 +47,17 @@ Future<PickedAudio?> pickAudioFile() async {
         ? pickerExtensions
         : const ['wav', 'wave'],
   );
-  final path = file?.path;
-  if (file == null || path == null) return null;
+  if (file == null) return null;
+  final path = await pickedFilePath(file);
+  if (path == null) return null;
   return PickedAudio(path, file.name);
 }
 
 /// On phones the picker hands over a copy in the app's cache; remove it once
 /// the import (which stores its own encrypted copy) is done.
 Future<void> releasePickedFiles() async {
+  // Browsers: the copy made in memory when the file was picked.
+  if (kIsWeb) return releasePickedCopies();
   if (!Platform.isAndroid && !Platform.isIOS) return;
   try {
     await FilePicker.clearTemporaryFiles();

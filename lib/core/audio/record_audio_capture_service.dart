@@ -1,6 +1,9 @@
-import 'dart:io';
 import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:record/record.dart';
+import 'package:voice_io/io.dart';
+
 import '../storage/input_boost_store.dart';
 import 'audio_capture_service.dart';
 import 'audio_operation_trace.dart';
@@ -92,7 +95,10 @@ class RecordAudioCaptureService implements InputSelectableCapture {
   }
 
   Future<CaptureSession> _start() async {
-    if (!(Platform.isMacOS ||
+    // record_web streams little-endian PCM16 at the requested rate and
+    // channel count too: its worklet resamples and remixes to them.
+    if (!(kIsWeb ||
+        Platform.isMacOS ||
         Platform.isIOS ||
         Platform.isAndroid ||
         Platform.isWindows)) {

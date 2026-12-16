@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:voice_io/io.dart' show Platform;
 
 import '../../core/audio/audio_capture_service.dart';
 import '../../core/audio/audio_operation_trace.dart';
@@ -255,8 +255,9 @@ class LiveAnalysisController extends ChangeNotifier
       if (epoch == _epoch) {
         await _release();
         state = CaptureState.denied;
-        message =
-            'Microphone permission denied. Enable it in system settings, then retry.';
+        message = kIsWeb
+            ? 'Microphone permission denied. Allow it in your browser\'s site settings, then retry.'
+            : 'Microphone permission denied. Enable it in system settings, then retry.';
         _notify();
       }
     } catch (e) {

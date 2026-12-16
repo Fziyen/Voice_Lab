@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:voice_decode/voice_decode.dart';
+import 'package:voice_io/bytes.dart';
+import 'package:voice_io/io.dart';
+import 'package:voice_io/isolate.dart';
 import 'package:voice_vault/voice_vault.dart';
 
 import 'session_analysis.dart' show AnalysisCancellation, AnalysisCancelled;
@@ -533,7 +534,7 @@ DateTime? mp4RecordedAt(RandomAccessFile file) {
       var header = 8;
       if (size == 1) {
         if (h.length < 16) return null;
-        size = d.getUint64(8);
+        size = d.readUint64(8);
         header = 16;
       } else if (size == 0) {
         size = end - at;
@@ -562,7 +563,7 @@ DateTime? mp4RecordedAt(RandomAccessFile file) {
     if (mvhd == null) return null;
     file.setPositionSync(mvhd.$1);
     final v = ByteData.sublistView(file.readSync(12));
-    final seconds = v.getUint8(0) == 1 ? v.getUint64(4) : v.getUint32(4);
+    final seconds = v.getUint8(0) == 1 ? v.readUint64(4) : v.getUint32(4);
     final t = DateTime.utc(1904).add(Duration(seconds: seconds)).toLocal();
     final now = DateTime.now();
     if (t.isBefore(DateTime(2001)) ||

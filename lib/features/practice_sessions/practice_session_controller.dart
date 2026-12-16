@@ -1,6 +1,8 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
+import 'package:voice_io/io.dart' show Platform;
+
 import '../../core/audio/audio_capture_service.dart';
 import '../live_analysis/live_analysis_controller.dart';
 import 'audio_import.dart';

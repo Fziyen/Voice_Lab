@@ -1,8 +1,11 @@
 import 'dart:convert';
-import 'dart:isolate';
 import 'dart:typed_data';
+
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:voice_io/isolate.dart';
+
 import '../../core/security/recording_vault.dart';
 import '../../core/security/sealed_storage.dart';
 import 'session_models.dart';
@@ -15,14 +18,16 @@ abstract interface class SessionExportService {
 
 class PickerSessionExport implements SessionExportService {
   @override
-  Future<bool> saveZip(String suggestedName, Uint8List bytes) async =>
-      await FilePicker.saveFile(
-        fileName: suggestedName,
-        bytes: bytes,
-        mimeType: 'application/zip',
-        dialogTitle: 'Export practice session',
-      ) !=
-      null;
+  Future<bool> saveZip(String suggestedName, Uint8List bytes) async {
+    final saved = await FilePicker.saveFile(
+      fileName: suggestedName,
+      bytes: bytes,
+      mimeType: 'application/zip',
+      dialogTitle: 'Export practice session',
+    );
+    // Browsers download the file and report no location.
+    return saved != null || kIsWeb;
+  }
 }
 
 String exportFileName(PracticeSession s) {

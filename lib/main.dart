@@ -3,20 +3,33 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:voice_io/io.dart' show FileStorageInUse;
 
 import 'app/confirm_dialog.dart';
+import 'app/open_in_another_tab.dart';
 import 'app/voice_lab_shell.dart';
 import 'app/voice_lab_theme.dart';
 import 'core/audio/microphone_permission_service.dart';
 import 'core/models/voice_preferences.dart';
+import 'core/platform/web_platform.dart';
 import 'core/storage/voice_preferences_store.dart';
 import 'features/live_analysis/live_analysis_controller.dart';
 import 'features/onboarding/introduction_screen.dart';
 import 'features/practice_sessions/session_repository.dart';
 import 'features/reminders/reminder_service.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The browser loads its stored files and engines first; elsewhere this
+  // isn't called at all.
+  if (kIsWeb) {
+    try {
+      await prepareWebPlatform();
+    } on FileStorageInUse {
+      runApp(const OpenInAnotherTabApp());
+      return;
+    }
+  }
   registerBundledLicenses();
   runApp(const VoiceLabApp());
   // Reminders never delay or block the first frame.
