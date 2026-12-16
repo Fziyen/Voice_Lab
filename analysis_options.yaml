@@ -1,6 +1,7 @@
 analyzer:
   exclude:
     - build/**
+    - docs/**
     - android/**
     - ios/**
     - web/**
