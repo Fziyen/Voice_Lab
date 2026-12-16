@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <base href="/app/">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Voice Lab: private, on-device voice training.">
+  <meta name="theme-color" content="#07090c">
 
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -15,8 +17,84 @@
 
   <title>Voice Lab</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Loading screen, shown until Flutter draws its first frame. -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #07090c; }
+    #splash {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; box-sizing: border-box; text-align: center;
+      background: radial-gradient(60% 45% at 50% 42%, rgba(91, 206, 250, .08), transparent 70%), #07090c;
+      color: #e6edf3;
+      font: 400 15px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: opacity .35s ease;
+    }
+    #splash.done { opacity: 0; pointer-events: none; }
+    #splash .mark {
+      width: 112px; height: 112px; border-radius: 28px;
+      background: #14181d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 20px 60px -20px rgba(91, 206, 250, .35);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    #splash .mark i {
+      display: block; width: 6px; border-radius: 3px; height: var(--h);
+      animation: wave 1.1s ease-in-out infinite; animation-delay: var(--d);
+      transform-origin: center;
+    }
+    #splash .b { background: #5bcefa; }
+    #splash .p { background: #f5a9b8; }
+    #splash .w { background: #ffffff; }
+    @keyframes wave {
+      0%, 100% { transform: scaleY(.45); }
+      50% { transform: scaleY(1); }
+    }
+    #splash h1 { margin: 28px 0 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; color: #fff; }
+    #splash .status { margin: 6px 0 0; color: #9198a1; min-height: 1.5em; }
+    #splash .hint { margin: 18px 0 0; max-width: 320px; color: #6e7681; font-size: 14px; opacity: 0; transition: opacity .4s ease; }
+    #splash .hint.show { opacity: 1; }
+    #splash a { color: #5bcefa; }
+    @media (prefers-reduced-motion: reduce) {
+      #splash .mark i { animation: none; }
+      #splash, #splash .hint { transition: none; }
+    }
+  </style>
 </head>
 <body>
+  <div id="splash" role="status" aria-live="polite">
+    <div class="mark" aria-hidden="true">
+      <i class="b" style="--h:22px;--d:-.6s"></i>
+      <i class="b" style="--h:36px;--d:-.45s"></i>
+      <i class="p" style="--h:50px;--d:-.3s"></i>
+      <i class="w" style="--h:62px;--d:-.15s"></i>
+      <i class="p" style="--h:50px;--d:-.3s"></i>
+      <i class="b" style="--h:36px;--d:-.45s"></i>
+      <i class="b" style="--h:22px;--d:-.6s"></i>
+    </div>
+    <h1>Voice Lab</h1>
+    <p class="status">Loading…</p>
+    <p class="hint">The first visit takes a little longer while Voice Lab downloads. After that it opens faster.</p>
+  </div>
+
+  <script>
+    (function () {
+      var splash = document.getElementById('splash');
+      var hint = splash.querySelector('.hint');
+      var status = splash.querySelector('.status');
+      var hintTimer = setTimeout(function () { hint.classList.add('show'); }, 3000);
+      var slowTimer = setTimeout(function () {
+        status.textContent = 'This is taking longer than usual.';
+        hint.innerHTML = 'Check your internet connection, then <a href="">try again</a>.';
+        hint.classList.add('show');
+      }, 45000);
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(hintTimer);
+        clearTimeout(slowTimer);
+        splash.classList.add('done');
+        setTimeout(function () { splash.remove(); }, 400);
+      }, { once: true });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
