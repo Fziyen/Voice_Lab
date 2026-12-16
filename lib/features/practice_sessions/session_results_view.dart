@@ -8,6 +8,7 @@ import '../../app/design_tokens.dart';
 import '../../app/measurement_summary.dart';
 import '../../app/review_keyboard_controls.dart';
 import '../../core/models/voice_preferences.dart';
+import 'browser_storage_notice.dart';
 import 'practice_preferences.dart';
 import 'practice_session_controller.dart';
 import 'session_graphs.dart';
@@ -74,6 +75,8 @@ class SessionResultsViewState extends State<SessionResultsView> {
   Future<bool> saveNow() async {
     final c = widget.controller;
     if (c.busy) return false;
+    if (!c.saved && !await confirmBrowserStorage(context)) return false;
+    if (!mounted || c.busy) return false;
     // Saving never waits on the audio player: a stuck native player used to
     // make Save do nothing.
     unawaited(widget.replay.pause());
