@@ -29,7 +29,7 @@
     <header class="doc-head">
       <p class="eyebrow">Legal</p>
       <h1>Voice Lab Privacy Policy</h1>
-      <p class="meta">Effective date: 10 December 2026. The same policy is in the app, under Settings → About → Privacy policy.</p>
+      <p class="meta">Effective date: 16 December 2026. The same policy is in the app, under Settings → About → Privacy policy.</p>
     </header>
 
     <p>Voice Lab ("the app") is made by Lena Fziyen. This policy explains what the app does with your information.</p>
@@ -62,6 +62,18 @@
 
     <h3 id="backups">Backups</h3>
     <p>If you choose Settings → Recordings &amp; privacy → Back up &amp; restore, the app creates one file with your saved sessions (audio, measurements, names and notes), your reference recordings and your practice log, encrypted with a passphrase you choose (Argon2id and XChaCha20-Poly1305). It is handed to your system's save dialog or share sheet, and you decide where it goes. The passphrase is never stored or sent anywhere; without it the backup cannot be opened, by anyone. Restoring reads a backup you pick and adds its contents to this device's encrypted storage. The app never makes or uploads backups by itself.</p>
+
+    <h2 id="browser">In a browser</h2>
+    <p>Voice Lab also runs in a web browser. It works as described above, with these differences:</p>
+    <ul>
+      <li><strong>Where your data is kept.</strong> Everything listed under "Data stored on your device" is kept in your browser's storage for the Voice Lab site (IndexedDB and local storage), on your own computer or phone. It is not sent to the website or anywhere else. Temporary copies, such as the decrypted audio used when you listen back, stay in memory only and are gone when you close the page.</li>
+      <li><strong>Encryption.</strong> Recordings are encrypted in the same way, but browsers have no secure key store like Android Keystore or Apple Keychain, so the key is kept in your browser's storage for the site. This protects less than a device key store: someone who can use your browser profile could reach the key.</li>
+      <li><strong>Microphone.</strong> Your browser asks before Voice Lab can use the microphone. You can allow or block it at any time in your browser's site settings.</li>
+      <li><strong>Practice reminders.</strong> When you turn them on, your browser asks for permission to show notifications. Browsers can't schedule notifications without a push server, which Voice Lab doesn't have, so reminders appear only while Voice Lab is open in a tab. Nothing is sent anywhere.</li>
+      <li><strong>Importing, exporting and backups.</strong> A file you import is read into the page; the original file is not changed. Exports and backups are saved as downloads, and you decide where they go.</li>
+      <li><strong>Deleting your data.</strong> Besides deleting it in the app, you can remove everything by clearing the Voice Lab site's data in your browser's settings. Clearing your browsing data can remove it too, so make a backup if you want to keep your sessions.</li>
+      <li><strong>The website.</strong> The website and the browser version are delivered by a hosting provider (Vercel). Like any web server, it receives your IP address and basic details of each request, such as your browser and the time, in order to send you the pages, and may keep these in its logs under its own privacy policy. The website and the browser version use no cookies, analytics or third-party scripts, and load all their files and fonts from the site itself.</li>
+    </ul>
 
     <h2 id="does-not">What the app does not do</h2>
     <ul>
