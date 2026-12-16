@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/analysis_widgets.dart';
@@ -16,6 +17,13 @@ String _formatTime(BuildContext context, int hour, int minute) =>
       TimeOfDay(hour: hour, minute: minute),
       alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
     );
+
+/// Only Android batches alarms to save battery; other platforms don't
+/// mention it (the App Store doesn't allow naming other platforms).
+String _androidDelayNote() =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+    ? ' Android may deliver them, and snoozed ones, a few minutes late to save battery.'
+    : '';
 
 int _idCounter = 0;
 String _newId() =>
@@ -384,9 +392,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 ),
               ),
               const SizedBox(height: LabSpace.lg),
-              const InfoNote(
+              InfoNote(
                 text:
-                    'Reminders are set up on this device only; nothing is sent anywhere. Tapping one opens Home. Android may deliver them, and snoozed ones, a few minutes late to save battery.',
+                    'Reminders are set up on this device only; nothing is sent anywhere. Tapping one opens Home.${_androidDelayNote()}',
               ),
             ]),
     );
