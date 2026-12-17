@@ -216,35 +216,48 @@ class AboutButton extends StatelessWidget {
     required this.title,
     required this.paragraphs,
     this.label = 'About these numbers',
+    this.iconOnly = false,
   });
   final String title, label;
   final List<String> paragraphs;
-  @override
-  Widget build(BuildContext context) => TextButton.icon(
-    style: inlineActionStyle(),
-    onPressed: () => showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
+
+  /// Just the info icon, with [label] as its tooltip, where space is short.
+  final bool iconOnly;
+
+  void open(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: LabSpace.md),
+            for (final p in paragraphs) ...[
+              Text(p, style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: LabSpace.md),
-              for (final p in paragraphs) ...[
-                Text(p, style: Theme.of(context).textTheme.bodyMedium),
-                const SizedBox(height: LabSpace.md),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     ),
-    icon: const Icon(Icons.info_outline_rounded, size: 16),
-    label: Text(label),
   );
+
+  @override
+  Widget build(BuildContext context) => iconOnly
+      ? IconButton(
+          tooltip: label,
+          onPressed: () => open(context),
+          icon: const Icon(Icons.info_outline_rounded, size: 20),
+        )
+      : TextButton.icon(
+          style: inlineActionStyle(),
+          onPressed: () => open(context),
+          icon: const Icon(Icons.info_outline_rounded, size: 16),
+          label: Text(label),
+        );
 }
 
 /// Destructive confirmation (delete, discard): red fill.

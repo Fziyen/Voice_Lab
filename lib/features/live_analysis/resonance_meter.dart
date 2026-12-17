@@ -16,11 +16,15 @@ class LiveResonanceMeter extends StatelessWidget {
     this.goal,
     this.windowUs = 3000000,
     this.compact = false,
+    this.large = false,
   });
   final AnalysisViewSource source;
   final VoiceGoal? goal;
   final int windowUs;
   final bool compact;
+
+  /// The score as big as Live's pitch readout, for wide windows.
+  final bool large;
 
   static double? rollingShift(AnalysisViewSource source, int windowUs) {
     final frames = source.history;
@@ -44,6 +48,7 @@ class LiveResonanceMeter extends StatelessWidget {
       shift: rollingShift(source, windowUs),
       goal: goal,
       compact: compact,
+      large: large,
       waiting: source.current?.noisy == true
           ? resonanceWaitingStates[0]
           : source.active
@@ -71,6 +76,7 @@ class ResonanceMeter extends StatelessWidget {
     this.goal,
     this.waiting = 'No resonance reading yet',
     this.compact = false,
+    this.large = false,
   });
 
   /// Vowel-normalised log shift, or null when there's no reading.
@@ -78,6 +84,9 @@ class ResonanceMeter extends StatelessWidget {
   final VoiceGoal? goal;
   final String waiting;
   final bool compact;
+
+  /// The score as big as Live's pitch readout, for wide windows.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -118,16 +127,25 @@ class ResonanceMeter extends StatelessWidget {
                           s == null ? '—' : '${Resonance.score(s).round()}',
                           sizingTexts: const ['—', '100'],
                           reserveWidth: true,
-                          style:
-                              (compact
-                                      ? theme.textTheme.headlineSmall
-                                      : theme.textTheme.displaySmall)!
-                                  .copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
+                          style: large
+                              ? theme.textTheme.displaySmall!.copyWith(
+                                  fontSize: 56,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -1,
+                                  height: 1.05,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                )
+                              : (compact
+                                        ? theme.textTheme.headlineSmall
+                                        : theme.textTheme.displaySmall)!
+                                    .copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                         ),
                         const SizedBox(width: 4),
                         Text('/ 100', style: theme.textTheme.bodySmall),

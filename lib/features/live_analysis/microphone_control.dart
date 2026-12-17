@@ -9,9 +9,13 @@ class MicrophoneControl extends StatelessWidget {
     super.key,
     required this.controller,
     required this.showPitchBands,
+    this.maxWidth = 740,
   });
   final LiveAnalysisController controller;
   final bool showPitchBands;
+
+  /// Width of the centred status-and-button row.
+  final double maxWidth;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -132,7 +136,7 @@ class MicrophoneControl extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 740),
+                    constraints: BoxConstraints(maxWidth: maxWidth),
                     child: Row(
                       children: [
                         Expanded(child: statusText),

@@ -27,9 +27,13 @@ class MelodyPanel extends StatefulWidget {
     this.goal,
     this.exercises,
     this.player,
+    this.graphHeight,
   });
   final LiveAnalysisController controller;
   final RangeValues? goal;
+
+  /// The line's height; by default it follows the width, like Live's graphs.
+  final double? graphHeight;
 
   /// Which exercises to offer; all of them by default.
   final List<MelodyExercise>? exercises;
@@ -346,7 +350,8 @@ class _MelodyPanelState extends State<MelodyPanel> {
               originUs: originUs,
               scrolling: busy,
               accent: accent,
-              height: ChartStyle.height(box.maxWidth) * .85,
+              height:
+                  widget.graphHeight ?? ChartStyle.height(box.maxWidth) * .85,
             ),
           ),
           const SizedBox(height: LabSpace.md),

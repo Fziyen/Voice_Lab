@@ -9,47 +9,63 @@ class WorkspacePage extends StatelessWidget {
     this.description,
     required this.children,
     this.action,
+    this.wideMaxWidth,
   });
   final String title;
   final String? description;
   final List<Widget> children;
   final Widget? action;
+
+  /// How wide the page may grow when there is room for two columns
+  /// ([isWide]); 880 otherwise.
+  final double? wideMaxWidth;
+
+  /// Room for two columns of cards at a comfortable text size.
+  static bool isWide(BuildContext context, double width) =>
+      width >= 960 && MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     key: PageStorageKey(title),
     padding: LabSpace.page,
     child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 880),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: Theme.of(context).textTheme.headlineMedium,
+      child: LayoutBuilder(
+        builder: (context, box) => ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: wideMaxWidth != null && isWide(context, box.maxWidth)
+                ? wideMaxWidth!
+                : 880,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
                     ),
                   ),
-                ),
-                ?action,
-              ],
-            ),
-            if (description != null) ...[
-              const SizedBox(height: LabSpace.xs),
-              Text(
-                description!,
-                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                  ?action,
+                ],
               ),
+              if (description != null) ...[
+                const SizedBox(height: LabSpace.xs),
+                Text(
+                  description!,
+                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const SizedBox(height: LabSpace.xl),
+              ...children,
             ],
-            const SizedBox(height: LabSpace.xl),
-            ...children,
-          ],
+          ),
         ),
       ),
     ),

@@ -12,10 +12,15 @@ class FormantHistoryChart extends StatefulWidget {
     required this.controller,
     this.height = ChartStyle.compactHeight,
     this.expanded = false,
+    this.fill = false,
   });
   final AnalysisViewSource controller;
   final double height;
   final bool expanded;
+
+  /// Takes all the height it is given, like [expanded], but keeps the card
+  /// style.
+  final bool fill;
   @override
   State<FormantHistoryChart> createState() => _FormantHistoryChartState();
 }
@@ -25,6 +30,7 @@ class _FormantHistoryChartState extends State<FormantHistoryChart>
   AnalysisViewSource get controller => widget.controller;
   double get height => widget.height;
   bool get expanded => widget.expanded;
+  bool get fills => widget.expanded || widget.fill;
   @override
   AnalysisViewSource get clockSource => widget.controller;
 
@@ -42,7 +48,7 @@ class _FormantHistoryChartState extends State<FormantHistoryChart>
           'F1, F2 and F3 formant frequency history, last eight seconds. Missing measurements leave gaps. Numerical values above.',
       child: RepaintBoundary(
         child: SizedBox(
-          height: expanded
+          height: fills
               ? null
               : height * math.min(MediaQuery.textScalerOf(context).scale(1), 2),
           width: double.infinity,
@@ -94,7 +100,7 @@ class _FormantHistoryChartState extends State<FormantHistoryChart>
           ],
         ),
         const SizedBox(height: 8),
-        if (expanded) Expanded(child: graph) else graph,
+        if (fills) Expanded(child: graph) else graph,
       ],
     );
   }

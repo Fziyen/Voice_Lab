@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/adaptive_control_dock.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
+import '../../app/fill_layout.dart';
 import '../../app/paced_readout.dart';
 import '../../app/stable_analysis_text.dart';
 import '../../core/audio/record_audio_capture_service.dart';
@@ -79,6 +81,11 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
   int preferenceRevision = 0;
   bool _openingReferences = false;
   final _guidedVowelKey = GlobalKey();
+
+  /// Wide, tall-enough windows (desktop, tablets): Analysis and Vowels fill
+  /// the window instead of scrolling. Set on every build.
+  bool dashboard = false;
+  static const dashboardMaxWidth = 1480.0;
   @override
   void initState() {
     super.initState();
@@ -218,35 +225,35 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         constraints: const BoxConstraints(maxWidth: 1100),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListenableBuilder(
-              listenable: controller,
-              builder: (context, _) {
-                final boost = controller.quietBoostOffer;
-                final failed =
-                    controller.state == CaptureState.denied ||
-                    controller.state == CaptureState.error;
-                if (!failed && boost == null) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: failed
-                      ? ErrorState(message: controller.message)
-                      : QuietMicNotice(
-                          boostDb: boost!,
-                          onChoice: (yes) => unawaited(
-                            yes
-                                ? controller.acceptQuietBoost()
-                                : controller.declineQuietBoost(),
-                          ),
-                        ),
-                );
-              },
-            ),
-            ...children,
-          ],
+          children: [captureNotice(), ...children],
         ),
       ),
     ),
+  );
+
+  /// A microphone problem, or the offer to boost a quiet one, above the page.
+  Widget captureNotice() => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final boost = controller.quietBoostOffer;
+      final failed =
+          controller.state == CaptureState.denied ||
+          controller.state == CaptureState.error;
+      if (!failed && boost == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: failed
+            ? ErrorState(message: controller.message)
+            : QuietMicNotice(
+                boostDb: boost!,
+                onChoice: (yes) => unawaited(
+                  yes
+                      ? controller.acceptQuietBoost()
+                      : controller.declineQuietBoost(),
+                ),
+              ),
+      );
+    },
   );
 
   Widget columns(Widget first, Widget second) => LayoutBuilder(
@@ -266,12 +273,12 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     },
   );
 
-  TextSpan pitchValueSpan(String value, bool compact) => TextSpan(
+  TextSpan pitchValueSpan(String value, double size) => TextSpan(
     children: [
       TextSpan(
         text: value,
         style: TextStyle(
-          fontSize: compact ? 36 : 44,
+          fontSize: size,
           fontWeight: FontWeight.w600,
           letterSpacing: -1,
           color: Theme.of(context).colorScheme.onSurface,
@@ -342,155 +349,253 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         : pills;
   }
 
-  Widget pitchCard({bool compact = false}) => LabCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PanelHeading(
-          title: 'Pitch',
-          icon: Icons.multiline_chart_rounded,
-          accent: FeatureColors.pitch(context),
-          trailing: compact
-              ? null
-              : IconButton(
-                  tooltip: 'Expand pitch graph',
-                  onPressed: () => setExpanded(true),
-                  icon: const Icon(Icons.open_in_full_rounded, size: 20),
-                ),
-        ),
-        const SizedBox(height: 4),
-        ListenableBuilder(
-          listenable: controller,
-          builder: (context, _) {
-            final frame = controller.current, f0 = frame?.f0;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  label: 'Current pitch',
-                  child: PacedReadout<double>(
-                    value: frame?.silent == true || frame?.clipped == true
-                        ? null
-                        : f0,
-                    retainMissing:
-                        controller.active && frame != null && !frame.clipped,
-                    expireMissing:
-                        controller.current?.silent == true ||
-                        controller.current?.f0 == null,
-                    resetKey: controller,
-                    builder: (context, value) => Column(
+  /// A card's contents; on the dashboard its graph takes the spare height.
+  Widget cardColumn(bool fill, List<Widget> children) => fill
+      ? FillColumn(children: children)
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        );
+
+  /// [fill]: the dashboard card, whose graph takes the height it is given.
+  Widget pitchCard({bool compact = false, bool fill = false}) => LabCard(
+    child: cardColumn(fill, [
+      PanelHeading(
+        title: 'Pitch',
+        icon: Icons.multiline_chart_rounded,
+        accent: FeatureColors.pitch(context),
+        trailing: compact
+            ? null
+            : IconButton(
+                tooltip: 'Expand pitch graph',
+                onPressed: () => setExpanded(true),
+                icon: const Icon(Icons.open_in_full_rounded, size: 20),
+              ),
+      ),
+      const SizedBox(height: 4),
+      ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          final frame = controller.current, f0 = frame?.f0;
+          final size = compact
+              ? 36.0
+              : fill
+              ? 56.0
+              : 44.0;
+          final status = StableAnalysisText(
+            frame?.signalLabel ??
+                (controller.active
+                    ? 'Listening • waiting for voiced sound'
+                    : 'Unavailable • microphone off'),
+            sizingTexts: pitchSignalStates,
+            style: Theme.of(context).textTheme.bodySmall,
+          );
+          Widget number(double? value) => StableAnalysisText.rich(
+            pitchValueSpan(
+              value == null ? '—' : value.toStringAsFixed(1),
+              size,
+            ),
+            sizingSpans: [pitchValueSpan('600.0', size)],
+            reserveWidth: fill,
+            style: const TextStyle(height: 1.05),
+          );
+          final readout = Semantics(
+            label: 'Current pitch',
+            child: PacedReadout<double>(
+              value: frame?.silent == true || frame?.clipped == true
+                  ? null
+                  : f0,
+              retainMissing:
+                  controller.active && frame != null && !frame.clipped,
+              expireMissing:
+                  controller.current?.silent == true ||
+                  controller.current?.f0 == null,
+              resetKey: controller,
+              // The dashboard sets the note, range and status beside the
+              // number when the card has room, under it otherwise. Only the
+              // width decides, so changing values never move it.
+              builder: (context, value) => fill
+                  ? LayoutBuilder(
+                      builder: (context, box) {
+                        final details = [
+                          pitchContext(value),
+                          const SizedBox(height: 6),
+                          status,
+                          if (goal != null)
+                            Text(
+                              'Your range: ${goal!.start.toStringAsFixed(0)}–${goal!.end.toStringAsFixed(0)} Hz',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                        ];
+                        final scaler = MediaQuery.textScalerOf(context);
+                        final widest = TextPainter(
+                          text: TextSpan(
+                            style: DefaultTextStyle.of(
+                              context,
+                            ).style.merge(const TextStyle(height: 1.05)),
+                            children: [pitchValueSpan('600.0', size)],
+                          ),
+                          textDirection: Directionality.of(context),
+                          textScaler: scaler,
+                        )..layout();
+                        final room =
+                            box.maxWidth - widest.width - 20 >=
+                            190 * scaler.scale(1);
+                        widest.dispose();
+                        if (!room) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [number(value), ...details],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            number(value),
+                            const SizedBox(width: 20),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: details,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    )
+                  : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        StableAnalysisText.rich(
-                          pitchValueSpan(
-                            value == null ? '—' : value.toStringAsFixed(1),
-                            compact,
-                          ),
-                          sizingSpans: [pitchValueSpan('600.0', compact)],
-                          style: const TextStyle(height: 1.05),
-                        ),
+                        number(value),
                         if (!compact) pitchContext(value),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                StableAnalysisText(
-                  frame?.signalLabel ??
-                      (controller.active
-                          ? 'Listening • waiting for voiced sound'
-                          : 'Unavailable • microphone off'),
-                  sizingTexts: pitchSignalStates,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            );
-          },
-        ),
-        if (!compact) ...[
-          const SizedBox(height: 14),
-          LayoutBuilder(
+            ),
+          );
+          if (fill) return readout;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [readout, const SizedBox(height: 6), status],
+          );
+        },
+      ),
+      if (fill) ...[
+        const SizedBox(height: 14),
+        Fill(
+          minHeight: 140,
+          child: LayoutBuilder(
             builder: (context, constraints) => AnalysisChart(
               controller: controller,
               goal: goal,
               showPitchBands: showPitchBands,
-              gridStep: ChartStyle.compactGridStep,
-              height: ChartStyle.height(constraints.maxWidth),
+              // Tall graphs get the finer lines of the full-screen one.
+              gridStep: constraints.maxHeight >= 420
+                  ? gridStep
+                  : ChartStyle.compactGridStep,
+              height: constraints.maxHeight,
+              exactHeight: true,
             ),
           ),
-          const SizedBox(height: 8),
-          IntonationReadout(source: controller),
-        ],
-        if (goal != null) ...[
-          const SizedBox(height: 10),
-          Text(
-            'Your range: ${goal!.start.toStringAsFixed(0)}–${goal!.end.toStringAsFixed(0)} Hz',
-            style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 10),
+        IntonationReadout(source: controller),
+      ] else if (!compact) ...[
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, constraints) => AnalysisChart(
+            controller: controller,
+            goal: goal,
+            showPitchBands: showPitchBands,
+            gridStep: ChartStyle.compactGridStep,
+            height: ChartStyle.height(constraints.maxWidth),
           ),
-        ],
+        ),
+        const SizedBox(height: 8),
+        IntonationReadout(source: controller),
       ],
-    ),
+      if (goal != null && !fill) ...[
+        const SizedBox(height: 10),
+        Text(
+          'Your range: ${goal!.start.toStringAsFixed(0)}–${goal!.end.toStringAsFixed(0)} Hz',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    ]),
   );
 
-  Widget spectrumCard({bool readouts = true}) => LabCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PanelHeading(
-          title: 'Resonance',
-          icon: Icons.blur_on_rounded,
-          accent: Theme.of(context).colorScheme.secondary,
-          trailing: readouts
-              ? IconButton(
-                  tooltip: 'Expand resonance graph',
-                  onPressed: () => setExpanded(true, resonance: true),
-                  icon: const Icon(Icons.open_in_full_rounded, size: 20),
-                )
-              : null,
-        ),
-        if (readouts) ...[
-          if (showResonanceMeter) ...[
+  /// [fill]: the dashboard card, whose graph takes the height it is given.
+  Widget spectrumCard({bool readouts = true, bool fill = false}) => LabCard(
+    child: cardColumn(fill, [
+      PanelHeading(
+        title: 'Resonance',
+        icon: Icons.blur_on_rounded,
+        accent: Theme.of(context).colorScheme.secondary,
+        trailing: readouts
+            ? IconButton(
+                tooltip: 'Expand resonance graph',
+                onPressed: () => setExpanded(true, resonance: true),
+                icon: const Icon(Icons.open_in_full_rounded, size: 20),
+              )
+            : null,
+      ),
+      if (readouts) ...[
+        if (showResonanceMeter) ...[
+          const SizedBox(height: 12),
+          if (!resonanceNoticeSeen) ...[
+            ResonanceNotice(onChoice: chooseResonanceMeter),
             const SizedBox(height: 12),
-            if (!resonanceNoticeSeen) ...[
-              ResonanceNotice(onChoice: chooseResonanceMeter),
-              const SizedBox(height: 12),
+          ],
+          LiveResonanceMeter(source: controller, goal: voiceGoal, large: fill),
+          const SizedBox(height: 14),
+        ] else
+          const SizedBox(height: 12),
+        ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FormantValues(
+                formants: controller.current?.formants,
+                expireMissing:
+                    controller.current?.silent == true ||
+                    controller.current?.f0 == null,
+                retainMissing:
+                    controller.active &&
+                    controller.current != null &&
+                    !controller.current!.clipped,
+              ),
+              const SizedBox(height: 8),
+              StableAnalysisText(
+                controller.current?.formants == null
+                    ? controller.current?.noisy == true
+                          ? 'Too noisy for resonance • try a quieter spot'
+                          : controller.active
+                          ? 'Unavailable • insufficient supported signal'
+                          : 'Unavailable • microphone off'
+                    : 'Measured • from the last voiced moment',
+                sizingTexts: formantSignalStates,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
-            LiveResonanceMeter(source: controller, goal: voiceGoal),
-            const SizedBox(height: 14),
-          ] else
-            const SizedBox(height: 12),
-          ListenableBuilder(
-            listenable: controller,
-            builder: (context, _) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FormantValues(
-                  formants: controller.current?.formants,
-                  expireMissing:
-                      controller.current?.silent == true ||
-                      controller.current?.f0 == null,
-                  retainMissing:
-                      controller.active &&
-                      controller.current != null &&
-                      !controller.current!.clipped,
-                ),
-                const SizedBox(height: 8),
-                StableAnalysisText(
-                  controller.current?.formants == null
-                      ? controller.current?.noisy == true
-                            ? 'Too noisy for resonance • try a quieter spot'
-                            : controller.active
-                            ? 'Unavailable • insufficient supported signal'
-                            : 'Unavailable • microphone off'
-                      : 'Measured • from the last voiced moment',
-                  sizingTexts: formantSignalStates,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
           ),
-        ],
-        const SizedBox(height: 12),
+        ),
+      ],
+      const SizedBox(height: 12),
+      if (fill)
+        Fill(
+          minHeight: readouts ? 150 : 120,
+          child: readouts
+              ? FormantHistoryChart(controller: controller, fill: true)
+              : LayoutBuilder(
+                  builder: (context, constraints) => AnalysisChart(
+                    controller: controller,
+                    spectrogram: true,
+                    showFormants: showFormants,
+                    height: constraints.maxHeight,
+                    exactHeight: true,
+                  ),
+                ),
+        )
+      else
         readouts
             ? LayoutBuilder(
                 builder: (context, constraints) => FormantHistoryChart(
@@ -504,122 +609,265 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
                 showFormants: showFormants,
                 height: ChartStyle.spectrogramHeight,
               ),
-        const SizedBox(height: 10),
+      const SizedBox(height: 10),
+      if (fill && readouts)
+        // One line for the caption and the link where they fit, so the
+        // graph keeps the height.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            Text(
+              'F1 / F2 / F3 • estimated frequency over time',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            InlineAction(
+              onPressed: () => selectDestination(1),
+              icon: Icons.arrow_forward_rounded,
+              label: 'Explore with a vowel',
+            ),
+          ],
+        )
+      else
         Text(
           readouts
               ? 'F1 / F2 / F3 • estimated frequency over time'
               : 'Spectrogram • −90 to −15 dBFS${showFormants ? ' • amber formant dots' : ''}',
           style: Theme.of(context).textTheme.bodySmall,
         ),
-        if (readouts) ...[
-          const SizedBox(height: 4),
-          InlineAction(
-            onPressed: () => selectDestination(1),
-            icon: Icons.arrow_forward_rounded,
-            label: 'Explore with a vowel',
+      if (readouts && !fill) ...[
+        const SizedBox(height: 4),
+        InlineAction(
+          onPressed: () => selectDestination(1),
+          icon: Icons.arrow_forward_rounded,
+          label: 'Explore with a vowel',
+        ),
+      ] else if (!readouts) ...[
+        const SizedBox(height: 12),
+        const InfoNote(
+          text:
+              'Recent sound includes vowel changes. Compare the same vowel only.',
+        ),
+      ],
+    ]),
+  );
+
+  Widget spectrogramCard({bool fill = false}) {
+    final chart = fill
+        ? Fill(
+            minHeight: 96,
+            child: LayoutBuilder(
+              builder: (context, constraints) => AnalysisChart(
+                controller: controller,
+                spectrogram: true,
+                showFormants: showFormants,
+                height: constraints.maxHeight,
+                exactHeight: true,
+              ),
+            ),
+          )
+        : AnalysisChart(
+            controller: controller,
+            spectrogram: true,
+            showFormants: showFormants,
+            height: ChartStyle.spectrogramHeight,
+          );
+    return LabCard(
+      child: cardColumn(fill, [
+        PanelHeading(
+          title: 'Spectrogram',
+          icon: Icons.graphic_eq_rounded,
+          accent: FeatureColors.spectrum(context),
+          trailing: IconButton(
+            tooltip: 'Expand spectrogram',
+            onPressed: () => setExpanded(true, spectrogram: true),
+            icon: const Icon(Icons.open_in_full_rounded, size: 20),
           ),
-        ] else ...[
-          const SizedBox(height: 12),
-          const InfoNote(
-            text:
-                'Recent sound includes vowel changes. Compare the same vowel only.',
+        ),
+        const SizedBox(height: 12),
+        chart,
+        const SizedBox(height: 8),
+        Text(
+          '0–5 kHz • −90 to −15 dBFS${showFormants ? ' • amber formant dots' : ''}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ]),
+    );
+  }
+
+  /// Wide windows: the page fills the window instead of scrolling, unless
+  /// the window is too short to give each graph a usable height.
+  Widget dashboardFrame(String key, Widget columns) => LayoutBuilder(
+    builder: (context, viewport) => SingleChildScrollView(
+      key: PageStorageKey(key),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: dashboardMaxWidth,
+            minHeight: math.max(0, viewport.maxHeight - 22),
           ),
-        ],
+          child: FillColumn(
+            stretch: true,
+            children: [
+              captureNotice(),
+              Fill(child: columns),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// Pitch and the spectrogram share the left column, resonance (with its
+  /// meter and formant values) has the right one, so both end level.
+  Widget dashboardPage() => dashboardFrame(
+    'live-dashboard',
+    EvenColumns(
+      gap: 18,
+      children: [
+        FillColumn(
+          stretch: true,
+          children: [
+            Fill(flex: 3, child: pitchCard(fill: true)),
+            if (showSpectrogram) ...[
+              const SizedBox(height: 14),
+              Fill(flex: 2, child: spectrogramCard(fill: true)),
+            ],
+          ],
+        ),
+        spectrumCard(fill: true),
       ],
     ),
   );
 
-  Widget livePage() => page([
-    columns(pitchCard(), spectrumCard()),
-
-    if (showSpectrogram) ...[
-      const SizedBox(height: 14),
-      LabCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            PanelHeading(
-              title: 'Spectrogram',
-              icon: Icons.graphic_eq_rounded,
-              accent: FeatureColors.spectrum(context),
-              trailing: IconButton(
-                tooltip: 'Expand spectrogram',
-                onPressed: () => setExpanded(true, spectrogram: true),
-                icon: const Icon(Icons.open_in_full_rounded, size: 20),
-              ),
-            ),
-            const SizedBox(height: 12),
-            AnalysisChart(
-              controller: controller,
-              spectrogram: true,
-              showFormants: showFormants,
-              height: ChartStyle.spectrogramHeight,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '0–5 kHz • −90 to −15 dBFS${showFormants ? ' • amber formant dots' : ''}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+  Widget livePage() => dashboard
+      ? dashboardPage()
+      : page([
+          columns(pitchCard(), spectrumCard()),
+          if (showSpectrogram) ...[
+            const SizedBox(height: 14),
+            spectrogramCard(),
           ],
-        ),
-      ),
-    ],
-    const SizedBox(height: 8),
-    const Align(
-      alignment: Alignment.centerLeft,
-      child: AboutButton(
-        title: 'About these numbers',
-        paragraphs: [
-          'Pitch is how high or low your voice sounds, measured as the frequency your vocal folds vibrate at. The line shows the last eight seconds; it breaks where you pause.',
-          'The coloured bands are rough practice guides, not a verdict on anyone\'s voice. Set your own range in Settings.',
-          'Melody, under the pitch graph, is how much your pitch moves rather than how high it is: its range (in semitones, between your 10th and 90th percentile) and how many semitones it travels per second, over the last eight seconds. The same melody scores the same at any pitch. What you say changes it, so compare like with like, for example the built-in reading passage.',
-          'Resonance is how bright or dark your voice sounds, from the first three formants (F1–F3). The meter compares fairly across vowels by matching each sound to one of 12 vowel patterns, then measuring how far your formants sit above or below it. It is built to follow resonance rather than pitch, though large pitch changes can still nudge it a little. It uses the last three seconds of speech, so keep talking or hold a vowel.',
-          'Tested on synthetic voices with known formants and on 1,668 recordings of men, women and children. The "typical" marks are adult averages from those recordings. Use the same microphone and a quiet room for fair comparisons.',
-          'All analysis happens on this device. Live analysis is never saved.',
-        ],
-      ),
-    ),
-  ], 'live');
+          const SizedBox(height: 8),
+          const Align(alignment: Alignment.centerLeft, child: aboutNumbers),
+        ], 'live');
 
-  Widget vowelsPage() => page([
-    columns(
-      LabCard(
-        child: ListenableBuilder(
-          listenable: controller,
-          builder: (context, _) => GuidedVowelPanel(
-            key: _guidedVowelKey,
-            frame: controller.current,
-            onCollectReference: collectReference,
+  static const aboutNumbers = AboutButton(
+    title: 'About these numbers',
+    paragraphs: [
+      'Pitch is how high or low your voice sounds, measured as the frequency your vocal folds vibrate at. The line shows the last eight seconds; it breaks where you pause.',
+      'The coloured bands are rough practice guides, not a verdict on anyone\'s voice. Set your own range in Settings.',
+      'Melody, under the pitch graph, is how much your pitch moves rather than how high it is: its range (in semitones, between your 10th and 90th percentile) and how many semitones it travels per second, over the last eight seconds. The same melody scores the same at any pitch. What you say changes it, so compare like with like, for example the built-in reading passage.',
+      'Resonance is how bright or dark your voice sounds, from the first three formants (F1–F3). The meter compares fairly across vowels by matching each sound to one of 12 vowel patterns, then measuring how far your formants sit above or below it. It is built to follow resonance rather than pitch, though large pitch changes can still nudge it a little. It uses the last three seconds of speech, so keep talking or hold a vowel.',
+      'Tested on synthetic voices with known formants and on 1,668 recordings of men, women and children. The "typical" marks are adult averages from those recordings. Use the same microphone and a quiet room for fair comparisons.',
+      'All analysis happens on this device. Live analysis is never saved.',
+    ],
+  );
+
+  Widget guidedVowel() => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => GuidedVowelPanel(
+      key: _guidedVowelKey,
+      frame: controller.current,
+      onCollectReference: collectReference,
+    ),
+  );
+
+  Widget vowelsPage() => dashboard
+      ? vowelsDashboard()
+      : page([
+          columns(
+            LabCard(child: guidedVowel()),
+            Column(
+              children: [
+                pitchCard(compact: true),
+                const SizedBox(height: 14),
+                spectrumCard(readouts: false),
+              ],
+            ),
+          ),
+        ], 'vowels');
+
+  /// Wide windows: the vowel guide on the left (scrolling inside its card
+  /// when the window is short), pitch and a spectrogram that fills the rest
+  /// on the right.
+  Widget vowelsDashboard() => dashboardFrame(
+    'vowels-dashboard',
+    EvenColumns(
+      gap: 18,
+      children: [
+        Fill(
+          minHeight: 320,
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: SingleChildScrollView(
+              primary: false,
+              padding: const EdgeInsets.all(LabSpace.lg),
+              child: guidedVowel(),
+            ),
           ),
         ),
-      ),
-      Column(
-        children: [
-          pitchCard(compact: true),
-          const SizedBox(height: 14),
-          spectrumCard(readouts: false),
-        ],
-      ),
+        FillColumn(
+          stretch: true,
+          children: [
+            pitchCard(compact: true),
+            const SizedBox(height: 14),
+            Fill(child: spectrumCard(readouts: false, fill: true)),
+          ],
+        ),
+      ],
     ),
-  ], 'vowels');
+  );
 
-  Widget pitchMatchPage() => page([
-    Center(
+  Widget pitchMatchPage() {
+    final panel = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
         child: PitchMatchPanel(controller: controller, goal: goal),
       ),
-    ),
-  ], 'match');
-
-  Widget melodyPage() => page([
-    Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: MelodyPanel(controller: controller, goal: goal),
+    );
+    if (!dashboard) return page([panel], 'match');
+    // One small card: sit it in the middle of a big window rather than at
+    // the top of an empty one.
+    return LayoutBuilder(
+      builder: (context, viewport) => SingleChildScrollView(
+        key: const PageStorageKey('match'),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: math.max(0, viewport.maxHeight - 46),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [captureNotice(), panel],
+          ),
+        ),
       ),
-    ),
-  ], 'melody');
+    );
+  }
+
+  /// Wide windows give the line the height the window has to spare, up to
+  /// a comfortable size, instead of leaving it empty below the card.
+  Widget melodyPage() => LayoutBuilder(
+    builder: (context, viewport) => page([
+      Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: dashboard ? 960 : 760),
+          child: MelodyPanel(
+            controller: controller,
+            goal: goal,
+            graphHeight: dashboard
+                ? (viewport.maxHeight - 500).clamp(240.0, 520.0)
+                : null,
+          ),
+        ),
+      ),
+    ], 'melody'),
+  );
 
   /// Live, Vowels, Pitch match and Melody share one microphone; switching
   /// stops it.
@@ -627,7 +875,9 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
     child: Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1100),
+        constraints: BoxConstraints(
+          maxWidth: dashboard ? dashboardMaxWidth : 1100,
+        ),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final icons =
@@ -641,9 +891,11 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
               fit: BoxFit.scaleDown,
               child: Text(text, maxLines: 1, softWrap: false),
             );
-            return SegmentedButton<int>(
+            // The dashboard keeps the switch at its natural width rather
+            // than stretched across the window.
+            final switcher = SegmentedButton<int>(
               showSelectedIcon: false,
-              expandedInsets: EdgeInsets.zero,
+              expandedInsets: dashboard ? null : EdgeInsets.zero,
               segments: [
                 ButtonSegment(
                   value: 0,
@@ -674,6 +926,37 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
               ],
               selected: {destination},
               onSelectionChanged: (v) => selectDestination(v.first),
+            );
+            if (!dashboard) return switcher;
+            // Centred, with Analysis's notes at the right end of the row
+            // instead of under the graphs. Room is kept either side for the
+            // notes' icon; at large text the segments share what is left.
+            return Row(
+              children: [
+                const Spacer(),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: math.max(0, constraints.maxWidth - 2 * 48),
+                  ),
+                  child: switcher,
+                ),
+                Expanded(
+                  child: destination == 0
+                      ? LayoutBuilder(
+                          builder: (context, side) => Align(
+                            alignment: Alignment.centerRight,
+                            child: side.maxWidth >= 210
+                                ? aboutNumbers
+                                : AboutButton(
+                                    title: aboutNumbers.title,
+                                    paragraphs: aboutNumbers.paragraphs,
+                                    iconOnly: true,
+                                  ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
             );
           },
         ),
@@ -859,6 +1142,9 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
     child: MicrophoneControl(
       controller: controller,
       showPitchBands: showPitchBands,
+      // Status and Start together under the centred content, not spread to
+      // either side of it.
+      maxWidth: dashboard ? 440 : 740,
     ),
   );
 
@@ -1058,6 +1344,14 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
       final desktop =
           constraints.maxWidth >= 900 ||
           (constraints.maxWidth >= 600 && constraints.maxHeight < 500);
+      // The same width test as two columns ([columns]), but only in windows
+      // tall enough to fill: phones on their side keep the scrolling page.
+      final pageWidth =
+          constraints.maxWidth - (desktop && !widget.embedded ? 81 : 0) - 32;
+      dashboard =
+          pageWidth >= 780 &&
+          constraints.maxHeight >= 520 &&
+          MediaQuery.textScalerOf(context).scale(1) <= 1.5;
       final content = Column(
         children: [
           if (widget.embedded && destination != 2) modeSwitch(),

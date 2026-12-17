@@ -203,13 +203,51 @@ class SessionGraphs extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: MeasurementSummaryButton(source: source),
             ),
-          if (mask & 3 == 3)
+          if (mask & 7 == 7)
+            // Side by side, the spectrogram goes under pitch, so the
+            // columns end close together instead of leaving a gap under
+            // pitch. Short windows (a phone on its side) keep it below.
+            LayoutBuilder(
+              builder: (context, constraints) =>
+                  constraints.maxWidth < 780 ||
+                      MediaQuery.sizeOf(context).height < 520 ||
+                      MediaQuery.textScalerOf(context).scale(1) > 1.5
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AdaptivePanels(first: pitch, second: resonance),
+                        const SizedBox(height: 16),
+                        spectrum,
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              pitch,
+                              const SizedBox(height: LabSpace.lg),
+                              spectrum,
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: LabSpace.lg),
+                        Expanded(child: resonance),
+                      ],
+                    ),
+            )
+          else if (mask & 3 == 3)
             AdaptivePanels(first: pitch, second: resonance)
           else ...[
             if (mask & 1 != 0) pitch,
             if (mask & 2 != 0) resonance,
           ],
-          if (mask & 4 != 0) ...[const SizedBox(height: 16), spectrum],
+          if (mask & 4 != 0 && mask & 7 != 7) ...[
+            const SizedBox(height: 16),
+            spectrum,
+          ],
           if (mask == 0)
             const Padding(
               padding: EdgeInsets.all(24),

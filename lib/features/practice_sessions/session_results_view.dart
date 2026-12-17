@@ -268,6 +268,33 @@ class SessionResultsViewState extends State<SessionResultsView> {
                                 : widget.onResonanceChoice,
                             onReview: () => review(SessionDisplay.resonance),
                           );
+                          final intonation = IntonationResultCard(
+                            session: s,
+                            onReview: () => review(SessionDisplay.pitch),
+                          );
+                          // Side by side, melody goes under resonance: the
+                          // pitch card is the long one. Short windows (a
+                          // phone on its side) keep it below both.
+                          if (constraints.maxWidth >= 760 &&
+                              MediaQuery.textScalerOf(context).scale(1) <=
+                                  1.5 &&
+                              MediaQuery.sizeOf(context).height < 520) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(child: pitch),
+                                    const SizedBox(width: 16),
+                                    Expanded(child: resonance),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                intonation,
+                              ],
+                            );
+                          }
                           if (constraints.maxWidth >= 760 &&
                               MediaQuery.textScalerOf(context).scale(1) <=
                                   1.5) {
@@ -276,7 +303,17 @@ class SessionResultsViewState extends State<SessionResultsView> {
                               children: [
                                 Expanded(child: pitch),
                                 const SizedBox(width: 16),
-                                Expanded(child: resonance),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      resonance,
+                                      const SizedBox(height: 16),
+                                      intonation,
+                                    ],
+                                  ),
+                                ),
                               ],
                             );
                           }
@@ -286,14 +323,11 @@ class SessionResultsViewState extends State<SessionResultsView> {
                               pitch,
                               const SizedBox(height: 16),
                               resonance,
+                              const SizedBox(height: 16),
+                              intonation,
                             ],
                           );
                         },
-                      ),
-                      const SizedBox(height: 16),
-                      IntonationResultCard(
-                        session: s,
-                        onReview: () => review(SessionDisplay.pitch),
                       ),
                       const SizedBox(height: 16),
                       const MeasurementHelp(),

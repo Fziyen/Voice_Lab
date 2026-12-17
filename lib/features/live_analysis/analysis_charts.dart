@@ -22,6 +22,7 @@ class AnalysisChart extends StatefulWidget {
     this.pitchPartition,
     this.gridStep = ChartStyle.defaultGridStep,
     this.edgeToEdge = false,
+    this.exactHeight = false,
   }) : maxPitch = maxPitch ?? ChartStyle.maxPitch;
   final AnalysisViewSource controller;
   final bool spectrogram, showFormants;
@@ -36,6 +37,10 @@ class AnalysisChart extends StatefulWidget {
 
   /// Square corners, for graphs that run to the screen edges.
   final bool edgeToEdge;
+
+  /// [height] is final: a graph sized to fill its space doesn't also grow
+  /// with the text size.
+  final bool exactHeight;
   @override
   State<AnalysisChart> createState() => _AnalysisChartState();
 }
@@ -63,7 +68,7 @@ class _AnalysisChartState extends State<AnalysisChart>
         : 'Smoothed pitch history in Hz, last eight seconds, up to ${widget.maxPitch.toStringAsFixed(0)} Hz. Pitch line breaks at pauses. Numeric pitch updates every half-second and retains the last detected value for up to 1.5 seconds during pauses.',
     child: RepaintBoundary(
       child: SizedBox(
-        height: widget.expanded
+        height: widget.expanded || widget.exactHeight
             ? widget.height
             : widget.height *
                   math.min(MediaQuery.textScalerOf(context).scale(1), 2),

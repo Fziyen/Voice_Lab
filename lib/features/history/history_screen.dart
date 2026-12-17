@@ -246,7 +246,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   /// The session list, with search and filters once there are enough
   /// sessions, grouped under month headings and shown [pageSize] at a time.
-  List<Widget> _sessions(BuildContext context, List<SessionEntry> list) {
+  /// [wide]: two columns of session cards, each row as tall as its
+  /// tallest card.
+  List<Widget> _sessions(
+    BuildContext context,
+    List<SessionEntry> list, {
+    bool wide = false,
+  }) {
     final theme = Theme.of(context), scheme = theme.colorScheme;
     final finding = list.length >= findFrom;
     final q = finding ? query.trim().toLowerCase() : '';
@@ -270,7 +276,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
       color: scheme.onSurfaceVariant,
       fontWeight: FontWeight.w500,
     );
-    String? heading;
+    // Visible sessions by month, in order.
+    final grouped = <(String, List<SessionEntry>)>[];
+    for (final e in visible) {
+      final name = groupOf(e);
+      if (grouped.isEmpty || grouped.last.$1 != name) grouped.add((name, []));
+      grouped.last.$2.add(e);
+    }
+    Widget card(SessionEntry e) => _SessionCard(
+      entry: e,
+      exporting: exporting == e.id,
+      excerpt: noteExcerpt(e, q),
+      onOpen: e.session == null || widget.onOpen == null
+          ? null
+          : () async {
+              await widget.onOpen!(e);
+              if (mounted) reload();
+            },
+      onStar: e.saved && e.session != null ? () => star(e) : null,
+      onExport: e.saved && e.session != null ? () => export(e) : null,
+      onDelete: () => remove(e),
+    );
     return [
       Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -356,42 +382,46 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ],
           ),
         ),
-      for (final e in visible) ...[
-        if (groupOf(e) != heading) ...[
-          Padding(
-            padding: EdgeInsets.only(
-              top: heading == null ? LabSpace.xs : LabSpace.md,
-              bottom: LabSpace.sm,
-            ),
-            child: Semantics(
-              header: true,
-              child: Text.rich(
-                TextSpan(
-                  text: heading = groupOf(e),
-                  children: [
-                    TextSpan(text: '  ${groups[heading]}', style: muted),
-                  ],
-                ),
-                style: theme.textTheme.titleSmall,
+      for (final (n, (name, items)) in grouped.indexed) ...[
+        Padding(
+          padding: EdgeInsets.only(
+            top: n == 0 ? LabSpace.xs : LabSpace.md,
+            bottom: LabSpace.sm,
+          ),
+          child: Semantics(
+            header: true,
+            child: Text.rich(
+              TextSpan(
+                text: name,
+                children: [TextSpan(text: '  ${groups[name]}', style: muted)],
               ),
+              style: theme.textTheme.titleSmall,
             ),
           ),
-        ],
-        _SessionCard(
-          entry: e,
-          exporting: exporting == e.id,
-          excerpt: noteExcerpt(e, q),
-          onOpen: e.session == null || widget.onOpen == null
-              ? null
-              : () async {
-                  await widget.onOpen!(e);
-                  if (mounted) reload();
-                },
-          onStar: e.saved && e.session != null ? () => star(e) : null,
-          onExport: e.saved && e.session != null ? () => export(e) : null,
-          onDelete: () => remove(e),
         ),
-        const SizedBox(height: LabSpace.sm),
+        if (wide)
+          for (var i = 0; i < items.length; i += 2) ...[
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: card(items[i])),
+                  const SizedBox(width: LabSpace.sm),
+                  Expanded(
+                    child: i + 1 < items.length
+                        ? card(items[i + 1])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: LabSpace.sm),
+          ]
+        else
+          for (final e in items) ...[
+            card(e),
+            const SizedBox(height: LabSpace.sm),
+          ],
       ],
       if (matches.length > visible.length)
         Center(
@@ -408,6 +438,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) => WorkspacePage(
     title: 'History',
+    wideMaxWidth: 1200,
     description:
         'Your saved recordings and progress. Everything stays on this device.',
     children: [
@@ -454,35 +485,62 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             );
           }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ProgressOverview(
-                points: ProgressPoint.from(list),
-                goal: widget.goal,
-                showResonance: widget.showResonance,
-              ),
-              if (StartComparison.of(list) case final start?) ...[
-                const SizedBox(height: LabSpace.lg),
-                StartComparisonCard(
-                  comparison: start,
-                  goal: widget.goal,
-                  showResonance: widget.showResonance,
-                  onListen: () => compare(list, start),
-                ),
-              ],
-              if (MonthSummary.build(list, practice) case final months
-                  when months.length >= 2) ...[
-                const SizedBox(height: LabSpace.lg),
-                MonthlySummaryCard(
-                  months: months,
-                  goal: widget.goal,
-                  showResonance: widget.showResonance,
-                ),
-              ],
-              const SizedBox(height: LabSpace.xl),
-              ..._sessions(context, list),
-            ],
+          return LayoutBuilder(
+            builder: (context, box) {
+              final wide = WorkspacePage.isWide(context, box.maxWidth);
+              final start = StartComparison.of(list);
+              final months = MonthSummary.build(list, practice);
+              final comparison = start == null
+                  ? null
+                  : StartComparisonCard(
+                      comparison: start,
+                      goal: widget.goal,
+                      showResonance: widget.showResonance,
+                      onListen: () => compare(list, start),
+                    );
+              final monthly = months.length < 2
+                  ? null
+                  : MonthlySummaryCard(
+                      months: months,
+                      goal: widget.goal,
+                      showResonance: widget.showResonance,
+                    );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ProgressOverview(
+                    points: ProgressPoint.from(list),
+                    goal: widget.goal,
+                    showResonance: widget.showResonance,
+                  ),
+                  // Wide windows set the two summaries side by side.
+                  if (wide && comparison != null && monthly != null) ...[
+                    const SizedBox(height: LabSpace.lg),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: comparison),
+                          const SizedBox(width: LabSpace.lg),
+                          Expanded(child: monthly),
+                        ],
+                      ),
+                    ),
+                  ] else ...[
+                    if (comparison != null) ...[
+                      const SizedBox(height: LabSpace.lg),
+                      comparison,
+                    ],
+                    if (monthly != null) ...[
+                      const SizedBox(height: LabSpace.lg),
+                      monthly,
+                    ],
+                  ],
+                  const SizedBox(height: LabSpace.xl),
+                  ..._sessions(context, list, wide: wide),
+                ],
+              );
+            },
           );
         },
       ),
