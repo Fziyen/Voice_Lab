@@ -63,4 +63,4 @@ Voice Lab is a practice and feedback tool. It is not a medical device and does n
 This policy is published at https://github.com/Fziyen/Voice_Lab/blob/main/docs/PRIVACY_POLICY.md. If it changes, the new version will be included in an app update and published there, with a new effective date.
 
 ## Contact
-Questions or requests: https://fziyen.dev
+Questions or requests: https://voicelab.site/support.html
