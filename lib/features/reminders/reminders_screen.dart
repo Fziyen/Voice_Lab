@@ -249,7 +249,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   static const _limitMessage =
-      'That would be more than ${ReminderSettings.maxWeekly} reminders a week, the most your phone allows one app. Remove some times or days first.';
+      'That would be more than ${ReminderSettings.maxWeekly} reminders a week, the most Voice Lab can schedule. Remove some times or days first.';
 
   @override
   Widget build(BuildContext context) {
@@ -610,7 +610,7 @@ class _ReminderEditorScreenState extends State<ReminderEditorScreen> {
     if (widget.initial.enabled && days.length > widget.room) {
       setState(
         () => error =
-            'Only ${widget.room} more weekly reminders fit (${ReminderSettings.maxWeekly} is the most your phone allows one app). Choose fewer days.',
+            'Only ${widget.room} more weekly reminders fit (${ReminderSettings.maxWeekly} is the most Voice Lab can schedule). Choose fewer days.',
       );
       return;
     }
@@ -732,7 +732,7 @@ class _AddSeveralScreenState extends State<AddSeveralScreen> {
     final needed = times.length * days.length;
     if (needed > widget.room) {
       return 'This needs $needed weekly reminders but only ${widget.room} more fit '
-          '(${ReminderSettings.maxWeekly} is the most your phone allows one app). '
+          '(${ReminderSettings.maxWeekly} is the most Voice Lab can schedule). '
           'Choose a longer gap, a shorter span or fewer days.';
     }
     return null;

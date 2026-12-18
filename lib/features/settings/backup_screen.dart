@@ -371,7 +371,7 @@ class _BackupScreenState extends State<BackupScreen> {
                     const SizedBox(height: LabSpace.md),
                     const InfoNote(
                       text:
-                          'Recordings on this device are encrypted with a key that never leaves it, so a new phone or a reinstall can’t open them. A backup is how they move with you.',
+                          'Recordings on this device are encrypted with a key that never leaves it, so a new device or a reinstall can’t open them. A backup is how they move with you.',
                     ),
                     const SizedBox(height: LabSpace.xl),
                     LabCard(
