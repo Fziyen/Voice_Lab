@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/audio/record_audio_capture_service.dart';
@@ -24,6 +25,7 @@ import '../features/reminders/reminder_service.dart';
 import '../features/routine/daily_routine.dart';
 import '../features/routine/daily_routine_screen.dart';
 import 'voice_lab_mark.dart';
+import 'website_link.dart';
 
 /// Root navigation. Every destination change stops the microphone; Home never
 /// starts it.
@@ -41,7 +43,11 @@ class VoiceLabShell extends StatefulWidget {
     this.replayFactory,
     this.incoming,
     this.now,
+    this.web = kIsWeb,
   });
+
+  /// Running in a browser, where the website is one step back.
+  final bool web;
   final LiveAnalysisController? controller;
 
   /// Today's date and time for Home (store screenshots); the clock by default.
@@ -539,6 +545,10 @@ class _VoiceLabShellState extends State<VoiceLabShell>
               onSpectrogram: () =>
                   openSession(null, SessionDisplay.spectrogram),
               onRecent: openSession,
+              // The side rail has its own way back.
+              onWebsite: widget.web && !desktop
+                  ? () => unawaited(openWebsite(context))
+                  : null,
             ),
           ),
           slot(
@@ -647,6 +657,16 @@ class _VoiceLabShellState extends State<VoiceLabShell>
                               ],
                             ),
                           ),
+                          trailingAtBottom: true,
+                          trailing: widget.web
+                              ? WebsiteRailButton(
+                                  extended:
+                                      constraints.maxWidth >= 1100 &&
+                                      !compactLabels,
+                                  onPressed: () =>
+                                      unawaited(openWebsite(context)),
+                                )
+                              : null,
                           destinations: [
                             for (var i = 0; i < labels.length; i++)
                               NavigationRailDestination(

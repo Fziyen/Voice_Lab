@@ -43,7 +43,11 @@ class HomeScreen extends StatefulWidget {
     this.goal,
     this.showResonance = true,
     this.comparePlayer,
+    this.onWebsite,
   });
+
+  /// Goes back to the website, in a browser without the side rail.
+  final VoidCallback? onWebsite;
 
   /// The routine's length and steps, and whether to suggest listening back.
   final RoutineSettingsStore? routineSettings;
@@ -230,6 +234,12 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.onWebsite case final back?)
+                InlineAction(
+                  label: 'Back to website',
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: back,
+                ),
               const SizedBox(height: LabSpace.sm),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
