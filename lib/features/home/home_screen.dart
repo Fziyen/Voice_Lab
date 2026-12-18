@@ -234,12 +234,6 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (widget.onWebsite case final back?)
-                InlineAction(
-                  label: 'Back to website',
-                  icon: Icons.arrow_back_rounded,
-                  onPressed: back,
-                ),
               const SizedBox(height: LabSpace.sm),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -424,6 +418,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall,
               ),
+              if (widget.onWebsite case final back?) ...[
+                const SizedBox(height: LabSpace.sm),
+                Center(
+                  child: TextButton.icon(
+                    style: inlineActionStyle(),
+                    onPressed: back,
+                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                    label: const Text('Back to website'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
