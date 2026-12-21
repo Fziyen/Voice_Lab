@@ -28,6 +28,7 @@ class _StreakButtonState extends State<StreakButton> {
         anchor: anchor,
         stats: widget.stats,
         button: _buttonContent(context),
+        lit: widget.stats.practisedToday(),
       ),
     );
   }
@@ -36,12 +37,14 @@ class _StreakButtonState extends State<StreakButton> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context), colors = theme.colorScheme;
     final s = widget.stats;
-    final lit = s.current > 0;
+    // Orange only once today counts; a streak still waiting for today stays
+    // grey but keeps its number.
+    final lit = s.practisedToday();
     final flame = lit ? FeatureColors.flame(context) : colors.onSurfaceVariant;
     return Semantics(
       button: true,
-      label: lit
-          ? 'Practice streak: ${s.current} ${s.current == 1 ? 'day' : 'days'}. Show streak calendar'
+      label: s.current > 0
+          ? 'Practice streak: ${s.current} ${s.current == 1 ? 'day' : 'days'}${lit ? '' : ', not practised today yet'}. Show streak calendar'
           : 'No practice streak yet. Show streak calendar',
       excludeSemantics: true,
       child: Tooltip(
@@ -68,9 +71,10 @@ class _StreakButtonState extends State<StreakButton> {
   Widget _buttonContent(BuildContext context) {
     final theme = Theme.of(context), colors = theme.colorScheme;
     final s = widget.stats;
-    final lit = s.current > 0;
+    final lit = s.practisedToday();
+    final counting = s.current > 0;
     return Padding(
-      padding: EdgeInsets.fromLTRB(10, 6, lit ? 12 : 10, 6),
+      padding: EdgeInsets.fromLTRB(10, 6, counting ? 12 : 10, 6),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -81,7 +85,7 @@ class _StreakButtonState extends State<StreakButton> {
             size: 24,
             color: lit ? FeatureColors.flame(context) : colors.onSurfaceVariant,
           ),
-          if (lit) ...[
+          if (counting) ...[
             const SizedBox(width: 3),
             Text(
               '${s.current}',
@@ -104,10 +108,12 @@ class _StreakCalendarRoute extends PopupRoute<void> {
     required this.anchor,
     required this.stats,
     required this.button,
+    required this.lit,
   });
   final Rect anchor;
   final StreakStats stats;
   final Widget button;
+  final bool lit;
 
   @override
   Color? get barrierColor => Colors.black.withValues(alpha: .28);
@@ -147,6 +153,7 @@ class _StreakCalendarRoute extends PopupRoute<void> {
             animation: animate ? animation : kAlwaysCompleteAnimation,
             from: local,
             button: button,
+            lit: lit,
             child: _StreakCalendar(stats: stats),
           ),
         ),
@@ -170,11 +177,16 @@ class _ContainerTransform extends StatelessWidget {
     required this.animation,
     required this.from,
     required this.button,
+    required this.lit,
     required this.child,
   });
   final Animation<double> animation;
   final Rect from;
   final Widget button;
+
+  /// Whether the button it grows from is orange, so the morph starts from
+  /// the same colours.
+  final bool lit;
   final Widget child;
 
   @override
@@ -186,10 +198,12 @@ class _ContainerTransform extends StatelessWidget {
       curve: Curves.easeInOutCubicEmphasized,
       reverseCurve: Curves.easeInOutCubic,
     );
-    final buttonColor = Color.alphaBlend(
-      flame.withValues(alpha: .1),
-      colors.surface,
-    );
+    final buttonColor = lit
+        ? Color.alphaBlend(flame.withValues(alpha: .1), colors.surface)
+        : colors.surface;
+    final buttonOutline = lit
+        ? flame.withValues(alpha: .35)
+        : colors.outlineVariant;
     return AnimatedBuilder(
       animation: curve,
       child: child,
@@ -207,7 +221,7 @@ class _ContainerTransform extends StatelessWidget {
         return CustomPaint(
           foregroundPainter: _MorphOutline(
             clipper,
-            Color.lerp(flame.withValues(alpha: .35), colors.outlineVariant, t)!,
+            Color.lerp(buttonOutline, colors.outlineVariant, t)!,
           ),
           child: PhysicalShape(
             clipper: clipper,
@@ -318,7 +332,7 @@ class _StreakCalendarState extends State<_StreakCalendar> {
               Icon(
                 Icons.local_fire_department_rounded,
                 size: 34,
-                color: s.current > 0 ? flame : colors.onSurfaceVariant,
+                color: s.practisedToday() ? flame : colors.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
               Expanded(
