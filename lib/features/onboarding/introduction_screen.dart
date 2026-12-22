@@ -772,7 +772,7 @@ class _IntroductionScreenState extends State<IntroductionScreen> {
               ? 'Continue'
               : permissionAllowed == false
               ? 'Retry microphone permission'
-              : 'Agree and enable microphone',
+              : 'Agree and continue',
         ),
       ),
       if (asking && permissionAllowed == false) ...[
