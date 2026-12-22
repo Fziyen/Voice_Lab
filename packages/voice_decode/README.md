@@ -9,6 +9,7 @@ and no codec licences are needed:
 | iOS, macOS | AudioToolbox `ExtAudioFile` | M4A (AAC, HE-AAC, ALAC), MP3, AAC (ADTS), CAF, AIFF, FLAC |
 | Android | NDK `AMediaExtractor` + `AMediaCodec` | M4A (AAC, HE-AAC), MP3, AAC (ADTS), FLAC, Ogg/Opus, AMR/3GP. Apple Lossless only where the phone has a decoder (stock Android has none): `VDEC_ERR_UNSUPPORTED` otherwise. |
 | Windows, Linux | none yet | `vdec_open` returns `VDEC_ERR_UNSUPPORTED` |
+| Browsers | none yet | `AudioDecoder.available` is false and `open` throws `DecodeError.unsupported` |
 
 The C interface is in [`src/voice_decode.h`](src/voice_decode.h); the build
 hook compiles the matching source for the target. Decoding is synchronous, so

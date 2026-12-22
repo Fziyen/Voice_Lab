@@ -4,7 +4,8 @@ Encrypted storage for Voice Lab recordings. Wraps the vendored, unmodified
 [Monocypher](https://monocypher.org) 4.0.2 (audited; BSD-2-Clause / CC0, see
 `src/MONOCYPHER_LICENCE.md`), compiled by this package's build hook like the DSP
 engine, so it needs no extra tools and works on every platform and in worker
-isolates.
+isolates. In a browser it runs the same code compiled to WebAssembly
+(`wasm/build.sh`); call `initVoiceVault()` once before using it there.
 
 ## Sealed file format (version 1)
 

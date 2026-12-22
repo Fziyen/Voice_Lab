@@ -1,10 +1,18 @@
+<img src="assets/app_icons/default.png" alt="Voice Lab logo: a pitch line drawn as a V in trans-flag colours, ending in a white dot" width="96">
+
 # Voice Lab
 
 **See what your voice is doing, practise at your own pace, and keep everything on your device.**
 
-Voice Lab is a private voice-training app built with Flutter for Android, iOS, macOS and Windows. It shows your **pitch** and **resonance** live while you speak, records practice sessions you can play back with synced graphs, and tracks your progress against a range *you* choose. It was designed with transgender and non-binary people in mind, but it works for anyone exploring their speaking voice.
+**[Open it in your browser](https://voicelab.site/app/)** · [Google Play](https://play.google.com/store/apps/details?id=app.voicelab.trainer) · [Windows and macOS](https://github.com/Fziyen/Voice_Lab/releases/latest) · [Website](https://voicelab.site)
+
+Voice Lab is a private voice-training app built with Flutter for Android, iOS, macOS, Windows and the browser. It shows your **pitch** and **resonance** live while you speak, records practice sessions you can play back with synced graphs, and tracks your progress against a range *you* choose. It was designed with transgender and non-binary people in mind, but it works for anyone exploring their speaking voice.
 
 > Voice Lab is a practice and feedback tool. It is **not** a clinical assessment and it never scores your voice's gender.
+
+[![Voice Lab trailer: See what your voice is doing](docs/screenshots/trailer.jpg)](https://voicelab.site/#tour)
+
+_[Watch the one-minute trailer](https://voicelab.site/#tour) on the website._
 
 | | | |
 | :---: | :---: | :---: |
@@ -14,6 +22,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 
 ## Contents
 
+- [Get Voice Lab](#get-voice-lab)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Privacy](#privacy)
@@ -24,6 +33,32 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - [What the numbers mean (and don't)](#what-the-numbers-mean-and-dont)
 - [Documentation](#documentation)
 - [Status](#status)
+
+---
+
+## Get Voice Lab
+
+Voice Lab is free, with no ads, no in-app purchases and no account.
+
+| Where | What you need | Get it |
+| --- | --- | --- |
+| **Browser** | Any recent browser, nothing to install | [voicelab.site/app](https://voicelab.site/app/) |
+| **Android** | Android 7.0 or later | [Google Play](https://play.google.com/store/apps/details?id=app.voicelab.trainer), or the APK on the [release page](https://github.com/Fziyen/Voice_Lab/releases/latest) |
+| **Windows** | Windows 10 or 11, 64-bit | [Download](https://voicelab.site/download/windows) (.zip) |
+| **macOS** | macOS 12 Monterey or later | [Download](https://voicelab.site/download/macos) (.zip) |
+| **iPhone and iPad** | iOS or iPadOS 15 or later | Coming soon to the App Store |
+
+Questions? See the [FAQ](https://voicelab.site/faq.html) or [support](https://voicelab.site/support.html).
+
+### What's different in a browser
+
+The browser version is the same app with the same analysis, and your voice still never leaves your device. A few things work differently:
+
+- **Sessions stay in that browser, on that device.** Clearing the site's data or closing a private window deletes them, and Safari can clear them if you don't open Voice Lab for a while. Voice Lab says so before your first save. To keep a copy, use Back up & restore.
+- **One tab at a time.** Your recordings can only be open in one tab.
+- **Reminders appear only while Voice Lab is open in a tab**, because browsers can't schedule notifications without a server.
+- **Import reads WAV files only**, as on Windows.
+- **The encryption key is kept in the browser's storage**, since browsers have no secure key store. That protects less than a phone or computer does.
 
 ---
 
@@ -54,7 +89,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Playback with synced graphs.** Tap the waveform to jump to a moment, and every graph follows. A compact bar at the bottom holds the time, rewind, Play and forward, and its top edge is the seek line.
 - **Every graph goes full screen**, while recording or listening back: tap the expand icon on pitch, resonance or the spectrogram. Recording and playback carry on, and when listening back the playback bar comes along.
 - **Save or discard.** Keep the sessions you want, or discard a recording and its audio.
-- **Analyse a recording you already have** (History → Import recording, or Share → Voice Lab from Voice Memos, Files or any other app on iPhone and Android): a voice memo or any other recording in M4A (AAC, or Apple Lossless on Apple devices), AAC, MP3 or WAV. A file shared during a recording waits until you finish. It opens like a finished recording, with every graph, playback, Save and export, and an M4A keeps the date it was recorded. Phone-quality or heavily compressed files (8 kHz, or under 24 kbps) get a note that resonance may read a little darker; pitch isn't affected. WAV can be 8/16/24/32-bit PCM or 32/64-bit float, mono to 8 channels, 8–192 kHz. Windows imports WAV only for now. Imports are stored encrypted like recordings and don't count toward your streak or progress chart.
+- **Analyse a recording you already have** (History → Import recording, or Share → Voice Lab from Voice Memos, Files or any other app on iPhone and Android): a voice memo or any other recording in M4A (AAC, or Apple Lossless on Apple devices), AAC, MP3 or WAV. A file shared during a recording waits until you finish. It opens like a finished recording, with every graph, playback, Save and export, and an M4A keeps the date it was recorded. Phone-quality or heavily compressed files (8 kHz, or under 24 kbps) get a note that resonance may read a little darker; pitch isn't affected. WAV can be 8/16/24/32-bit PCM or 32/64-bit float, mono to 8 channels, 8–192 kHz. Windows and the browser version import WAV only for now. Imports are stored encrypted like recordings and don't count toward your streak or progress chart.
 - Optional session goal (5–30 min).
 - **The screen never dozes off mid-practice**: it stays on whenever the microphone is in use or a recording is playing back, then sleeps normally again.
 
@@ -72,14 +107,14 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Reference recordings**: keep private recordings of your vowels to compare against later.
 
 ### Progress
-- **Daily streak** behind the flame button at the top of Home: tap it for a streak calendar (current and best streak, practised days by month). A day counts as soon as you turn on the microphone and speak, in any tool: live analysis, the exercises, the routine or a recording, saved or not. Weekly minutes on Home come from recordings and the routine.
+- **Daily streak** behind the flame button at the top of Home: tap it for a streak calendar (current and best streak, practised days by month). The flame turns orange once you've practised today, and stays grey with your streak's number until then. A day counts as soon as you turn on the microphone and speak, in any tool: live analysis, the exercises, the routine or a recording, saved or not. Weekly minutes on Home come from recordings and the routine.
 - **History**: median pitch per session with the lowest–highest spread and your target band, your pitch range per session (**Intonation**), or your resonance reading per session (**Resonance**, with typical masculine and feminine marks; hide it in Settings → Graphs), plus export to a zip (WAV + JSON). Older sessions get intonation and a current-meter resonance reading from their stored analysis, without re-analysing the audio.
 - **Find sessions**: search session names and notes (a matching note shows on the card), filter to starred sessions, readings, imports or drafts, and star the sessions you want to come back to. The list is grouped by month, 30 sessions at a time.
 - **Month by month**: once you have practised in two calendar months, History shows days practised, practice time and sessions for each month, with its median pitch and time in your range. Tap a month to compare it with the latest earlier month that has sessions.
 - **Compared with your start**: your first week against your last seven days (or your first session against your latest), for median pitch, time in your range, pitch range, movement and resonance. It describes the change (*higher*, *wider*, *brighter*), never judges it.
 - **Fair comparisons**: each new recording remembers how it was made (the kind of device, the microphone chosen or connected, and which text was on screen, kept as fingerprints rather than names). Both comparisons point out when sessions were recorded differently, because that can change the numbers too. iPhone and iPad don't say which microphone is in use, so there only the device and text are checked.
 - **Listen side by side**: play an earlier session and a recent one, and switch between them at the same point to hear the difference on the same words. Once a week, Home suggests it with a session from this week and one from about a month earlier (turn this off in Settings → Practice → Weekly listen-back).
-- **Back up & restore** (Settings → Recordings & privacy): one file with all your saved sessions, reference recordings and practice days, encrypted with a passphrase you choose, to keep on a computer or cloud drive. Restore it on a new phone or after a reinstall; anything already there is kept.
+- **Back up & restore** (Settings → Recordings & privacy): one file with all your saved sessions, reference recordings and practice days, encrypted with a passphrase you choose, to keep on a computer or cloud drive. Restore it on a new device or after a reinstall; anything already there is kept.
 
 ### Practice reminders
 - **As many reminder times as you like**, each on its own days: every day, weekdays, weekends or any mix.
@@ -87,13 +122,20 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 - **Your own words**: write a message for any reminder, or use the gentle built-in ones.
 - **Skip days you've already practised** (optional), switch single times on and off, and send a test notification.
 - **Two buttons on every reminder**: *Remind me later* snoozes it (15 minutes by default, 5 minutes to 1 hour in Settings) without opening the app, and *Begin practice* opens the daily routine or a practice session, as you choose.
-- Tapping a reminder opens Home. Everything is scheduled on your device and keeps working after a restart.
+- Tapping a reminder opens Home. Everything is scheduled on your device and keeps working after a restart. In a browser, reminders appear only while Voice Lab is open in a tab.
+
+### Made for wide screens too
+On a computer, a tablet or a wide browser window:
+- **Live fills the window**: pitch and the spectrogram on the left, resonance on the right, with the graphs using all the height there is. Guided vowels does the same, and Melody gets a taller line.
+- **History in two columns**, with *Compared with your start* and the monthly summary side by side.
+- **Results and playback** put their graphs next to each other.
+- **Navigation moves to a rail at the side**, and a short window scrolls instead of squeezing the graphs.
 
 ### Comfortable to use
 - Light, a deep **Dark** theme and **AMOLED black** (pure #000000, so OLED pixels switch off). It follows your system by default, with high-contrast support.
-- **Choose your app icon** in Settings → Appearance: the trans flag icon on a dark tile (default) or a white one, or plain dark or light versions.
+- **Choose your app icon** on Android, iPhone and iPad, in Settings → Appearance: the trans flag icon on a dark tile (default) or a white one, or plain dark or light versions.
 - Keyboard navigation on desktop and screen-reader labels throughout.
-- Works with large text, narrow phones, landscape and wide desktop windows.
+- Works with large text, narrow phones, landscape, tablets and wide desktop windows.
 
 ---
 
@@ -142,9 +184,10 @@ _Screenshots are rendered from the real app with a synthetic voice analysed by t
 - **Everything is processed on your device.** No accounts, no analytics, no uploads.
 - **The microphone is only on when you press Start.** It stops when you leave the screen or switch apps.
 - **Live analysis is never saved.** Practice recordings stay on your device until you discard or delete them.
-- **Recordings are encrypted on the device.** Audio, measurements, names and notes are stored with XChaCha20-Poly1305 under a key kept in the system's secure store (Android Keystore, Apple Keychain or Windows Credential Manager), never backed up. They're decrypted only while the app uses them; exports you choose are plain files, and backups you choose are encrypted with your own passphrase (Argon2id). Details: [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md).
+- **Recordings are encrypted on the device.** Audio, measurements, names and notes are stored with XChaCha20-Poly1305 under a key kept in the system's secure store (Android Keystore, Apple Keychain or Windows Credential Manager), never backed up. A browser has no such store, so there the key is kept in the browser's own storage. They're decrypted only while the app uses them; exports you choose are plain files, and backups you choose are encrypted with your own passphrase (Argon2id). Details: [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md).
 - The streak log stores only *when* you practised and *for how long*, never audio or measurements.
-- Practice reminders are off until you turn them on, and are scheduled by your device's own notification system.
+- Practice reminders are off until you turn them on, and are scheduled by your device's own notification system (in a browser, by the open tab).
+- The website and the browser version use no cookies, analytics or third-party scripts.
 - A one-time local-audio agreement explains all of this before the first recording.
 
 The full text is in the [privacy policy](docs/PRIVACY_POLICY.md).
@@ -155,8 +198,8 @@ The full text is in the [privacy policy](docs/PRIVACY_POLICY.md).
 
 ### Requirements
 
-- [Flutter](https://docs.flutter.dev/get-started/install) with Dart **3.11** or newer
-- A C toolchain for the native DSP engine (Xcode on macOS/iOS, Android NDK via Android Studio, Visual Studio with C++ on Windows). It's built automatically by a Dart build hook.
+- [Flutter](https://docs.flutter.dev/get-started/install) **3.50** or newer, which includes Dart 3.14 (Voice Lab is built with 3.50.3)
+- A C toolchain for the native code (Xcode on macOS/iOS, Android NDK via Android Studio, Visual Studio with C++ on Windows). It's built automatically by Dart build hooks. The browser version needs none: the same C code is in the repository as ready-made WebAssembly.
 - A microphone, and microphone permission when the app asks
 
 ### Run it
@@ -169,7 +212,7 @@ flutter pub get
 flutter run -d macos
 ```
 
-Swap `macos` for `windows`, `ios`, `android` or a device ID from `flutter devices`.
+Swap `macos` for `windows`, `ios`, `android`, `chrome` or a device ID from `flutter devices`.
 
 ### Build a release
 
@@ -177,7 +220,15 @@ Swap `macos` for `windows`, `ios`, `android` or a device ID from `flutter device
 flutter build macos
 ```
 
-The same works with `windows`, `ios` and `apk`/`appbundle`.
+The same works with `windows`, `ios` and `apk`/`appbundle`. For the browser:
+
+```bash
+flutter build web --wasm --no-web-resources-cdn
+```
+
+That makes a WebAssembly build with a JavaScript one for browsers that need it, and puts Flutter's engine and the Roboto font in the build instead of loading them from Google's servers. Add `--base-href /app/` if it's served from a folder, as on voicelab.site.
+
+If you change any C code, rebuild the browser's copy of it with [`wasm/build.sh`](wasm/build.sh), which needs `wasm-ld` (`brew install lld`).
 
 ---
 
@@ -195,13 +246,13 @@ The test suites and developer tools are kept on the maintainer's machine and are
 
 ```
 lib/
-├── app/                    # Shell, theme, design tokens, shared widgets (LabSelect, cards…)
+├── app/                    # Shell, theme, logo, wide layouts, shared widgets (LabSelect, cards…)
 ├── core/
 │   ├── audio/              # Microphone capture adapter, PCM buffering, playback
 │   ├── backup/             # Passphrase-encrypted backup file
 │   ├── dsp/                # Background isolate that runs the native analysis
 │   ├── models/             # Preferences, analysis frames, quality gates
-│   ├── platform/           # App icon switching
+│   ├── platform/           # App icon switching, files shared from other apps, browser start-up
 │   ├── security/           # Recording encryption and its key
 │   └── storage/            # Preferences store
 └── features/
@@ -219,7 +270,12 @@ lib/
     └── settings/           # Range, appearance, storage
 packages/voice_dsp/         # Shared C DSP engine (C ABI v1) + Dart FFI bindings
 packages/voice_vault/       # Encrypted storage (Monocypher) for recordings
-tool/icon/                  # App icon generator
+packages/voice_decode/      # Reads M4A, AAC and MP3 with the system's own decoders
+packages/voice_io/          # Files and isolates on every platform, with browser versions
+wasm/                       # Builds the C code to WebAssembly for the browser
+web/                        # Browser app shell and the reminders service worker
+website/                    # voicelab.site, with the built browser version in website/app/
+tool/icon/                  # Draws the logo and every app icon
 docs/                       # Specification, research, validation reports, screenshots
 ```
 
@@ -233,6 +289,7 @@ docs/                       # Specification, research, validation reports, scree
    - **Formants**: F1–F3 from the poles of a pitch-adaptive weighted LPC model, which favours the moment the vocal folds close so harmonics pull the formants less, only on voice-like frames.
    - **Resonance**: each formant triple is matched to one of 12 vowel patterns and the meter shows how far your formants sit above or below it, over the last 3 s. F1 counts less, and less still at higher pitch, because pitch affects it most; frames that fit no vowel are left out.
    - **Spectrum**: Hann-windowed STFT for the spectrogram.
+   - In a browser, the same engine runs as WebAssembly on the page itself and gives the same readings.
 3. **Smooth**: the pitch line needs two agreeing frames to start, then gets a three-frame median and light smoothing. Big jumps need confirming. The line breaks at real pauses instead of joining across silence.
 4. **Display**: graphs scroll on a shared display clock and use the same scales, axis numbers and styling everywhere. Readouts update about twice a second so they stay readable.
 5. **Practice recordings** are written to disk as you go, analysed when you stop, and stored as compact sidecar files. Replay reads only the eight-second window it needs.
@@ -259,6 +316,9 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 | [`docs/RESONANCE_RESEARCH.md`](docs/RESONANCE_RESEARCH.md) | Background on formants and their limits |
 | [`docs/SESSION_STORAGE.md`](docs/SESSION_STORAGE.md) | How practice recordings and their analysis are stored on the device |
 | [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md) | Privacy policy (also in the app under Settings); this page is the published policy |
+| [`packages/voice_dsp`](packages/voice_dsp/README.md) | The C analysis engine and its Dart interface |
+| [`packages/voice_vault`](packages/voice_vault/README.md) | The encrypted file format for recordings and backups |
+| [`packages/voice_decode`](packages/voice_decode/README.md) | Which compressed audio files each platform can import |
 
 ---
 
@@ -266,8 +326,8 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 
 Voice Lab is under active development.
 
-- ✅ 630 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
-- ✅ Windows is ready: live analysis, recording and encrypted sessions work there as on the other platforms.
+- ✅ Out now on Google Play, for Windows and macOS, and in the browser. The App Store version is coming soon.
+- ✅ 634 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Formants and the resonance meter are validated against synthetic voices with exactly known formants (median error F1 3%, F2 and F3 under 1%) and on 1,668 human recordings of men, women and children; pitch is within 5% for 97% of readings ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.042 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.
 - ✅ Tested under simulated phone-microphone, room-echo and background-noise conditions: phone and room barely change readings; in heavy noise resonance says "too noisy" rather than guessing, while pitch keeps working. A very quiet phone microphone, boosted, reads within ±0.005 of a normal one.

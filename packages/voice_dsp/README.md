@@ -9,6 +9,8 @@ dart run ffigen --config ffigen.yaml
 
 `NativeDsp` is synchronous: call it from a worker isolate; it must be disposed on that owning isolate. Formants are experimental and nullable. No third-party DSP library, raw audio storage or C++ standard-library packaging is required.
 
+In a browser, `NativeDsp` runs the same C code compiled to WebAssembly, with the same API and results. Call `initVoiceDsp()` once at startup, and rebuild the module with [`wasm/build.sh`](../../wasm/build.sh) after changing any C file.
+
 ## Explicit offline export
 
 `lib/offline_analysis.dart` analyzes PCM16 RIFF/WAVE using the same C engine, preserves every complete 20 ms hop, writes nullable CSV values/optional STFT bins and a settings/hash manifest. No microphone access or raw audio copy.

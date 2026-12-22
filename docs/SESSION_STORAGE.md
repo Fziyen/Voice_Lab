@@ -16,7 +16,7 @@ its name:
 - **Anything else** goes to the system decoder in
   [`packages/voice_decode`](../packages/voice_decode/README.md): ExtAudioFile
   on iOS and macOS, MediaExtractor and MediaCodec on Android (no Apple Lossless
-  on most phones). Windows has none yet, so it imports WAV only.
+  on most phones). Windows and browsers have none yet, so they import WAV only.
 
 Rates below 10 kHz are linearly upsampled to 16 kHz for the analysis engine.
 The session is marked `"source": "import"`, gets the file's name, is excluded
@@ -60,7 +60,8 @@ described here are the decrypted contents. Reference samples
 
 - **Recording key**: 256 random bits created on first launch and kept in the OS
   key store (Android Keystore-wrapped storage, Apple Keychain "this device only,
-  after first unlock", or the desktop secret store). Never backed up or synced;
+  after first unlock", or the desktop secret store; browsers have none, see
+  [In a browser](#in-a-browser)). Never backed up or synced;
   held in memory only while the app runs. Storage code fails closed without it.
 - **While recording**, audio is sealed chunk by chunk as it arrives; no
   unencrypted audio is written. A crash loses at most the last unsealed chunk
@@ -167,6 +168,28 @@ or until an interrupted draft is explicitly recovered/deleted. Files are local
 and encrypted; a device backup can only hold the encrypted files, because the
 key is not backed up. No uploads, cloud processing, auth or telemetry.
 
+## In a browser
+
+The browser version writes the same files in the same sealed format, through
+[`packages/voice_io`](../packages/voice_io), which gives the app a file system
+inside the browser:
+
+- **Where**: the IndexedDB database `voice_lab_files` of the site, under
+  `/data/support` for application support. Files are held in memory and written
+  through in 64 KiB blocks, so a growing recording rewrites only its last block.
+- **Temporary files** (`/tmp`, including audio decrypted for playback) stay in
+  memory and never reach the browser's storage.
+- **Recording key**: browsers have no secure key store, so the key is kept in
+  the site's own storage. Someone who can use the browser profile could reach
+  it, so this protects less than on other platforms.
+- **One tab**: a Web Lock lets only one tab open the files. Any other tab shows
+  a notice instead of the app.
+- **Encryption and Argon2id** run from the same Monocypher compiled to
+  WebAssembly, so backups move between browsers and the other platforms.
+- **Losing it**: clearing the site's data or closing a private window deletes
+  everything, and Safari can clear it after a while without a visit. The app
+  says this once before the first save.
+
 ## Backups
 
 Settings → Recordings & privacy → Back up & restore writes one `.vlbackup` file
@@ -202,5 +225,5 @@ entry          u16 name length | UTF-8 name | u64 size | size bytes
   the damage. The practice log is merged by entry, existing entries winning.
 - **Delivery**: on Android and iOS the file goes to the share sheet (Save to
   Files, Drive and so on), which streams it from disk; on desktop it is copied to
-  the place chosen in the save dialog. The temporary copy is deleted afterwards.
+  the place chosen in the save dialog; in a browser it is saved as a download. The temporary copy is deleted afterwards.
 
