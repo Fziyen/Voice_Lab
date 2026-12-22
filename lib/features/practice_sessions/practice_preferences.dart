@@ -16,15 +16,18 @@ class PracticePreferences {
     this.lineHeight = 1.6,
     this.liveMask = graphBits,
     this.replayMask = graphBits,
-    this.liveDisplay = SessionDisplay.all,
+    this.liveDisplay = SessionDisplay.split,
     this.replayDisplay = SessionDisplay.all,
     this.categories = const PitchCategories(),
     this.goalMinutes = 0,
     this.keepAwake = true,
-    this.splitRatio = .5,
     this.splitPanes = defaultSplit,
+    SplitLayout? stackedSplit,
+    SplitLayout? sideSplit,
     this.write,
-  }) : own = own ?? [];
+  }) : own = own ?? [],
+       stackedSplit = stackedSplit ?? SplitLayout(),
+       sideSplit = sideSplit ?? SplitLayout();
 
   /// Allowed session goal lengths; 0 means no goal. Reaching a goal never
   /// stops a recording.
@@ -56,11 +59,23 @@ class PracticePreferences {
   SessionDisplay liveDisplay, replayDisplay;
   int goalMinutes;
 
-  /// The first pane's share of the split view; the second gets the rest.
-  double splitRatio;
-
-  /// What the split view shows, top (or left) first.
+  /// What the split view shows, in menu order. Where each pane sits is up to
+  /// the orientation's own layout.
   SplitPair splitPanes;
+
+  /// The split view's layout stacked (portrait) and side by side (landscape).
+  final SplitLayout stackedSplit, sideSplit;
+
+  SplitLayout splitLayout({required bool stacked}) =>
+      stacked ? stackedSplit : sideSplit;
+
+  /// Shows [pair] in the split view. The passage keeps its remembered place;
+  /// a new pair of graphs starts in menu order.
+  void chooseSplit(SplitPair pair) {
+    splitPanes = sortedSplit(pair);
+    if (splitShows(SplitPane.reading)) return;
+    stackedSplit.graphsFlipped = sideSplit.graphsFlipped = false;
+  }
 
   /// Whether the split view shows [pane].
   bool splitShows(SplitPane pane) =>
@@ -127,6 +142,30 @@ class PracticePreferences {
       _ when j['passage'] == null && own.isNotEmpty => own.first.key,
       _ => rainbowKey,
     };
+    final panes = switch (j['panes']) {
+      [final String a, final String b] when a != b => switch ((
+        SplitPane.values.where((v) => v.name == a).firstOrNull,
+        SplitPane.values.where((v) => v.name == b).firstOrNull,
+      )) {
+        (final SplitPane first?, final SplitPane second?) => (first, second),
+        _ => defaultSplit,
+      },
+      _ => defaultSplit,
+    };
+    // Up to 1.5.0 one order and size served both orientations: stacked, a
+    // passage saved first sat at the bottom; side by side, on the left. On
+    // the right is the default now, so only the stacked place carries over.
+    SplitLayout legacy({required bool stacked}) {
+      final sorted = panes == sortedSplit(panes);
+      final share = SplitLayout.shareFrom(j['split']);
+      final text = sortedSplit(panes).$1 == SplitPane.reading;
+      return SplitLayout(
+        textFirst: text && !sorted && stacked,
+        graphsFlipped: !text && !sorted,
+        share: sorted ? share : 1 - share,
+      );
+    }
+
     final p = PracticePreferences(
       write: write,
       passage: key,
@@ -142,20 +181,10 @@ class PracticePreferences {
       ),
       goalMinutes: j['goalMinutes'] is int ? j['goalMinutes'] as int : 0,
       keepAwake: j['keepAwake'] is bool ? j['keepAwake'] as bool : true,
-      splitRatio: switch (j['split']) {
-        final num v when v >= .2 && v <= .8 => v.toDouble(),
-        _ => .5,
-      },
-      splitPanes: switch (j['panes']) {
-        [final String a, final String b] when a != b => switch ((
-          SplitPane.values.where((v) => v.name == a).firstOrNull,
-          SplitPane.values.where((v) => v.name == b).firstOrNull,
-        )) {
-          (final SplitPane first?, final SplitPane second?) => (first, second),
-          _ => defaultSplit,
-        },
-        _ => defaultSplit,
-      },
+      splitPanes: sortedSplit(panes),
+      stackedSplit:
+          SplitLayout.fromJson(j['stackedSplit']) ?? legacy(stacked: true),
+      sideSplit: SplitLayout.fromJson(j['sideSplit']) ?? legacy(stacked: false),
     );
     if (!goalChoices.contains(p.goalMinutes)) p.goalMinutes = 0;
     if (![18.0, 22.0, 28.0, 34.0].contains(p.fontSize) ||
@@ -186,8 +215,9 @@ class PracticePreferences {
       'categories': categories.toJson(),
       'goalMinutes': goalMinutes,
       'keepAwake': keepAwake,
-      'split': splitRatio,
       'panes': [splitPanes.$1.name, splitPanes.$2.name],
+      'stackedSplit': stackedSplit.toJson(),
+      'sideSplit': sideSplit.toJson(),
     });
     final pending = idle.then(
       (_) => write == null

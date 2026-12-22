@@ -411,20 +411,17 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
     setState(() {
       mode = value;
       widget.practicePreferences.liveDisplay = value;
-      if (split != null) widget.practicePreferences.splitPanes = split;
+      if (split != null) widget.practicePreferences.chooseSplit(split);
     });
     _noteReading();
     unawaited(persist());
     _restoreReading();
   }
 
-  /// Each split pane takes the other's place, keeping its size.
-  void _swapPanes() {
-    final p = widget.practicePreferences;
-    setState(() {
-      p.splitPanes = (p.splitPanes.$2, p.splitPanes.$1);
-      p.splitRatio = 1 - p.splitRatio;
-    });
+  /// Each split pane takes the other's place, keeping its size. The other
+  /// orientation keeps its own arrangement.
+  void _swapPanes(SplitLayout layout) {
+    setState(() => layout.flip(widget.practicePreferences.splitPanes));
     unawaited(persist());
     _restoreReading();
   }
@@ -460,22 +457,17 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
   bool _orientationHeld = false;
 
   /// Whether the split view's panes are stacked (portrait) rather than side
-  /// by side; the passage sits at the bottom of a stacked split.
-  bool _splitStacked = true;
-
-  /// Whether the split view shows its saved panes bottom first: stacked, a
-  /// passage goes under the other view unless the panes were flipped. Side
-  /// by side, the saved order holds (the passage on the left).
-  bool _passageBelow(PracticePreferences p) =>
-      (mode == SessionDisplay.split
-          ? _splitStacked
-          // Not shown yet: judged from the window, as the split will be.
-          : !SplitPanes.sideBySide(MediaQuery.sizeOf(context))) &&
-      p.splitShows(SplitPane.reading);
+  /// by side (landscape). Null until it has been laid out.
+  bool? _splitStacked;
 
   /// The split view's panes as they appear, top (or left) first.
-  SplitPair _shownSplit(PracticePreferences p) =>
-      _passageBelow(p) ? (p.splitPanes.$2, p.splitPanes.$1) : p.splitPanes;
+  SplitPair _shownSplit(PracticePreferences p) {
+    // Not shown yet: judged from the window, as the split will be.
+    final stacked =
+        (mode == SessionDisplay.split ? _splitStacked : null) ??
+        !SplitPanes.sideBySide(MediaQuery.sizeOf(context));
+    return p.splitLayout(stacked: stacked).arrange(p.splitPanes);
+  }
 
   /// Set while finished results hold a phone upright.
   bool _resultsUpright = false;
@@ -905,8 +897,8 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
 
   /// Split screen: two views share the screen, stacked in portrait and side
   /// by side in wide windows. The handle between them resizes, and opens to
-  /// flip them; the passage scrolls on its own. Stacked, a passage starts at
-  /// the bottom.
+  /// flip them; the passage scrolls on its own. A passage starts at the
+  /// bottom, or on the right, and each orientation remembers its own changes.
   Widget _split(PracticeSessionController c, PracticePreferences p) =>
       LayoutBuilder(
         builder: (context, box) {
@@ -919,21 +911,19 @@ class _PracticeSessionScreenState extends State<PracticeSessionScreen>
               _restoreReading();
             });
           }
-          final below = stacked && p.splitShows(SplitPane.reading);
-          final (first, second) = below
-              ? (p.splitPanes.$2, p.splitPanes.$1)
-              : p.splitPanes;
+          final layout = p.splitLayout(stacked: stacked);
+          final (first, second) = layout.arrange(p.splitPanes);
           return SplitPanes(
             key: const ValueKey('practice-split'),
-            ratio: below ? 1 - p.splitRatio : p.splitRatio,
+            ratio: layout.firstShare(p.splitPanes),
             semanticLabel:
                 'Resize ${first.label.toLowerCase()} and '
                 '${second.label.toLowerCase()}',
             onRatioChanged: (value) {
-              p.splitRatio = below ? 1 - value : value;
+              layout.setFirstShare(p.splitPanes, value);
               unawaited(persist());
             },
-            onSwap: _swapPanes,
+            onSwap: () => _swapPanes(layout),
             first: _pane(first, c, p),
             second: _pane(second, c, p),
           );

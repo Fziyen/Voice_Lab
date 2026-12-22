@@ -506,9 +506,13 @@ class DisplaySelector extends StatelessWidget {
       width: width,
       child: LabSelect<(SessionDisplay, SplitPair?)>(
         dense: true,
-        icon: mode == SessionDisplay.split
-            ? Icons.vertical_split_outlined
-            : Icons.tune_rounded,
+        icon: _displayIcon(mode),
+        optionIcons: (choice) => _DisplayIcons(
+          mode: choice.$1,
+          // The chosen pair's icons follow its on-screen order, as its label.
+          pair: choice.$2 == current ? split : choice.$2,
+          pairs: reading && onSplitChanged != null,
+        ),
         semanticLabel: reading
             ? 'Practice display mode'
             : 'Recorded graph display mode',
@@ -538,6 +542,59 @@ class DisplaySelector extends StatelessWidget {
         onChanged: (choice) => choice.$2 == null
             ? onChanged(choice.$1)
             : onSplitChanged!(choice.$2!),
+      ),
+    );
+  }
+}
+
+IconData _displayIcon(SessionDisplay value) => switch (value) {
+  SessionDisplay.all => Icons.grid_view_rounded,
+  SessionDisplay.split => Icons.vertical_split_outlined,
+  SessionDisplay.custom => Icons.tune_rounded,
+  SessionDisplay.pitch => Icons.multiline_chart_rounded,
+  SessionDisplay.resonance => Icons.waves_rounded,
+  SessionDisplay.spectrogram => Icons.graphic_eq_rounded,
+  SessionDisplay.reading => Icons.menu_book_outlined,
+};
+
+/// The icons beside a view in the display menu: one for a single view, two
+/// for a split pair, in the colours those views have elsewhere.
+class _DisplayIcons extends StatelessWidget {
+  const _DisplayIcons({required this.mode, this.pair, required this.pairs});
+  final SessionDisplay mode;
+  final SplitPair? pair;
+
+  /// Whether the menu also offers pairs: single icons then take the same
+  /// width, so all the labels line up.
+  final bool pairs;
+
+  static const _size = 18.0, _gap = 6.0;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget icon(SessionDisplay view) => Icon(
+      _displayIcon(view),
+      size: _size,
+      color: switch (view) {
+        SessionDisplay.pitch => FeatureColors.pitch(context),
+        SessionDisplay.resonance => FeatureColors.resonance(context),
+        SessionDisplay.spectrogram => FeatureColors.spectrum(context),
+        SessionDisplay.reading => FeatureColors.growth(context),
+        _ => Theme.of(context).colorScheme.onSurfaceVariant,
+      },
+    );
+    return SizedBox(
+      width: pairs ? 2 * _size + _gap : _size,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: _gap,
+        children: [
+          if (pair case (final first, final second)) ...[
+            icon(first.display),
+            icon(second.display),
+          ] else
+            icon(mode),
+        ],
       ),
     );
   }

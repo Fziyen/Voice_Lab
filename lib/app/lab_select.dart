@@ -15,6 +15,7 @@ class LabSelect<T> extends StatefulWidget {
     this.icon,
     this.dense = false,
     this.leadingBuilder,
+    this.optionIcons,
     this.menuHeight = 360,
   });
 
@@ -33,6 +34,10 @@ class LabSelect<T> extends StatefulWidget {
   /// Optional picture beside each option (and the chosen value in the
   /// field), e.g. app icon previews.
   final Widget Function(T value)? leadingBuilder;
+
+  /// Optional icons beside each option in the menu. The field itself keeps
+  /// [icon].
+  final Widget Function(T value)? optionIcons;
 
   /// The menu's tallest height before it scrolls (it never leaves the
   /// window, whatever this is).
@@ -109,8 +114,9 @@ class _LabSelectState<T> extends State<LabSelect<T>> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (widget.leadingBuilder != null) ...[
-                      widget.leadingBuilder!(value),
+                    if (widget.leadingBuilder ?? widget.optionIcons
+                        case final leading?) ...[
+                      leading(value),
                       const SizedBox(width: 10),
                     ],
                     Flexible(

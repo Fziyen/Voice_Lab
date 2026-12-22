@@ -408,7 +408,7 @@ class _PracticeSettingsScreenState extends State<PracticeSettingsScreen> {
             onMask: (v) => setState(() => p.liveMask = v),
             onSplit: (pair) => setState(() {
               p.liveDisplay = SessionDisplay.split;
-              p.splitPanes = pair;
+              p.chooseSplit(pair);
             }),
           ),
           const SizedBox(height: LabSpace.lg),

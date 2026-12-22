@@ -38,10 +38,80 @@ enum SplitPane {
 
   const SplitPane(this.label);
   final String label;
+
+  /// The full-screen view of the same thing.
+  SessionDisplay get display => switch (this) {
+    reading => SessionDisplay.reading,
+    pitch => SessionDisplay.pitch,
+    resonance => SessionDisplay.resonance,
+    spectrogram => SessionDisplay.spectrogram,
+  };
 }
 
 /// The split view's panes: top (or left), then bottom (or right).
 typedef SplitPair = (SplitPane, SplitPane);
+
+/// How the split view is arranged in one orientation. Stacked (portrait) and
+/// side by side (landscape) each remember their own.
+class SplitLayout {
+  SplitLayout({
+    this.textFirst = false,
+    this.graphsFlipped = false,
+    this.share = .5,
+  });
+
+  /// The passage is on top (or left) instead of at the bottom (or right).
+  bool textFirst;
+
+  /// Two graphs sit in reverse menu order.
+  bool graphsFlipped;
+
+  /// The share of the space for the pane that comes first in menu order (the
+  /// passage, when there is one), wherever it sits.
+  double share;
+
+  bool _keepsOrder(SplitPair sorted) =>
+      sorted.$1 == SplitPane.reading ? textFirst : !graphsFlipped;
+
+  /// The panes of [pair] as they appear, top (or left) first.
+  SplitPair arrange(SplitPair pair) {
+    final sorted = sortedSplit(pair);
+    return _keepsOrder(sorted) ? sorted : (sorted.$2, sorted.$1);
+  }
+
+  /// The top (or left) pane's share of the space.
+  double firstShare(SplitPair pair) =>
+      _keepsOrder(sortedSplit(pair)) ? share : 1 - share;
+
+  void setFirstShare(SplitPair pair, double value) =>
+      share = _keepsOrder(sortedSplit(pair)) ? value : 1 - value;
+
+  /// Each pane takes the other's place, keeping its size.
+  void flip(SplitPair pair) => sortedSplit(pair).$1 == SplitPane.reading
+      ? textFirst = !textFirst
+      : graphsFlipped = !graphsFlipped;
+
+  Map<String, Object> toJson() => {
+    'textFirst': textFirst,
+    'graphsFlipped': graphsFlipped,
+    'share': share,
+  };
+
+  /// Null when [json] isn't a saved layout.
+  static SplitLayout? fromJson(Object? json) => json is! Map
+      ? null
+      : SplitLayout(
+          textFirst: json['textFirst'] == true,
+          graphsFlipped: json['graphsFlipped'] == true,
+          share: shareFrom(json['share']),
+        );
+
+  /// A saved share, or an even one when it's missing or out of range.
+  static double shareFrom(Object? value) => switch (value) {
+    final num v when v >= .2 && v <= .8 => v.toDouble(),
+    _ => .5,
+  };
+}
 
 const defaultSplit = (SplitPane.reading, SplitPane.pitch);
 
