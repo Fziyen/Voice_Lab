@@ -35,19 +35,21 @@
     #splash .mark {
       width: 112px; height: 112px; border-radius: 28px;
       background: #14181d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 20px 60px -20px rgba(91, 206, 250, .35);
-      display: flex; align-items: center; justify-content: center; gap: 6px;
     }
-    #splash .mark i {
-      display: block; width: 6px; border-radius: 3px; height: var(--h);
-      animation: wave 1.1s ease-in-out infinite; animation-delay: var(--d);
-      transform-origin: center;
+    /* The pitch line draws its V, then the dot lands at the end. */
+    #splash .mark svg { display: block; width: 100%; height: 100%; }
+    #splash .line { stroke-dasharray: 100 200; animation: draw 1.8s cubic-bezier(.45, 0, .25, 1) infinite; }
+    #splash .dot { transform-origin: 751px 341px; animation: land 1.8s ease-out infinite; }
+    @keyframes draw {
+      0% { stroke-dashoffset: 101; }
+      50%, 88% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0; }
     }
-    #splash .b { background: #5bcefa; }
-    #splash .p { background: #f5a9b8; }
-    #splash .w { background: #ffffff; }
-    @keyframes wave {
-      0%, 100% { transform: scaleY(.45); }
-      50% { transform: scaleY(1); }
+    @keyframes land {
+      0%, 44% { transform: scale(0); opacity: 1; }
+      58% { transform: scale(1.12); }
+      66%, 88% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1); opacity: 0; }
     }
     #splash h1 { margin: 28px 0 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; color: #fff; }
     #splash .status { margin: 6px 0 0; color: #9198a1; min-height: 1.5em; }
@@ -55,7 +57,7 @@
     #splash .hint.show { opacity: 1; }
     #splash a { color: #5bcefa; }
     @media (prefers-reduced-motion: reduce) {
-      #splash .mark i { animation: none; }
+      #splash .line, #splash .dot { animation: none; }
       #splash, #splash .hint { transition: none; }
     }
   </style>
@@ -63,13 +65,13 @@
 <body>
   <div id="splash" role="status" aria-live="polite">
     <div class="mark" aria-hidden="true">
-      <i class="b" style="--h:22px;--d:-.6s"></i>
-      <i class="b" style="--h:36px;--d:-.45s"></i>
-      <i class="p" style="--h:50px;--d:-.3s"></i>
-      <i class="w" style="--h:62px;--d:-.15s"></i>
-      <i class="p" style="--h:50px;--d:-.3s"></i>
-      <i class="b" style="--h:36px;--d:-.45s"></i>
-      <i class="b" style="--h:22px;--d:-.6s"></i>
+      <svg viewBox="0 0 1024 1024" fill="none" stroke-width="100" stroke-linecap="round">
+        <clipPath id="fall"><path d="M0 0H473V1024H0z"/></clipPath>
+        <clipPath id="rise"><path d="M473 0H1024V1024H473z"/></clipPath>
+        <g clip-path="url(#fall)"><path class="line" pathLength="100" stroke="#5bcefa" d="M227 317C295 433 355 729 473 729C607 729 611 435 747 345"/></g>
+        <g clip-path="url(#rise)"><path class="line" pathLength="100" stroke="#f5a9b8" d="M227 317C295 433 355 729 473 729C607 729 611 435 747 345"/></g>
+        <circle class="dot" cx="751" cy="341" r="96" fill="#fff"/>
+      </svg>
     </div>
     <h1>Voice Lab</h1>
     <p class="status">Loading…</p>
