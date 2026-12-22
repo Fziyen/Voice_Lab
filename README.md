@@ -103,7 +103,7 @@ Voice Lab is a private voice-training app built with Flutter for Android, iOS, m
 
 | Welcome | Your voice direction | Reminders |
 | :---: | :---: | :---: |
-| ![Animated welcome screen with the trans-flag sound-wave logo](docs/screenshots/onboarding-welcome.png) | ![Choosing feminizing, masculinizing, androgynous or just exploring](docs/screenshots/onboarding-direction.png) | ![Picking reminder times and days during setup](docs/screenshots/onboarding-reminders.png) |
+| ![Animated welcome screen with the trans-flag V logo](docs/screenshots/onboarding-welcome.png) | ![Choosing feminizing, masculinizing, androgynous or just exploring](docs/screenshots/onboarding-direction.png) | ![Picking reminder times and days during setup](docs/screenshots/onboarding-reminders.png) |
 
 ### Home and live analysis
 

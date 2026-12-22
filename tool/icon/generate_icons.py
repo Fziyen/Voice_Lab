@@ -1,32 +1,38 @@
-"""Generates the Voice Lab app icons for iOS, Android, macOS and Windows from one drawing.
+"""Generates the Voice Lab app icons for iOS, Android, macOS, Windows and the
+web from one drawing, "Pitch V": the live pitch line as a V, ending in the dot
+that marks now.
 
 Run from the repository root:  python3 tool/icon/generate_icons.py
 Requires Pillow. Output overwrites the platform icon files in place.
+Add "store" to also rewrite the older graphics in docs/store.
 """
 import json
 import os
+import sys
 from PIL import Image, ImageDraw
 
 INK = (31, 35, 40)  # #1f2328, matches the app's dark ink
 WHITE = (255, 255, 255)
-# Transgender pride flag colours, read outward from the centre bar like the
-# flag's stripes: white in the middle, then pink, then blue at the edges.
+# Transgender pride flag colours: blue falls, pink rises, white is the dot.
 TRANS_BLUE = (91, 206, 250)  # #5bcefa
 TRANS_PINK = (245, 169, 184)  # #f5a9b8
-BAR_COLOURS = {0: WHITE, 1: TRANS_PINK, 2: TRANS_BLUE, 3: TRANS_BLUE}
-# The flag's white stripe on a white tile: a very light grey that still shows.
-SOFT_GREY = (218, 222, 226)  # #dadee2
-# Relative bar heights of the sound-wave mark.
-BARS = [0.26, 0.48, 0.74, 1.0, 0.74, 0.48, 0.26]
 
+# The mark on a 1024 px square. lib/app/voice_lab_mark.dart draws the same one.
+START = (227, 317)
+FALL = ((295, 433), (355, 729), (473, 729))
+RISE = ((607, 729), (611, 435), (747, 345))
+STROKE = 100
+DOT = (751, 341, 96)  # centre x, centre y, radius
+MARK_WIDTH = 670 / 1024  # the mark's own share of that square
 
 # App icon variants the user can choose in Settings. "default" and
 # "flag_light" keep the trans flag colours; "dark" and "light" are plain.
 VARIANTS = {
-    "default": {"background": INK, "bars": None},
-    "flag_light": {"background": WHITE, "bars": None, "centre": SOFT_GREY},
-    "dark": {"background": INK, "bars": WHITE},
-    "light": {"background": WHITE, "bars": INK},
+    "default": {"background": INK, "mark": (TRANS_BLUE, TRANS_PINK, WHITE)},
+    # A white dot wouldn't show on a white tile, so it is ink there.
+    "flag_light": {"background": WHITE, "mark": (TRANS_BLUE, TRANS_PINK, INK)},
+    "dark": {"background": INK, "mark": (WHITE, WHITE, WHITE)},
+    "light": {"background": WHITE, "mark": (INK, INK, INK)},
 }
 # Alternate icon names: iOS icon sets and Android launcher icons.
 ALTERNATES = {
@@ -36,35 +42,44 @@ ALTERNATES = {
 }
 
 
-def draw_mark(size, box, transparent=False, mono=False, variant="default"):
-    """Bars centred in `box` (fraction of the canvas they may occupy)."""
-    s = size * 4  # supersample for smooth edges
+def _bezier(p0, p1, p2, p3, steps=240):
+    for i in range(steps + 1):
+        t = i / steps
+        u = 1 - t
+        yield tuple(
+            u**3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t**3 * d
+            for a, b, c, d in zip(p0, p1, p2, p3)
+        )
+
+
+def draw_mark(size, box=MARK_WIDTH, transparent=False, mono=False, variant="default"):
+    """The V centred on the canvas, taking up `box` of its width."""
+    s = max(size * 4, 1024)  # supersample for smooth edges
     style = VARIANTS[variant]
     img = Image.new(
         "RGBA", (s, s), (0, 0, 0, 0) if transparent else style["background"] + (255,)
     )
     d = ImageDraw.Draw(img)
-    area = s * box
-    n = len(BARS)
-    gap_ratio = 0.62  # gap relative to bar width
-    bar_w = area / (n + (n - 1) * gap_ratio)
-    gap = bar_w * gap_ratio
-    left = (s - area) / 2
-    cy = s / 2
-    colours = {**BAR_COLOURS, 0: style.get("centre", BAR_COLOURS[0])}
-    for i, h in enumerate(BARS):
-        x0 = left + i * (bar_w + gap)
-        half = area * h / 2
-        colour = (
-            WHITE
-            if mono
-            else style["bars"] or colours[abs(i - n // 2)]
-        )
-        d.rounded_rectangle(
-            [x0, cy - half, x0 + bar_w, cy + half],
-            radius=bar_w / 2,
-            fill=colour + (255,),
-        )
+    scale = s / 1024 * box / MARK_WIDTH
+    fall, rise, dot = (WHITE,) * 3 if mono else style["mark"]
+
+    def disc(x, y, r, colour, draw=d):
+        x, y, r = (x - 512) * scale + s / 2, (y - 512) * scale + s / 2, r * scale
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=colour)
+
+    # Blue and pink meet in a straight upright edge at the bottom of the V.
+    seam = round((FALL[-1][0] - 512) * scale + s / 2)
+    for points, colour, clip in (
+        (_bezier(START, *FALL), fall, (0, 0, seam, s)),
+        (_bezier(FALL[-1], *RISE), rise, (seam, 0, s, s)),
+    ):
+        mask = Image.new("L", (s, s), 0)
+        for x, y in points:
+            disc(x, y, STROKE / 2, 255, ImageDraw.Draw(mask))
+        part = Image.new("L", (s, s), 0)
+        part.paste(mask.crop(clip), clip[:2])
+        img.paste(colour + (255,), (0, 0), part)
+    disc(*DOT, dot + (255,))
     return img.resize((size, size), Image.LANCZOS)
 
 
@@ -75,7 +90,7 @@ def save_rgb(img, path):
 
 def ios():
     base = "ios/Runner/Assets.xcassets/AppIcon.appiconset"
-    master = draw_mark(1024, 0.56)
+    master = draw_mark(1024, MARK_WIDTH)
     contents = json.load(open(os.path.join(base, "Contents.json")))
     done = set()
     for image in contents["images"]:
@@ -115,19 +130,19 @@ def android():
         folder = os.path.join(res, f"mipmap-{name}")
         os.makedirs(folder, exist_ok=True)
         legacy = round(48 * scale)
-        rounded(draw_mark(legacy, 0.56), 0.18).save(
+        rounded(draw_mark(legacy, MARK_WIDTH), 0.18).save(
             os.path.join(folder, "ic_launcher.png"), optimize=True
         )
-        circle(draw_mark(legacy, 0.5)).save(
+        circle(draw_mark(legacy, 0.6)).save(
             os.path.join(folder, "ic_launcher_round.png"), optimize=True
         )
         # Adaptive icon layers are 108 dp; keep the mark inside the 66 dp
         # safe zone so every launcher mask shape shows it whole.
         layer = round(108 * scale)
-        draw_mark(layer, 0.40, transparent=True).save(
+        draw_mark(layer, 0.43, transparent=True).save(
             os.path.join(folder, "ic_launcher_foreground.png"), optimize=True
         )
-        draw_mark(layer, 0.40, transparent=True, mono=True).save(
+        draw_mark(layer, 0.43, transparent=True, mono=True).save(
             os.path.join(folder, "ic_launcher_monochrome.png"), optimize=True
         )
     anydpi = os.path.join(res, "mipmap-anydpi-v26")
@@ -238,7 +253,7 @@ def feature_graphic():
 
     # Logo, name and tagline on the left.
     # The app icon itself: rounded tile with a hairline edge.
-    tile = rounded(draw_mark(132 * s, 0.6), 0.23)
+    tile = rounded(draw_mark(132 * s), 0.23)
     edge = Image.new("RGBA", tile.size, (0, 0, 0, 0))
     ImageDraw.Draw(edge).rounded_rectangle(
         [0, 0, tile.width - 1, tile.height - 1],
@@ -262,8 +277,8 @@ def feature_graphic():
 
 def store():
     os.makedirs("docs/store", exist_ok=True)
-    save_rgb(draw_mark(512, 0.56), "docs/store/play-icon-512.png")
-    save_rgb(draw_mark(1024, 0.56), "docs/store/app-store-icon-1024.png")
+    save_rgb(draw_mark(512), "docs/store/play-icon-512.png")
+    save_rgb(draw_mark(1024, MARK_WIDTH), "docs/store/app-store-icon-1024.png")
     feature_graphic()
 
 
@@ -275,7 +290,7 @@ def ios_alternates(variants=ALTERNATES):
         name = ALTERNATES[variant][0]
         folder = os.path.join(base, f"{name}.appiconset")
         os.makedirs(folder, exist_ok=True)
-        save_rgb(draw_mark(1024, 0.56, variant=variant), os.path.join(folder, "icon-1024.png"))
+        save_rgb(draw_mark(1024, MARK_WIDTH, variant=variant), os.path.join(folder, "icon-1024.png"))
         json.dump(
             {
                 "images": [
@@ -303,14 +318,14 @@ def android_alternates(variants=ALTERNATES):
         for density, scale in densities.items():
             folder = os.path.join(res, f"mipmap-{density}")
             legacy = round(48 * scale)
-            rounded(draw_mark(legacy, 0.56, variant=variant), 0.18).save(
+            rounded(draw_mark(legacy, MARK_WIDTH, variant=variant), 0.18).save(
                 os.path.join(folder, f"{name}.png"), optimize=True
             )
-            circle(draw_mark(legacy, 0.5, variant=variant)).save(
+            circle(draw_mark(legacy, 0.6, variant=variant)).save(
                 os.path.join(folder, f"{name}_round.png"), optimize=True
             )
             layer = round(108 * scale)
-            draw_mark(layer, 0.40, transparent=True, variant=variant).save(
+            draw_mark(layer, 0.43, transparent=True, variant=variant).save(
                 os.path.join(folder, f"{name}_foreground.png"), optimize=True
             )
         anydpi = os.path.join(res, "mipmap-anydpi-v26")
@@ -333,16 +348,15 @@ def android_alternates(variants=ALTERNATES):
         )
 
 
-def macos():
+def macos_master():
     """macOS does not mask app icons, so the artwork carries its own shape:
     Apple's grid puts an 824 px rounded tile on a 1024 px transparent canvas,
     with a soft shadow below it."""
     from PIL import ImageFilter
 
-    base = "macos/Runner/Assets.xcassets/AppIcon.appiconset"
     canvas, body = 1024, 824
     offset = (canvas - body) // 2
-    tile = rounded(draw_mark(body, 0.56), 0.225)
+    tile = rounded(draw_mark(body, MARK_WIDTH), 0.225)
     shadow = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
     ImageDraw.Draw(shadow).rounded_rectangle(
         [offset, offset + 12, offset + body - 1, offset + body + 11],
@@ -351,6 +365,12 @@ def macos():
     )
     master = shadow.filter(ImageFilter.GaussianBlur(14))
     master.paste(tile, (offset, offset), tile)
+    return master
+
+
+def macos():
+    base = "macos/Runner/Assets.xcassets/AppIcon.appiconset"
+    master = macos_master()
     contents = json.load(open(os.path.join(base, "Contents.json")))
     for name in {image["filename"] for image in contents["images"]}:
         px = int(name.rsplit("_", 1)[1].split(".")[0])
@@ -363,7 +383,7 @@ def windows():
     """Windows shows the .ico as is: a rounded tile with a small margin, in
     every size the shell asks for (taskbar, title bar, Explorer)."""
     canvas = 256
-    tile = rounded(draw_mark(240, 0.56), 0.2)
+    tile = rounded(draw_mark(240, 0.7), 0.2)
     master = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
     master.paste(tile, (8, 8), tile)
     master.save(
@@ -372,11 +392,28 @@ def windows():
     )
 
 
+def web():
+    """The browser version's icons and the website's. They use the macOS tile;
+    maskable ones fill the square and keep the mark in the middle 80%."""
+    master = macos_master()
+    for path, px in (
+        ("web/favicon.png", 32),
+        ("web/icons/Icon-192.png", 192),
+        ("web/icons/Icon-512.png", 512),
+        ("website/favicon.png", 64),
+        ("website/apple-touch-icon.png", 180),
+        ("website/assets/img/icon-256.png", 256),
+    ):
+        master.resize((px, px), Image.LANCZOS).save(path, optimize=True)
+    for px in (192, 512):
+        save_rgb(draw_mark(px), f"web/icons/Icon-maskable-{px}.png")
+
+
 def flutter_previews(variants=VARIANTS):
     """Small previews for the App icon picker in Settings."""
     os.makedirs("assets/app_icons", exist_ok=True)
     for variant in variants:
-        rounded(draw_mark(192, 0.56, variant=variant), 0.22).save(
+        rounded(draw_mark(192, 0.7, variant=variant), 0.22).save(
             f"assets/app_icons/{variant}.png", optimize=True
         )
 
@@ -388,6 +425,8 @@ if __name__ == "__main__":
     android_alternates()
     macos()
     windows()
+    web()
     flutter_previews()
-    store()
+    if "store" in sys.argv[1:]:
+        store()
     print("Icons written.")

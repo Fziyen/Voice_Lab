@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status-bar icon for practice reminders: white equaliser bars, matching
-     the app mark. Android tints it; it must stay a flat silhouette. -->
+<!-- Status-bar icon for practice reminders: the app mark, a pitch line drawn
+     as a V with a dot at the end. Android tints it; it must stay a flat
+     silhouette. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
+        android:pathData="M3.49,6.18 C5.52,9.64 7.31,18.48 10.84,18.48 C14.84,18.48 14.96,9.70 19.01,7.01"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.99"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M7,18h2V6H7v12zM11,22h2V2h-2v20zM3,14h2v-4H3v4zM15,18h2V6h-2v12zM19,10v4h2v-4h-2z" />
+        android:pathData="M16.27,6.90 a2.87,2.87 0 1,0 5.73,0 a2.87,2.87 0 1,0 -5.73,0 z" />
 </vector>

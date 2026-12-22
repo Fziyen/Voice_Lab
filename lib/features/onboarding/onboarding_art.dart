@@ -125,35 +125,20 @@ class VoiceWaveArt extends StatelessWidget {
 class _WavePainter extends CustomPainter {
   _WavePainter(this.t, this.intro);
   final double t, intro;
-  static const base = [0.26, 0.48, 0.74, 1.0, 0.74, 0.48, 0.26];
-  static const colours = [
-    VoiceLabMark.white,
-    VoiceLabMark.transPink,
-    VoiceLabMark.transBlue,
-    VoiceLabMark.transBlue,
-  ];
   @override
-  void paint(Canvas canvas, Size size) {
-    final area = size.width * .62;
-    const n = 7, gapRatio = .62;
-    final w = area / (n + (n - 1) * gapRatio);
-    final left = (size.width - area) / 2, cy = size.height / 2;
-    for (var i = 0; i < n; i++) {
-      final d = (i - n ~/ 2).abs();
-      final ripple = math.sin((2 * t - d * .12) * _tau);
-      final swell = math.sin((t + i * .09) * _tau);
-      final h = base[i] * (.8 + .14 * ripple + .06 * swell) * intro;
-      final half = math.max(w / 2, area * h / 2);
-      final x = left + i * w * (1 + gapRatio);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTRB(x, cy - half, x + w, cy + half),
-          Radius.circular(w / 2),
-        ),
-        Paint()..color = colours[d],
-      );
-    }
-  }
+  void paint(Canvas canvas, Size size) => paintPitchV(
+    canvas,
+    Offset.zero & size,
+    // The line draws itself once, then sways like a held note. At the still
+    // frame (t = .25) it is exactly the logo.
+    reveal: intro,
+    bend: (along) =>
+        (.035 * math.cos(t * _tau) * math.sin(along * _tau) +
+            .018 * math.sin(2 * t * _tau) * math.sin(along * 2 * _tau) +
+            .02 * math.cos(t * _tau) * along) *
+        intro,
+    dotScale: intro * (1.05 + .05 * math.cos(2 * t * _tau)),
+  );
 
   @override
   bool shouldRepaint(_WavePainter old) => old.t != t || old.intro != intro;
@@ -634,19 +619,15 @@ class _CelebrationPainter extends CustomPainter {
           ..color = tones[i % 5].withValues(alpha: (.4 + .6 * twinkle) * intro),
       );
     }
-    final w = size.width * .07;
-    for (var i = 0; i < 5; i++) {
-      final d = (i - 2).abs();
-      final h = size.height * (.2 + .18 * _breath(t * 2 - d * .15)) * intro;
-      final x = c.dx + (i - 2) * w * 1.7 - w / 2;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTRB(x, c.dy - h, x + w, c.dy + h),
-          Radius.circular(w / 2),
-        ),
-        Paint()..color = tones[i],
-      );
-    }
+    paintPitchV(
+      canvas,
+      Offset.zero & size,
+      width: .46 + .015 * _breath(t * 2),
+      reveal: intro,
+      dotScale: intro,
+      // White wouldn't show here: there is no dark tile behind the V.
+      dot: tones[2],
+    );
   }
 
   @override
