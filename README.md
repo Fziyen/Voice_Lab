@@ -226,7 +226,7 @@ The same works with `windows`, `ios` and `apk`/`appbundle`. For the browser:
 flutter build web --wasm --no-web-resources-cdn
 ```
 
-That makes a WebAssembly build with a JavaScript one for browsers that need it, and puts Flutter's engine and the Roboto font in the build instead of loading them from Google's servers. Add `--base-href /app/` if it's served from a folder, as on voicelab.site.
+That makes a WebAssembly build with a JavaScript one for browsers that need it, and puts Flutter's engine and every font in the build instead of loading them from Google's servers. The fonts for emoji, symbols and other scripts are in `web/fallback_fonts/`, and a visitor only downloads the ones their text needs. Add `--base-href /app/` if it's served from a folder, as on voicelab.site.
 
 If you change any C code, rebuild the browser's copy of it with [`wasm/build.sh`](wasm/build.sh), which needs `wasm-ld` (`brew install lld`).
 
@@ -273,7 +273,7 @@ packages/voice_vault/       # Encrypted storage (Monocypher) for recordings
 packages/voice_decode/      # Reads M4A, AAC and MP3 with the system's own decoders
 packages/voice_io/          # Files and isolates on every platform, with browser versions
 wasm/                       # Builds the C code to WebAssembly for the browser
-web/                        # Browser app shell and the reminders service worker
+web/                        # Browser app shell, reminders service worker and fallback fonts
 website/                    # voicelab.site, with the built browser version in website/app/
 tool/icon/                  # Draws the logo and every app icon
 docs/                       # Specification, research, validation reports, screenshots
@@ -327,7 +327,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 Voice Lab is under active development.
 
 - ✅ Out now on Google Play, for Windows and macOS, and in the browser. The App Store version is coming soon.
-- ✅ 634 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
+- ✅ 636 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Formants and the resonance meter are validated against synthetic voices with exactly known formants (median error F1 3%, F2 and F3 under 1%) and on 1,668 human recordings of men, women and children; pitch is within 5% for 97% of readings ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.042 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.
 - ✅ Tested under simulated phone-microphone, room-echo and background-noise conditions: phone and room barely change readings; in heavy noise resonance says "too noisy" rather than guessing, while pitch keeps working. A very quiet phone microphone, boosted, reads within ±0.005 of a normal one.
