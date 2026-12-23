@@ -1,21 +1,23 @@
 // Sends /download/<platform> to that platform's file in the latest GitHub release,
 // so the site's download links never need a version number. The file is picked by its
-// name (Windows: "win" + .zip, macOS: "mac" + .zip or .dmg, Android: .apk). If GitHub
-// can't be reached or the file is missing, it falls back to the latest release page.
+// name: "win" with .msi, "mac" with .dmg (or a .zip in releases from before there were
+// installers), and .apk for Android. If GitHub can't be reached or the file is missing,
+// it falls back to the latest release page.
 // Vercel's cache keeps each answer for 10 minutes, so GitHub is asked rarely.
 
 const REPO = 'Fziyen/Voice_Lab';
 const RELEASE_PAGE = `https://github.com/${REPO}/releases/latest`;
 
+// Best match first.
 const PLATFORMS = {
-  windows: (name) => /win/i.test(name) && /\.(zip|msix|exe)$/i.test(name),
-  macos: (name) => /mac/i.test(name) && /\.(zip|dmg)$/i.test(name),
-  android: (name) => /\.apk$/i.test(name),
+  windows: [/win.*\.msi$/i, /win.*\.zip$/i],
+  macos: [/mac.*\.dmg$/i, /mac.*\.zip$/i],
+  android: [/\.apk$/i],
 };
 
 async function latestAssetUrl(platform) {
-  const matches = PLATFORMS[platform];
-  if (!matches) return null;
+  const patterns = PLATFORMS[platform];
+  if (!patterns) return null;
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'voice-lab-site' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
@@ -24,8 +26,11 @@ async function latestAssetUrl(platform) {
   });
   if (!response.ok) return null;
   const release = await response.json();
-  const asset = (release.assets || []).find((a) => matches(a.name));
-  return asset ? asset.browser_download_url : null;
+  for (const pattern of patterns) {
+    const asset = (release.assets || []).find((a) => pattern.test(a.name));
+    if (asset) return asset.browser_download_url;
+  }
+  return null;
 }
 
 module.exports = async function handler(req, res) {

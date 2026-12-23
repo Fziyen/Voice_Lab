@@ -1,0 +1,85 @@
+# Builds the Windows installer on a clean Windows machine, then installs, opens
+# and removes Voice Lab there. The installer is attached to the run
+# (Actions > the run > Artifacts), ready to add to a release.
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - pubspec.yaml
+      - windows/**
+      - .github/workflows/windows-installer.yml
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.3
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get Flutter
+        run: |
+          git clone --quiet --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter "$env:RUNNER_TEMP\flutter"
+          "$env:RUNNER_TEMP\flutter\bin" >> $env:GITHUB_PATH
+
+      - name: Build the installer
+        run: ./windows/installer/build_msi.ps1
+
+      - name: Install, open and remove Voice Lab
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msi = (Get-ChildItem build\installer\windows\*.msi).FullName
+          $app = "$env:LOCALAPPDATA\Programs\Voice Lab"
+          $shortcut = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Voice Lab.lnk"
+          $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+
+          function Check($ok, $what) {
+            if (-not $ok) { Write-Host "::error::$what"; exit 1 }
+            Write-Host "ok: $what"
+          }
+          function Msi($action) {
+            $log = "$env:RUNNER_TEMP\msi.log"
+            $code = (Start-Process msiexec -Wait -PassThru -ArgumentList $action, "`"$msi`"", '/qn', '/l*v', "`"$log`"").ExitCode
+            if ($code -ne 0) { Get-Content $log -Tail 60 }
+            Check ($code -eq 0) "msiexec $action finished (exit code $code)"
+          }
+          function Entries { @(Get-ItemProperty $entry | Where-Object DisplayName -eq 'Voice Lab') }
+
+          Msi '/i'
+          Check (Test-Path "$app\voice_lab.exe") 'the app is installed'
+          Check (Test-Path "$app\vcruntime140.dll") 'the C++ runtime is next to it'
+          Check (Test-Path $shortcut) 'the Start menu has a shortcut'
+          Check ((Entries).Count -eq 1) 'Installed apps lists it once'
+
+          $run = Start-Process "$app\voice_lab.exe" -PassThru
+          Start-Sleep 15
+          $run.Refresh()
+          Check (-not $run.HasExited) 'the app opens and keeps running'
+          Check ($run.MainWindowTitle -eq 'Voice Lab') 'its window is up'
+          Stop-Process $run
+          $run.WaitForExit()
+
+          Msi '/i'
+          Check ((Entries).Count -eq 1) 'installing again replaces it'
+
+          Msi '/x'
+          Check (-not (Test-Path $app)) 'removing it leaves no program files'
+          Check (-not (Test-Path $shortcut)) 'the shortcut is gone'
+          Check ((Entries).Count -eq 0) 'Installed apps no longer lists it'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoiceLab-Windows-installer
+          path: build/installer/windows/*.msi
+          if-no-files-found: error

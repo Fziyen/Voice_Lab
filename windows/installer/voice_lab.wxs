@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Windows installer. build_msi.ps1 builds it and fills in the $(...) values. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!-- Installs for the current user only, so Windows doesn't ask for an
+       administrator. Never change the UpgradeCode: it's how a new version finds
+       and replaces the old one. -->
+  <Package Name="Voice Lab"
+           Manufacturer="Voice Lab"
+           Version="$(Version)"
+           UpgradeCode="26BD4D50-1B80-4AB5-8504-C36AA3161F79"
+           Scope="perUser"
+           Compressed="yes">
+
+    <SummaryInformation Description="Voice Lab $(Version)" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Voice Lab is already installed." />
+
+    <Icon Id="VoiceLabIcon" SourceFile="$(IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="VoiceLabIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://voicelab.site" />
+    <Property Id="ARPHELPLINK" Value="https://voicelab.site/support.html" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- %LOCALAPPDATA%\Programs\Voice Lab. Recordings and settings live
+         elsewhere, so updating or uninstalling never touches them. -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Voice Lab" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="AppExe" />
+      <ComponentRef Id="StartMenu" />
+    </Feature>
+
+    <Component Id="AppExe" Directory="INSTALLFOLDER">
+      <File Id="VoiceLabExe" Source="$(AppDir)\voice_lab.exe" KeyPath="yes" />
+    </Component>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(AppDir)\**">
+        <Exclude Files="$(AppDir)\voice_lab.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <Component Id="StartMenu" Directory="ProgramMenuFolder">
+      <Shortcut Id="StartMenuShortcut"
+                Name="Voice Lab"
+                Description="Private, on-device voice training"
+                Target="[#VoiceLabExe]"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="VoiceLabIcon" />
+      <RegistryValue Root="HKCU" Key="Software\Voice Lab" Name="StartMenuShortcut"
+                     Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- The wizard: a welcome page with the license, progress, and a last page
+         with a box to open Voice Lab. -->
+    <WixVariable Id="WixUILicenseRtf" Value="$(LicenseRtf)" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(InstallerDir)\dialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(InstallerDir)\banner.bmp" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Voice Lab" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <CustomAction Id="OpenVoiceLab" FileRef="VoiceLabExe" ExeCommand=""
+                  Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
+    <ui:WixUI Id="WixUI_Minimal" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenVoiceLab"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

@@ -44,8 +44,8 @@ Voice Lab is free, with no ads, no in-app purchases and no account.
 | --- | --- | --- |
 | **Browser** | Any recent browser, nothing to install | [voicelab.site/app](https://voicelab.site/app/) |
 | **Android** | Android 7.0 or later | [Google Play](https://play.google.com/store/apps/details?id=app.voicelab.trainer), or the APK on the [release page](https://github.com/Fziyen/Voice_Lab/releases/latest) |
-| **Windows** | Windows 10 or 11, 64-bit | [Download](https://voicelab.site/download/windows) (.zip) |
-| **macOS** | macOS 12 Monterey or later | [Download](https://voicelab.site/download/macos) (.zip) |
+| **Windows** | Windows 10 or 11, 64-bit | [Download](https://voicelab.site/download/windows) |
+| **macOS** | macOS 12 Monterey or later | [Download](https://voicelab.site/download/macos) |
 | **iPhone and iPad** | iOS or iPadOS 15 or later | Coming soon to the App Store |
 
 Questions? See the [FAQ](https://voicelab.site/faq.html) or [support](https://voicelab.site/support.html).
@@ -227,6 +227,11 @@ flutter build web --wasm --no-web-resources-cdn
 ```
 
 That makes a WebAssembly build with a JavaScript one for browsers that need it, and puts Flutter's engine and every font in the build instead of loading them from Google's servers. The fonts for emoji, symbols and other scripts are in `web/fallback_fonts/`, and a visitor only downloads the ones their text needs. Add `--base-href /app/` if it's served from a folder, as on voicelab.site.
+
+The Mac and Windows downloads are installers, made from those builds:
+
+- **macOS:** [`macos/installer/build_dmg.sh`](macos/installer/build_dmg.sh) makes a disk image signed and notarized by Apple. The top of the script lists the certificate and login it needs. Add `--unsigned` to try it without them.
+- **Windows:** [`windows/installer/build_msi.ps1`](windows/installer/build_msi.ps1) makes an `.msi`, and needs the .NET SDK. GitHub also builds and tests it on a Windows machine whenever the version changes: see [Actions](https://github.com/Fziyen/Voice_Lab/actions/workflows/windows-installer.yml).
 
 If you change any C code, rebuild the browser's copy of it with [`wasm/build.sh`](wasm/build.sh), which needs `wasm-ld` (`brew install lld`).
 
