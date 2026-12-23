@@ -22,7 +22,6 @@
     <Property Id="ARPPRODUCTICON" Value="VoiceLabIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://voicelab.site" />
     <Property Id="ARPHELPLINK" Value="https://voicelab.site/support.html" />
-    <Property Id="ARPNOMODIFY" Value="1" />
 
     <!-- %LOCALAPPDATA%\Programs\Voice Lab. Recordings and settings live
          elsewhere, so updating or uninstalling never touches them. -->
