@@ -230,7 +230,7 @@ That makes a WebAssembly build with a JavaScript one for browsers that need it, 
 
 The Mac and Windows downloads are installers, made from those builds:
 
-- **macOS:** [`macos/installer/build_dmg.sh`](macos/installer/build_dmg.sh) makes a disk image signed and notarized by Apple. The top of the script lists the certificate and login it needs. Add `--unsigned` to try it without them.
+- **macOS:** [`macos/installer/build_dmg.sh`](macos/installer/build_dmg.sh) makes a disk image with the app signed and notarized by Apple. It needs Xcode signed in to the Apple Developer account. Add `--unsigned` to try it without one.
 - **Windows:** [`windows/installer/build_msi.ps1`](windows/installer/build_msi.ps1) makes an `.msi`, and needs the .NET SDK. GitHub also builds and tests it on a Windows machine whenever the version changes: see [Actions](https://github.com/Fziyen/Voice_Lab/actions/workflows/windows-installer.yml).
 
 If you change any C code, rebuild the browser's copy of it with [`wasm/build.sh`](wasm/build.sh), which needs `wasm-ld` (`brew install lld`).
