@@ -51,11 +51,14 @@ jobs:
           $msi = (Get-ChildItem build\installer\windows\*.msi).FullName
           $app = "$env:LOCALAPPDATA\Programs\Voice Lab"
           $shortcut = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Voice Lab.lnk"
-          $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          # Windows keeps the list of installed apps in any of these.
+          $lists = 'HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node' |
+            ForEach-Object { "$_\Microsoft\Windows\CurrentVersion\Uninstall\*" }
+          $script:failed = 0
 
           function Check($ok, $what) {
-            if (-not $ok) { Write-Host "::error::$what"; exit 1 }
-            Write-Host "ok: $what"
+            if ($ok) { Write-Host "ok: $what" }
+            else { Write-Host "::error::Not true: $what"; $script:failed++ }
           }
           function Msi($action, $extra = @()) {
             $log = "$env:RUNNER_TEMP\msi.log"
@@ -67,13 +70,16 @@ jobs:
             if ($code -ne 0) { Get-Content $log -Tail 60 }
             Check ($code -eq 0) "msiexec $action finished (exit code $code)"
           }
-          function Entries { @(Get-ItemProperty $entry | Where-Object DisplayName -eq 'Voice Lab') }
+          function Entries {
+            @(Get-ItemProperty $lists -ErrorAction SilentlyContinue | Where-Object DisplayName -eq 'Voice Lab')
+          }
 
           Msi '/i'
           Check (Test-Path "$app\voice_lab.exe") 'the app is installed'
           Check (Test-Path "$app\vcruntime140.dll") 'the C++ runtime is next to it'
           Check (Test-Path "$app\WinSparkle.dll") 'the updater is next to it'
           Check (Test-Path $shortcut) 'the Start menu has a shortcut'
+          Entries | ForEach-Object { Write-Host "listed at $($_.PSPath)" }
           Check ((Entries).Count -eq 1) 'Installed apps lists it once'
 
           $run = Start-Process "$app\voice_lab.exe" -PassThru
@@ -99,8 +105,10 @@ jobs:
           Check (-not (Test-Path $app)) 'removing it leaves no program files'
           Check (-not (Test-Path $shortcut)) 'the shortcut is gone'
           Check ((Entries).Count -eq 0) 'Installed apps no longer lists it'
+          if ($script:failed) { exit 1 }
 
       - uses: actions/upload-artifact@v6
+        if: success() || failure()
         with:
           name: VoiceLab-Windows-installer
           path: build/installer/windows/*.msi
