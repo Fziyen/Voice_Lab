@@ -4,5 +4,17 @@
   <channel>
     <title>Voice Lab for Windows</title>
     <link>https://www.voicelab.site</link>
+    <item>
+      <title>Voice Lab 1.5.1</title>
+      <pubDate>Wed, 23 Dec 2026 10:39:37 +0000</pubDate>
+      <sparkle:version>9</sparkle:version>
+      <sparkle:shortVersionString>1.5.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<ul><li>Voice Lab can now update itself, if you want it to</li><li>Proper installers for Mac and Windows</li><li>Split screen remembers separate layouts for portrait and landscape</li><li>Better use of space on bigger screens</li><li>The streak flame turns orange only once you've practised today</li><li>A new logo</li></ul>]]></description>
+      <enclosure url="https://github.com/Fziyen/Voice_Lab/releases/download/v1.5.1/VoiceLab-1.5.1_Windows-x64.msi"
+                 length="13361152"
+                 type="application/octet-stream"
+                 sparkle:edSignature="KKntR/yuR6m63/2bX7TpE4Xwi0x04yy0lV9Ubtk2pyuQqh/bgoSsEiVDpgB5rfoCm3y5VxT9kWUdNZehU3U9BQ==" />
+    </item>
   </channel>
 </rss>

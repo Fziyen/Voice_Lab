@@ -4,5 +4,22 @@
   <channel>
     <title>Voice Lab for macOS</title>
     <link>https://www.voicelab.site</link>
+    <item>
+      <title>Voice Lab 1.5.1</title>
+      <pubDate>Wed, 23 Dec 2026 10:39:31 +0000</pubDate>
+      <sparkle:version>9</sparkle:version>
+      <sparkle:shortVersionString>1.5.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="plain-text">• Voice Lab can now update itself, if you want it to
+• Proper installers for Mac and Windows
+• Split screen remembers separate layouts for portrait and landscape
+• Better use of space on bigger screens
+• The streak flame turns orange only once you've practised today
+• A new logo</description>
+      <enclosure url="https://github.com/Fziyen/Voice_Lab/releases/download/v1.5.1/VoiceLab-1.5.1_MacOS.dmg"
+                 length="22655488"
+                 type="application/octet-stream"
+                 sparkle:edSignature="RnHzA4gtikHv9uIgbxgCO6u5ZTL82KN2h3GGdHZJdb+1F+ACQzbIoO1Xk7ChV9uXNjgAvDW/bgMJJwd1VfiYCw==" />
+    </item>
   </channel>
 </rss>
