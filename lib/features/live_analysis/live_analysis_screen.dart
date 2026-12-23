@@ -11,6 +11,7 @@ import '../../app/paced_readout.dart';
 import '../../app/stable_analysis_text.dart';
 import '../../core/audio/record_audio_capture_service.dart';
 import '../../core/models/voice_preferences.dart';
+import '../../core/platform/app_updates.dart';
 import '../guided_vowels/guided_vowel_panel.dart';
 import '../melody/melody_panel.dart';
 import '../onboarding/introduction_screen.dart';
@@ -42,7 +43,11 @@ class LiveAnalysisScreen extends StatefulWidget {
     this.onWorkspaceSelected,
     this.onExpansionChanged,
     this.onPracticeSession,
+    this.updates,
   });
+
+  /// For Settings on Mac and Windows; null hides it.
+  final AppUpdates? updates;
   final LiveAnalysisController? controller;
   final VoicePreferences preferences;
   final Future<void> Function(VoicePreferences)? onPreferencesChanged;
@@ -1034,6 +1039,7 @@ class _LiveAnalysisScreenState extends State<LiveAnalysisScreen>
         constraints: const BoxConstraints(maxWidth: 880),
         child: VoiceSettingsScreen(
           inputBoost: controller.inputBoostStore,
+          updates: widget.updates,
           preferences: currentPreferences,
           lower: lower,
           upper: upper,

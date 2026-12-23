@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Read by the macOS app to find updates. -->
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Voice Lab for macOS</title>
+    <link>https://www.voicelab.site</link>
+  </channel>
+</rss>

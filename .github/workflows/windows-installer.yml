@@ -26,7 +26,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Get Flutter
         run: |
@@ -34,7 +34,16 @@ jobs:
           "$env:RUNNER_TEMP\flutter\bin" >> $env:GITHUB_PATH
 
       - name: Build the installer
-        run: ./windows/installer/build_msi.ps1
+        run: |
+          $log = "$env:RUNNER_TEMP\build.log"
+          try { ./windows/installer/build_msi.ps1 *>&1 | Tee-Object $log }
+          catch {
+            # Shown on the run's page, where the full log needs a sign-in.
+            $errors = Select-String $log -Pattern '\berror\b|failed|exception' | Select-Object -First 25 -ExpandProperty Line
+            $lines = @("$_") + $errors + '--- last lines ---' + (Get-Content $log -Tail 15)
+            Write-Host ('::error::' + (($lines -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'))
+            exit 1
+          }
 
       - name: Install, open and remove Voice Lab
         run: |
@@ -48,9 +57,13 @@ jobs:
             if (-not $ok) { Write-Host "::error::$what"; exit 1 }
             Write-Host "ok: $what"
           }
-          function Msi($action) {
+          function Msi($action, $extra = @()) {
             $log = "$env:RUNNER_TEMP\msi.log"
-            $code = (Start-Process msiexec -Wait -PassThru -ArgumentList $action, "`"$msi`"", '/qn', '/l*v', "`"$log`"").ExitCode
+            # Not -Wait: that would also wait for the app an update opens.
+            $process = Start-Process msiexec -PassThru -ArgumentList (@($action, "`"$msi`"", '/qn', '/l*v', "`"$log`"") + $extra)
+            $null = $process.Handle
+            $process.WaitForExit()
+            $code = $process.ExitCode
             if ($code -ne 0) { Get-Content $log -Tail 60 }
             Check ($code -eq 0) "msiexec $action finished (exit code $code)"
           }
@@ -59,6 +72,7 @@ jobs:
           Msi '/i'
           Check (Test-Path "$app\voice_lab.exe") 'the app is installed'
           Check (Test-Path "$app\vcruntime140.dll") 'the C++ runtime is next to it'
+          Check (Test-Path "$app\WinSparkle.dll") 'the updater is next to it'
           Check (Test-Path $shortcut) 'the Start menu has a shortcut'
           Check ((Entries).Count -eq 1) 'Installed apps lists it once'
 
@@ -67,18 +81,26 @@ jobs:
           $run.Refresh()
           Check (-not $run.HasExited) 'the app opens and keeps running'
           Check ($run.MainWindowTitle -eq 'Voice Lab') 'its window is up'
-          Stop-Process $run
-          $run.WaitForExit()
+
+          # What an update does: close the app, install over it, open it again.
+          $null = $run.CloseMainWindow()
+          Check ($run.WaitForExit(20000)) 'it closes when asked to'
+          Msi '/i' 'OPENAFTERUPDATE=1'
+          Check ((Entries).Count -eq 1) 'installing again replaces it'
+          Start-Sleep 10
+          $opened = @(Get-Process voice_lab -ErrorAction SilentlyContinue)
+          Check ($opened.Count -eq 1) 'an update opens the app again'
+          $opened | Stop-Process -PassThru | Wait-Process
 
           Msi '/i'
-          Check ((Entries).Count -eq 1) 'installing again replaces it'
+          Check (@(Get-Process voice_lab -ErrorAction SilentlyContinue).Count -eq 0) 'a plain install does not open it'
 
           Msi '/x'
           Check (-not (Test-Path $app)) 'removing it leaves no program files'
           Check (-not (Test-Path $shortcut)) 'the shortcut is gone'
           Check ((Entries).Count -eq 0) 'Installed apps no longer lists it'
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: VoiceLab-Windows-installer
           path: build/installer/windows/*.msi

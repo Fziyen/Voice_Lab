@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "app_updater.h"
 #include "win32_window.h"
 
 class FlutterWindow : public Win32Window {
@@ -23,6 +24,9 @@ class FlutterWindow : public Win32Window {
   flutter::DartProject project_;
 
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Looks for new versions when the app asks.
+  std::unique_ptr<AppUpdater> updater_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

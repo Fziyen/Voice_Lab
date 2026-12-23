@@ -11,6 +11,7 @@ import 'app/voice_lab_shell.dart';
 import 'app/voice_lab_theme.dart';
 import 'core/audio/microphone_permission_service.dart';
 import 'core/models/voice_preferences.dart';
+import 'core/platform/app_updates.dart';
 import 'core/platform/web_platform.dart';
 import 'core/storage/voice_preferences_store.dart';
 import 'features/live_analysis/live_analysis_controller.dart';
@@ -40,9 +41,13 @@ Future<void> main() async {
 /// are listed automatically), shown under Settings → Licenses.
 void registerBundledLicenses() {
   LicenseRegistry.addLicense(() async* {
-    for (final (name, asset) in const [
+    for (final (name, asset) in [
       ('DM Serif Display (font)', 'assets/fonts/OFL-DMSerifDisplay.txt'),
       ('Monocypher (encryption)', 'assets/legal/MONOCYPHER_LICENCE.md'),
+      if (AppUpdates.supported)
+        defaultTargetPlatform == TargetPlatform.macOS
+            ? ('Sparkle (updates)', 'assets/legal/SPARKLE_LICENSE.txt')
+            : ('WinSparkle (updates)', 'assets/legal/WINSPARKLE_LICENSE.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([
         name,

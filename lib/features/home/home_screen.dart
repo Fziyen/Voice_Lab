@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/analysis_widgets.dart';
 import '../../app/design_tokens.dart';
 import '../../core/models/voice_preferences.dart';
+import '../../core/platform/app_updates.dart';
 import '../history/compare_screen.dart';
 import '../history/listen_back.dart';
 import '../history/self_comparison.dart' show comparableSessions;
@@ -17,6 +18,7 @@ import 'home_tool_tile.dart';
 import 'streak.dart';
 import 'streak_button.dart';
 import 'tool_grid.dart';
+import 'update_choice_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -44,7 +46,11 @@ class HomeScreen extends StatefulWidget {
     this.showResonance = true,
     this.comparePlayer,
     this.onWebsite,
+    this.updates,
   });
+
+  /// Asks whether to look for updates (Mac and Windows); null elsewhere.
+  final AppUpdates? updates;
 
   /// Goes back to the website, in a browser without the side rail.
   final VoidCallback? onWebsite;
@@ -297,6 +303,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ],
+              if (widget.updates case final updates?)
+                ListenableBuilder(
+                  listenable: updates,
+                  builder: (context, _) => updates.undecided
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: LabSpace.md),
+                          child: UpdateChoiceCard(
+                            onChoice: (v) => unawaited(updates.setAutomatic(v)),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
               if (listenBack case final pair?) ...[
                 const SizedBox(height: LabSpace.md),
                 _ListenBackCard(

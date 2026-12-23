@@ -68,6 +68,15 @@
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     <CustomAction Id="OpenVoiceLab" FileRef="VoiceLabExe" ExeCommand=""
                   Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
+
+    <!-- The app updates itself by running the new installer without the wizard,
+         and asks for Voice Lab to be opened again. -->
+    <Property Id="OPENAFTERUPDATE" Secure="yes" />
+    <InstallExecuteSequence>
+      <Custom Action="OpenVoiceLab" After="InstallFinalize"
+              Condition="OPENAFTERUPDATE = 1 AND NOT REMOVE" />
+    </InstallExecuteSequence>
+
     <ui:WixUI Id="WixUI_Minimal" />
     <UI>
       <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenVoiceLab"

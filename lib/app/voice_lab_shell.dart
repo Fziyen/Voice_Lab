@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/audio/record_audio_capture_service.dart';
 import '../core/models/voice_preferences.dart';
+import '../core/platform/app_updates.dart';
 import '../core/platform/incoming_files.dart';
 import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
@@ -42,6 +43,7 @@ class VoiceLabShell extends StatefulWidget {
     this.pickAudio,
     this.replayFactory,
     this.incoming,
+    this.updates,
     this.now,
     this.web = kIsWeb,
   });
@@ -56,6 +58,9 @@ class VoiceLabShell extends StatefulWidget {
   /// Files shared to Voice Lab from other apps (the platform's by default on
   /// iPhone and Android).
   final IncomingFiles? incoming;
+
+  /// Looks for new versions (the platform's by default on Mac and Windows).
+  final AppUpdates? updates;
 
   /// Chooses an audio file to import (the system picker by default).
   final AudioPicker? pickAudio;
@@ -80,6 +85,8 @@ class _VoiceLabShellState extends State<VoiceLabShell>
       );
   late final IncomingFiles? incoming =
       widget.incoming ?? (IncomingFiles.supported ? IncomingFiles() : null);
+  late final AppUpdates? updates =
+      widget.updates ?? (AppUpdates.supported ? AppUpdates() : null);
   StreamSubscription<void>? _arrivals;
 
   /// Shared files waiting their turn: each imports once nothing else is open.
@@ -448,6 +455,7 @@ class _VoiceLabShellState extends State<VoiceLabShell>
         (_) => unawaited(_collectShared(sweep: true)),
       );
     }
+    unawaited(updates?.start());
     final launch = Reminders.instance.consumeLaunchAction();
     if (launch != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -492,6 +500,7 @@ class _VoiceLabShellState extends State<VoiceLabShell>
     _retryImport?.cancel();
     unawaited(_arrivals?.cancel());
     if (widget.incoming == null) incoming?.close();
+    if (widget.updates == null) updates?.dispose();
     if (widget.controller == null) {
       controller.dispose();
     } else {
@@ -545,6 +554,7 @@ class _VoiceLabShellState extends State<VoiceLabShell>
               onSpectrogram: () =>
                   openSession(null, SessionDisplay.spectrogram),
               onRecent: openSession,
+              updates: updates,
               // The side rail has its own way back.
               onWebsite: widget.web && !desktop
                   ? () => unawaited(openWebsite(context))
@@ -560,6 +570,7 @@ class _VoiceLabShellState extends State<VoiceLabShell>
               embedded: true,
               workspaceDestination: workspace,
               onPracticeSession: openSession,
+              updates: updates,
               onExpansionChanged: (value) => setState(() => expanded = value),
               onWorkspaceSelected: (value) =>
                   value == 2 ? select(_settings) : select(_live, mode: value),

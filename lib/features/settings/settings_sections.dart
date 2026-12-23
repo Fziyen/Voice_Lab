@@ -8,6 +8,7 @@ import '../../app/lab_select.dart';
 import '../../core/models/analysis_frame.dart' show dspEngineVersion;
 import '../../core/models/voice_preferences.dart';
 import '../../core/platform/app_icon_service.dart';
+import '../../core/platform/app_updates.dart';
 import '../../core/storage/input_boost_store.dart';
 import '../practice_sessions/practice_settings_screen.dart';
 import '../reminders/reminders_screen.dart';
@@ -16,6 +17,7 @@ import '../routine/routine_settings_screen.dart';
 import 'app_icon_picker.dart';
 import 'legal_screens.dart';
 import 'microphone_boost_section.dart';
+import 'updates_section.dart';
 
 /// Where the app's source code is published.
 final sourceCodeUrl = Uri.parse('https://github.com/Fziyen/Voice_Lab');
@@ -70,7 +72,11 @@ class VoiceSettingsScreen extends StatelessWidget {
     this.onResonanceTrendChanged,
     this.routineSettings,
     this.inputBoost,
+    this.updates,
   });
+
+  /// Looks for new versions (Mac and Windows); null hides it.
+  final AppUpdates? updates;
 
   /// Where a quiet microphone's boost is kept (Android); null hides it.
   final InputBoostStore? inputBoost;
@@ -351,6 +357,7 @@ class VoiceSettingsScreen extends StatelessWidget {
             onTap: onBackup,
           ),
         ]),
+        if (updates case final updates?) UpdatesSection(updates: updates),
         gap,
         const SectionLabel('About'),
         _card(padding: const EdgeInsets.symmetric(vertical: 6), [

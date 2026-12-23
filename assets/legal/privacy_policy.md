@@ -1,6 +1,6 @@
 # Voice Lab Privacy Policy
 
-Effective date: 16 December 2026
+Effective date: 23 December 2026
 
 Voice Lab ("the app") is made by Lena Fziyen. This policy explains what the app does with your information. The short version: **Voice Lab does not collect, share or sell any personal data. Your voice and recordings stay on your device.**
 
@@ -33,6 +33,11 @@ If you choose Export on a saved session, the app creates a zip file (audio and m
 
 ### Backups
 If you choose Settings → Recordings & privacy → Back up & restore, the app creates one file with your saved sessions (audio, measurements, names and notes), your reference recordings and your practice log, encrypted with a passphrase you choose (Argon2id and XChaCha20-Poly1305). It is handed to your system's save dialog or share sheet, and you decide where it goes. The passphrase is never stored or sent anywhere; without it the backup cannot be opened, by anyone. Restoring reads a backup you pick and adds its contents to this device's encrypted storage. The app never makes or uploads backups by itself.
+
+### Updates (Mac and Windows)
+On a Mac or PC, Voice Lab can look for new versions. It asks first, and doesn't go online until you agree or choose to check for updates yourself. If you agree, it looks once a day, when you open it, and you can turn this off at any time in Settings → Updates. Phones and tablets get updates from their app store instead.
+
+To look for an update, the app downloads a short list of versions from the Voice Lab website (hosted by Vercel). If you choose to install one, it is downloaded from GitHub. Like any web server, these receive your IP address and basic details of the request, such as the time and the app's name and version, and may keep them in their logs under their own privacy policies. Nothing else is sent: no recordings, measurements, settings or identifiers.
 
 ## In a browser
 Voice Lab also runs in a web browser. It works as described above, with these differences:

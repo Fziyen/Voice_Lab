@@ -50,5 +50,7 @@ flutter:
     - assets/practice/
     - assets/legal/privacy_policy.md
     - assets/legal/MONOCYPHER_LICENCE.md
+    - assets/legal/SPARKLE_LICENSE.txt
+    - assets/legal/WINSPARKLE_LICENSE.txt
     - assets/fonts/OFL-DMSerifDisplay.txt
     - assets/app_icons/

@@ -233,6 +233,8 @@ The Mac and Windows downloads are installers, made from those builds:
 - **macOS:** [`macos/installer/build_dmg.sh`](macos/installer/build_dmg.sh) makes a disk image with the app signed and notarized by Apple. It needs Xcode signed in to the Apple Developer account. Add `--unsigned` to try it without one.
 - **Windows:** [`windows/installer/build_msi.ps1`](windows/installer/build_msi.ps1) makes an `.msi`, and needs the .NET SDK. GitHub also builds and tests it on a Windows machine whenever the version changes: see [Actions](https://github.com/Fziyen/Voice_Lab/actions/workflows/windows-installer.yml).
 
+Both apps can update themselves, with [Sparkle](https://sparkle-project.org) on the Mac and [WinSparkle](https://winsparkle.org) on Windows. They read the list of versions in [`website/updates`](website/updates), and only go online once you agree to it or check for updates yourself.
+
 If you change any C code, rebuild the browser's copy of it with [`wasm/build.sh`](wasm/build.sh), which needs `wasm-ld` (`brew install lld`).
 
 ---
