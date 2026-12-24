@@ -125,6 +125,7 @@ venv/
 /android/key.properties.example
 /docs/*
 !/docs/screenshots/
+!/docs/badges/
 !/docs/FORMANT_VALIDATION.md
 !/docs/RESONANCE_RESEARCH.md
 !/docs/PRIVACY_POLICY.md

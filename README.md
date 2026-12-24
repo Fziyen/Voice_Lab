@@ -1,10 +1,24 @@
-<img src="assets/app_icons/default.png" alt="Voice Lab logo: a pitch line drawn as a V in trans-flag colours, ending in a white dot" width="96">
+<p align="center">
+  <img src="assets/app_icons/default.png" alt="Voice Lab logo: a pitch line drawn as a V in trans-flag colours, ending in a white dot" width="112">
+</p>
 
-# Voice Lab
+<h1 align="center">Voice Lab</h1>
 
-**See what your voice is doing, practise at your own pace, and keep everything on your device.**
+<p align="center">
+  <strong>See what your voice is doing, practise at your own pace, and keep everything on your device.</strong>
+</p>
 
-**[Open it in your browser](https://voicelab.site/app/)** · [Google Play](https://play.google.com/store/apps/details?id=app.voicelab.trainer) · [Windows and macOS](https://github.com/Fziyen/Voice_Lab/releases/latest) · [Website](https://voicelab.site)
+<p align="center">
+  <a href="https://apps.apple.com/app/voicelab-trans-voice-training/id6850869473"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" height="40" align="middle"></a>
+  <a href="https://play.google.com/store/apps/details?id=app.voicelab.trainer"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="59" align="middle"></a>
+  <a href="https://voicelab.site/download/windows"><img src="docs/badges/windows.svg" alt="Download for Windows" height="59" align="middle"></a>
+  <a href="https://voicelab.site/download/macos"><img src="docs/badges/macos.svg" alt="Download for macOS" height="59" align="middle"></a>
+  <a href="https://voicelab.site/app/"><img src="docs/badges/browser.svg" alt="Open in your browser" height="59" align="middle"></a>
+</p>
+
+<p align="center">
+  <a href="https://voicelab.site">Website</a> · <a href="https://voicelab.site/faq.html">FAQ</a> · <a href="https://github.com/Fziyen/Voice_Lab/releases/latest">All downloads</a>
+</p>
 
 Voice Lab is a private voice-training app built with Flutter for Android, iOS, macOS, Windows and the browser. It shows your **pitch** and **resonance** live while you speak, records practice sessions you can play back with synced graphs, and tracks your progress against a range *you* choose. It was designed with transgender and non-binary people in mind, but it works for anyone exploring their speaking voice.
 
@@ -46,7 +60,7 @@ Voice Lab is free, with no ads, no in-app purchases and no account.
 | **Android** | Android 7.0 or later | [Google Play](https://play.google.com/store/apps/details?id=app.voicelab.trainer), or the APK on the [release page](https://github.com/Fziyen/Voice_Lab/releases/latest) |
 | **Windows** | Windows 10 or 11, 64-bit | [Download](https://voicelab.site/download/windows) |
 | **macOS** | macOS 12 Monterey or later | [Download](https://voicelab.site/download/macos) |
-| **iPhone and iPad** | iOS or iPadOS 15 or later | Coming soon to the App Store |
+| **iPhone and iPad** | iOS or iPadOS 15 or later | [App Store](https://apps.apple.com/app/voicelab-trans-voice-training/id6850869473) |
 
 Questions? See the [FAQ](https://voicelab.site/faq.html) or [support](https://voicelab.site/support.html).
 
@@ -333,7 +347,7 @@ More detail: [`docs/FORMANT_VALIDATION.md`](docs/FORMANT_VALIDATION.md) · [`doc
 
 Voice Lab is under active development.
 
-- ✅ Out now on Google Play, for Windows and macOS, and in the browser. The App Store version is coming soon.
+- ✅ Out now on the App Store and Google Play, for Windows and macOS, and in the browser.
 - ✅ 636 Flutter tests pass, analysis is clean, and the native DSP tests pass under sanitizers.
 - ✅ Formants and the resonance meter are validated against synthetic voices with exactly known formants (median error F1 3%, F2 and F3 under 1%) and on 1,668 human recordings of men, women and children; pitch is within 5% for 97% of readings ([details](docs/FORMANT_VALIDATION.md)).
 - ✅ The resonance meter follows resonance rather than pitch: on synthetic voices, changing pitch alone across 100–300 Hz moves a reading by 0.042 typically (the meter spans 0.45), and on real voices raised 7 semitones by 0.009 on average.
